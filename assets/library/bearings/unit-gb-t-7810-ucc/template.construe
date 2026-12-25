@@ -1,0 +1,109 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 5,
+    "entity": 9,
+    "constraint": 9,
+    "variable": 8
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "UCC 205", "comment": "Обозначение узла по GB/T 7810"},
+    {"id": "v2", "name": "d", "expr": "25 mm", "comment": "Диаметр отверстия вставного подшипника d"},
+    {"id": "v3", "name": "B", "expr": "34.1 mm", "comment": "Ширина внутреннего кольца вставного подшипника B (B1 — с эксцентриковым кольцом), max"},
+    {"id": "v4", "name": "S", "expr": "14.3 mm", "comment": "Расстояние от торца внутреннего кольца до середины шара S"},
+    {"id": "v5", "name": "D1", "expr": "80 mm", "comment": "Наружный диаметр кольцевого корпуса D1"},
+    {"id": "v6", "name": "A", "expr": "22 mm", "comment": "Ширина кольцевого корпуса A"},
+    {"id": "v7", "name": "Di", "expr": "(d + D1) / 2", "comment": "Наружный диаметр внутреннего кольца (правило модели)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Узел",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 40},
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "circle", "center": "e3", "r": 12.5}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "fix", "refs": ["e1"], "target": [0, 0]},
+            {"id": "c2", "type": "fix", "refs": ["e3"], "target": [0, 0]},
+            {"id": "c3", "type": "diameter", "refs": ["e2"], "value": "D1", "driving": true},
+            {"id": "c4", "type": "diameter", "refs": ["e4"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "symmetric",
+            "depth": "A"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e5", "type": "point", "x": 0, "y": 0},
+            {"id": "e6", "type": "circle", "center": "e5", "r": 26.25},
+            {"id": "e7", "type": "point", "x": 0, "y": 0},
+            {"id": "e8", "type": "circle", "center": "e7", "r": 12.5}
+          ],
+          "constraints": [
+            {"id": "c5", "type": "fix", "refs": ["e5"], "target": [0, 0]},
+            {"id": "c6", "type": "fix", "refs": ["e7"], "target": [0, 0]},
+            {"id": "c7", "type": "diameter", "refs": ["e6"], "value": "Di", "driving": true},
+            {"id": "c8", "type": "diameter", "refs": ["e8"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "extrude",
+          "name": "Выдавливание2",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "B"
+          },
+          "operation": "add",
+          "targets": "all",
+          "start": {
+            "offset": "S - B"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-22067.mold-plate",
+  "title": "Плита-заготовка выталкивателей крестообразная",
+  "description": "Модель: крест из полос L1 × b и l × B1 толщиной s на плоскости «Сверху».",
+  "section": [
+    "Пресс-формы",
+    "Плиты"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 22067",
+      "year": 1976
+    }
+  ],
+  "keyVariables": [
+    "code"
+  ],
+  "defaultSize": "0603-0261",
+  "designation": "Плита-заготовка {code} ГОСТ 22067-76",
+  "source": [
+    {
+      "standard": "ГОСТ 22067-76",
+      "table": "Таблица (п. 1)",
+      "note": "L, B, L1, B1, s, l, b — по таблице (с. 2)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

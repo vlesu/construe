@@ -1,0 +1,85 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 13,
+    "constraint": 13,
+    "variable": 6
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "7009-0225", "comment": "Обозначение пробки"},
+    {"id": "v2", "name": "exec", "type": "string", "expr": "1", "comment": "Исполнение"},
+    {"id": "v3", "name": "thread", "type": "string", "expr": "M10×1", "comment": "Резьба"},
+    {"id": "v4", "name": "d", "expr": "10 mm", "comment": "Номинальный диаметр резьбы"},
+    {"id": "v5", "name": "H", "expr": "6 mm", "comment": "Высота пробки"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Пробка",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "point", "x": 5, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 5, "y": 0},
+            {"id": "e5", "type": "point", "x": 5, "y": -6},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 5, "y": -6},
+            {"id": "e8", "type": "point", "x": 0, "y": -6},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 0, "y": -6},
+            {"id": "e11", "type": "point", "x": 0, "y": 0},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "vertical", "refs": ["origin", "e1"]},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "d/2", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "d/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "-H", "driving": true},
+            {"id": "c7", "type": "vertical", "refs": ["origin", "e10"]},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "-H", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c11", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c12", "type": "coincident", "refs": ["e11", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

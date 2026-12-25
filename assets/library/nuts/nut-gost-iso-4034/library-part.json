@@ -1,0 +1,65 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-iso-4034.nut",
+  "title": "Гайка шестигранная нормальная (тип 1), класс точности C",
+  "description": "Модель: шестигранная призма (размер под ключ s, высота h — высота гайки m стандарта) с конической фаской углов под 30° с обеих сторон и отверстием по внутреннему диаметру резьбы D1 с условной внутренней метрической резьбой d с шагом P (столбец таблицы) на всю высоту; зенковка отверстия не моделируется. Опорная поверхность — плоскость «Сверху».",
+  "section": [
+    "Крепёж",
+    "Гайки"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ ISO 4034",
+      "year": 2014
+    },
+    {
+      "code": "ISO 4034",
+      "year": 2012,
+      "designation": "Hexagon regular nut ISO 4034 - M{d} - {pc}"
+    },
+    {
+      "code": "DIN EN ISO 4034",
+      "designation": "Sechskantmutter ISO 4034 - M{d} - {pc}"
+    },
+    {
+      "code": "BS EN ISO 4034",
+      "designation": "Hexagon regular nut ISO 4034 - M{d} - {pc}"
+    }
+  ],
+  "equivalents": [
+    {
+      "code": "ГОСТ 15526",
+      "year": 1970
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M10",
+  "designation": "Гайка шестигранная нормальная ГОСТ ISO 4034 — M{d} — {pc}",
+  "kind": "nut",
+  "source": [
+    {
+      "standard": "ГОСТ ISO 4034-2014",
+      "table": "Таблица 1",
+      "note": "только таблица 1 (основные резьбы предпочтительного применения; резьбы таблицы 2 ограниченного применения не включены); высота h — наибольшая высота m, s — номинальный; шаг P — по строке P таблицы"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или шпилька",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

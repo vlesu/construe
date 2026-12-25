@@ -1,0 +1,345 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "shaft-end",
+  "title": "Конец вала",
+  "description": "Конец вала цилиндрический ГОСТ 12080 (фаска c) или конический ГОСТ 12081 (конус 1:10 длиной l1 и резьбовой конец d1), исполнение длинное или короткое; размер — по диаметру вала; конец вала редуктора — проверка диаметра и допускаемого крутящего момента по ГОСТ 24266 (solutions.md §12.4).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "kind",
+      "title": "Конец вала",
+      "type": "list",
+      "options": [
+        "cylinder",
+        "cone"
+      ],
+      "labels": [
+        "Цилиндрический ГОСТ 12080",
+        "Конический ГОСТ 12081"
+      ],
+      "default": "cylinder"
+    },
+    {
+      "id": "execution",
+      "title": "Исполнение",
+      "type": "list",
+      "options": [
+        "long",
+        "short"
+      ],
+      "labels": [
+        "1 — длинный",
+        "2 — короткий"
+      ],
+      "default": "long"
+    },
+    {
+      "id": "reducer",
+      "title": "Конец вала редуктора ГОСТ 24266",
+      "type": "list",
+      "options": [
+        "none",
+        "input",
+        "output"
+      ],
+      "labels": [
+        "Нет",
+        "Входной вал (таблица 1)",
+        "Выходной вал (таблица 2)"
+      ],
+      "default": "none"
+    },
+    {
+      "id": "torque",
+      "title": "Крутящий момент, Н·м",
+      "type": "number",
+      "default": "0"
+    }
+  ],
+  "tables": [
+    {
+      "id": "ends12080",
+      "title": "ГОСТ 12080, таблица 2",
+      "file": "ends-12080.csv"
+    },
+    {
+      "id": "ends12081",
+      "title": "ГОСТ 12081, таблица 6",
+      "file": "ends-12081.csv"
+    },
+    {
+      "id": "torques24266in",
+      "title": "ГОСТ 24266, таблица 1",
+      "file": "torques-24266-1.csv"
+    },
+    {
+      "id": "torques24266out",
+      "title": "ГОСТ 24266, таблица 2",
+      "file": "torques-24266-2.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "e",
+      "table": "ends12080",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "cylinder"
+        ]
+      ]
+    },
+    {
+      "select": "e",
+      "table": "ends12081",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "cone"
+        ]
+      ]
+    },
+    {
+      "let": "L",
+      "expr": "e.l",
+      "when": [
+        [
+          "execution",
+          "=",
+          "long"
+        ]
+      ]
+    },
+    {
+      "let": "L",
+      "expr": "e.ls",
+      "when": [
+        [
+          "execution",
+          "=",
+          "short"
+        ]
+      ]
+    },
+    {
+      "let": "L1",
+      "expr": "e.l1",
+      "when": [
+        [
+          "kind",
+          "=",
+          "cone"
+        ],
+        [
+          "execution",
+          "=",
+          "long"
+        ]
+      ]
+    },
+    {
+      "let": "L1",
+      "expr": "e.l1s",
+      "when": [
+        [
+          "kind",
+          "=",
+          "cone"
+        ],
+        [
+          "execution",
+          "=",
+          "short"
+        ]
+      ]
+    },
+    {
+      "select": "tq",
+      "table": "torques24266in",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ],
+        [
+          "M",
+          ">=",
+          "torque"
+        ]
+      ],
+      "when": [
+        [
+          "reducer",
+          "=",
+          "input"
+        ]
+      ]
+    },
+    {
+      "select": "tq",
+      "table": "torques24266out",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ],
+        [
+          "M",
+          ">=",
+          "torque"
+        ]
+      ],
+      "when": [
+        [
+          "reducer",
+          "=",
+          "output"
+        ]
+      ]
+    },
+    {
+      "let": "R",
+      "expr": "shaft.diameter / 2"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "chamfer",
+      "type": "cut",
+      "title": "Фаска",
+      "parts": "shaft",
+      "when": [
+        [
+          "kind",
+          "=",
+          "cylinder"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "R - e.c - 1 mm",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "e.c"
+          ],
+          [
+            "R",
+            "e.c"
+          ],
+          [
+            "R - e.c",
+            "0 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cone",
+      "type": "cut",
+      "title": "Конус 1:10 и резьбовой конец",
+      "parts": "shaft",
+      "when": [
+        [
+          "kind",
+          "=",
+          "cone"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "e.d1 / 2",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "L"
+          ],
+          [
+            "e.d / 2",
+            "L"
+          ],
+          [
+            "(e.d - L1 / 10) / 2",
+            "L - L1"
+          ],
+          [
+            "e.d1 / 2",
+            "L - L1"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "e.d1",
+        "pitch": "e.P1",
+        "length": "L - L1"
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 12080-66",
+      "table": "Таблица 2 (цилиндрические концы валов) — ends-12080.csv"
+    },
+    {
+      "standard": "ГОСТ 12081-72",
+      "table": "Таблица 6 (конические концы валов) — ends-12081.csv",
+      "note": "крупные шаги резьбы — по ГОСТ 24705"
+    },
+    {
+      "standard": "ГОСТ 24266-94",
+      "table": "Таблицы 1, 2 (допускаемые крутящие моменты концов валов редукторов) — torques-24266-1.csv, torques-24266-2.csv",
+      "note": "размеры — только из своих таблиц и hole-tables.json"
+    }
+  ]
+}

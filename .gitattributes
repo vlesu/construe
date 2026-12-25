@@ -1,5 +1,46 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+# Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
+# Окончания строк (FX21-RA-015): этот файл — единственный источник правды. В git текст хранится с LF; в рабочей копии —
+# LF, кроме файлов, которые запускает сама Windows (CRLF). Правила ниже перекрывают вышестоящие.
+
+# По умолчанию — текст с LF (двоичные файлы git узнаёт сам по байту 0).
+* text=auto eol=lf
+
+# Файлы, которые читает cmd.exe, Windows PowerShell 5.1, Inno Setup и Windows Sandbox, — CRLF.
+*.bat text=auto eol=crlf
+*.cmd text=auto eol=crlf
+*.ps1 text=auto eol=crlf
+*.psm1 text=auto eol=crlf
+*.iss text=auto eol=crlf
+*.wsb text=auto eol=crlf
+
 # Скрипты оболочки Linux — всегда с окончаниями строк LF (их запускают и из рабочей копии Windows под WSL).
 *.sh text eol=lf
+
+# Двоичные файлы — байты как есть.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.7z binary
+*.exe binary
+*.dll binary
+*.FCStd binary
+
+# Эталоны контракта модулей не сливаются руками: драйвер слияния tools/contract_merge.py (записывается в клон
+# `contract_merge.py --install`, его же запускает tools/module_build.sh); эталон ABI пересчитывает сборка модуля.
+src/*/contract/api.txt merge=construe-contract
+src/*/contract/abi.xml.gz merge=construe-contract
 
 # Ресурсы (перечень сторонних элементов): отпечатки SHA-256 — от файлов как в git, без смены окончаний строк.
 assets/** -text
@@ -9,3 +50,9 @@ tests/conformance/compat/** -text
 
 # AppImage entry point and desktop files of the Linux package: Linux files, LF.
 tools/appimage/** text eol=lf
+
+# Файлы пользователя и чужие исходники — байты как есть (не нормализуются).
+save/** -text
+data/** -text
+keys/** -text
+refs/** -text

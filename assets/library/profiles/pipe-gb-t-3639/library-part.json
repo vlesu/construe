@@ -1,0 +1,43 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gb-t-3639.pipe",
+  "title": "Труба стальная бесшовная холоднодеформированная прецизионная",
+  "description": "Профиль для рам: кольцо с наружным диаметром D и толщиной стенки s, центр — в начале координат эскиза; строки — все сочетания D × S таблицы 1 стандарта. Вставленный как деталь — отрезок длиной 1 м.",
+  "section": [
+    "Профили",
+    "Трубы"
+  ],
+  "standards": [
+    {
+      "code": "GB/T 3639",
+      "year": 2021
+    }
+  ],
+  "keyVariables": [
+    "D",
+    "s"
+  ],
+  "defaultSize": "20×2",
+  "designation": "{title} {D}×{s} GB/T 3639",
+  "source": [
+    {
+      "standard": "GB/T 3639-2021",
+      "table": "Таблица 1",
+      "note": "все сочетания D × S таблицы 1; внутренний диаметр d = D − 2S ячейки и предельные отклонения не вводятся"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Торец"
+    }
+  ],
+  "profile": {
+    "sketch": "f1",
+    "defaultAnchor": "bbox:mc"
+  }
+}

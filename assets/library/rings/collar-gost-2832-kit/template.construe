@@ -1,0 +1,795 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 9,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 3,
+    "feature": 11,
+    "entity": 27,
+    "constraint": 28,
+    "variable": 13,
+    "instance": 4,
+    "mate": 5,
+    "pattern": 2
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "30 mm", "comment": "Внутренний диаметр кольца (диаметр вала)"},
+    {"id": "v2", "name": "D", "expr": "48 mm", "comment": "Наружный диаметр кольца"},
+    {"id": "v3", "name": "H", "expr": "16 mm", "comment": "Ширина кольца"},
+    {"id": "v4", "name": "d1", "expr": "8 mm", "comment": "Резьба отверстия под установочный винт (номинальный диаметр)"},
+    {"id": "v5", "name": "dd", "expr": "6.7 mm", "comment": "Сверло под резьбу d1 (ГОСТ 19257, крупный шаг)"},
+    {"id": "v6", "name": "n", "expr": "1", "comment": "Число отверстий под винты (1 при d до 30 мм, 2 под углом 120° — свыше)"},
+    {"id": "v7", "name": "screw", "type": "string", "expr": "M8×12", "comment": "Установочный винт ГОСТ 1476 (размер)"},
+    {"id": "v8", "name": "mass", "expr": "0.132", "comment": "Масса 1 шт., кг (справочная)"},
+    {"id": "v9", "name": "mat", "type": "string", "expr": "20", "comment": "Марка материала и покрытие (для обозначения; пример стандарта — 20.066: сталь 20, покрытие 06 толщиной 6 мкм)"},
+    {"id": "v10", "name": "ring", "type": "string", "expr": "48", "comment": "Пружинное кольцо ГОСТ 2833 (размер — D кольца)"},
+    {"id": "v11", "name": "D1", "expr": "43 mm", "comment": "Диаметр дна канавки под пружинное кольцо (ГОСТ 2833)"},
+    {"id": "v12", "name": "bg", "expr": "1.2 mm", "comment": "Ширина канавки под пружинное кольцо (ГОСТ 2833, b)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Кольцо",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 15, "y": 0},
+            {"id": "e2", "type": "point", "x": 24, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 24, "y": 0},
+            {"id": "e5", "type": "point", "x": 24, "y": 16},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 24, "y": 16},
+            {"id": "e8", "type": "point", "x": 15, "y": 16},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 15, "y": 16},
+            {"id": "e11", "type": "point", "x": 15, "y": 0},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "d/2", "driving": true},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "D/2", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "D/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "H", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "d/2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "H", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c11", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c12", "type": "coincident", "refs": ["e11", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e13", "type": "point", "x": 21.5, "y": 7.4},
+            {"id": "e14", "type": "point", "x": 25, "y": 7.4},
+            {"id": "e15", "type": "line", "p1": "e13", "p2": "e14"},
+            {"id": "e16", "type": "point", "x": 25, "y": 7.4},
+            {"id": "e17", "type": "point", "x": 25, "y": 8.6},
+            {"id": "e18", "type": "line", "p1": "e16", "p2": "e17"},
+            {"id": "e19", "type": "point", "x": 25, "y": 8.6},
+            {"id": "e20", "type": "point", "x": 21.5, "y": 8.6},
+            {"id": "e21", "type": "line", "p1": "e19", "p2": "e20"},
+            {"id": "e22", "type": "point", "x": 21.5, "y": 8.6},
+            {"id": "e23", "type": "point", "x": 21.5, "y": 7.4},
+            {"id": "e24", "type": "line", "p1": "e22", "p2": "e23"}
+          ],
+          "constraints": [
+            {"id": "c13", "type": "distanceX", "refs": ["origin", "e13"], "value": "D1/2", "driving": true},
+            {"id": "c14", "type": "distanceY", "refs": ["origin", "e13"], "value": "H/2 - bg/2", "driving": true},
+            {"id": "c15", "type": "distanceX", "refs": ["origin", "e16"], "value": "D/2 + 1 mm", "driving": true},
+            {"id": "c16", "type": "distanceY", "refs": ["origin", "e16"], "value": "H/2 - bg/2", "driving": true},
+            {"id": "c17", "type": "distanceX", "refs": ["origin", "e19"], "value": "D/2 + 1 mm", "driving": true},
+            {"id": "c18", "type": "distanceY", "refs": ["origin", "e19"], "value": "H/2 + bg/2", "driving": true},
+            {"id": "c19", "type": "distanceX", "refs": ["origin", "e22"], "value": "D1/2", "driving": true},
+            {"id": "c20", "type": "distanceY", "refs": ["origin", "e22"], "value": "H/2 + bg/2", "driving": true},
+            {"id": "c21", "type": "coincident", "refs": ["e14", "e16"]},
+            {"id": "c22", "type": "coincident", "refs": ["e17", "e19"]},
+            {"id": "c23", "type": "coincident", "refs": ["e20", "e22"]},
+            {"id": "c24", "type": "coincident", "refs": ["e23", "e13"]}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "revolve",
+          "name": "Вырез вращением1",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f5",
+          "type": "sketch",
+          "name": "Эскиз3",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:right"
+          },
+          "entities": [
+            {"id": "e25", "type": "point", "x": 0, "y": 8},
+            {"id": "e26", "type": "circle", "center": "e25", "r": 3.35}
+          ],
+          "constraints": [
+            {"id": "c25", "type": "vertical", "refs": ["origin", "e25"]},
+            {"id": "c26", "type": "distanceY", "refs": ["origin", "e25"], "value": "H/2", "driving": true},
+            {"id": "c27", "type": "diameter", "refs": ["e26"], "value": "dd", "driving": true}
+          ]
+        },
+        {
+          "id": "f6",
+          "type": "extrude",
+          "name": "Вырез1",
+          "suppressed": false,
+          "sketch": "f5",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "throughAll"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f7",
+          "type": "plane",
+          "name": "Плоскость1",
+          "suppressed": false,
+          "mode": "offset",
+          "ref": {
+            "datum": "plane:top"
+          },
+          "distance": "H / 2"
+        },
+        {
+          "id": "f8",
+          "type": "axis",
+          "name": "Ось1",
+          "suppressed": false,
+          "mode": "planes",
+          "refs": [
+            {
+              "feature": "f7"
+            },
+            {
+              "datum": "plane:front"
+            }
+          ]
+        },
+        {
+          "id": "f9",
+          "type": "plane",
+          "name": "Плоскость2",
+          "suppressed": false,
+          "mode": "offset",
+          "ref": {
+            "datum": "plane:right"
+          },
+          "distance": "D1 / 2"
+        },
+        {
+          "id": "f10",
+          "type": "plane",
+          "name": "Плоскость3",
+          "suppressed": false,
+          "mode": "offset",
+          "ref": {
+            "datum": "plane:top"
+          },
+          "distance": "H / 2 - bg / 2"
+        }
+      ]
+    },
+    {
+      "id": "el2",
+      "kind": "assembly",
+      "name": "Кольцо с винтом и пружинным кольцом",
+      "instances": [
+        {
+          "id": "i1",
+          "name": "Кольцо <1>",
+          "ref": {
+            "element": "el1"
+          },
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "fixed": true
+        },
+        {
+          "id": "i2",
+          "name": "Винт <1>",
+          "ref": {
+            "library": "gost-1476.screw@a659d2821a5c2cc3",
+            "element": "el1"
+          },
+          "position": [
+            21.5,
+            8,
+            0
+          ],
+          "rotation": [
+            0.7071067811865476,
+            0,
+            0,
+            -0.7071067811865475
+          ],
+          "variantRows": [
+            {"table": "t1", "row": "M8×12", "variable": "screw"}
+          ]
+        },
+        {
+          "id": "i3",
+          "name": "Кольцо <2>",
+          "ref": {
+            "library": "gost-2833.spring-ring@5af5109a53ff18cb",
+            "element": "el1"
+          },
+          "position": [
+            0,
+            7.4,
+            0
+          ],
+          "rotation": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "variantRows": [
+            {"table": "t1", "row": "48", "variable": "ring"}
+          ]
+        }
+      ],
+      "mates": [
+        {
+          "id": "m1",
+          "name": "Концентричность1",
+          "type": "concentric",
+          "refs": [
+            "i2/axis:y",
+            "i1/f8"
+          ]
+        },
+        {
+          "id": "m2",
+          "name": "Совпадение1",
+          "type": "coincident",
+          "refs": [
+            "i2/plane:top",
+            "i1/f9"
+          ]
+        },
+        {
+          "id": "m3",
+          "name": "Концентричность2",
+          "type": "concentric",
+          "refs": [
+            "i3/axis:y",
+            "i1/axis:y"
+          ]
+        },
+        {
+          "id": "m4",
+          "name": "Совпадение2",
+          "type": "coincident",
+          "refs": [
+            "i3/plane:top",
+            "i1/f10"
+          ]
+        }
+      ],
+      "patterns": [
+        {
+          "id": "ip1",
+          "name": "Массив экземпляров1",
+          "source": "i2",
+          "mode": "circular",
+          "axis": "i1/axis:y",
+          "count": "n",
+          "angle": "120 deg"
+        }
+      ]
+    }
+  ],
+  "libraryParts": [
+    {
+      "id": "gost-1476.screw@a659d2821a5c2cc3",
+      "package": "gost-1476.screw",
+      "fingerprint": "a659d2821a5c2cc3",
+      "title": "Винт установочный с коническим концом и прямым шлицем, классы точности A и B",
+      "standard": "ГОСТ 1476-1993",
+      "designation": "Винт M{d}-6g×{l}.{pc} ГОСТ 1476-93",
+      "sizesTable": "t1",
+      "kind": "setScrew",
+      "document": {
+        "format": "construe-document",
+        "schemaVersion": 9,
+        "units": {
+          "length": "mm",
+          "angle": "deg"
+        },
+        "counters": {
+          "element": 2,
+          "feature": 6,
+          "entity": 28,
+          "constraint": 27,
+          "variable": 9,
+          "table": 2
+        },
+        "variables": [
+          {"id": "v1", "name": "d", "expr": "5 mm", "comment": "Номинальный диаметр резьбы"},
+          {"id": "v2", "name": "l", "expr": "12 mm", "comment": "Длина винта"},
+          {"id": "v3", "name": "dt", "expr": "0.5 mm", "comment": "Диаметр конца"},
+          {"id": "v4", "name": "n", "expr": "0.8 mm", "comment": "Ширина шлица"},
+          {"id": "v5", "name": "t", "expr": "1.28 mm", "comment": "Глубина шлица"},
+          {"id": "v6", "name": "P", "expr": "0.8 mm", "comment": "Шаг резьбы (крупный)"},
+          {"id": "v7", "name": "pc", "type": "string", "expr": "14Н", "comment": "Класс прочности (для обозначения)"},
+          {"id": "v8", "name": "dtm", "expr": "max(dt, 0.02 mm)", "comment": "Диаметр конца модели: dt, не меньше 0,02 мм"}
+        ],
+        "variantTables": [
+          {
+            "id": "t1",
+            "name": "Типоразмеры",
+            "columns": [
+              "v1",
+              "v2",
+              "v3",
+              "v4",
+              "v5",
+              "v6"
+            ],
+            "variants": [
+              {"name": "M1×2", "values": ["1 mm", "2 mm", "0.1 mm", "0.2 mm", "0.4 mm", "0.25 mm"]},
+              {"name": "M1×2.5", "values": ["1 mm", "2.5 mm", "0.1 mm", "0.2 mm", "0.4 mm", "0.25 mm"]},
+              {"name": "M1×3", "values": ["1 mm", "3 mm", "0.1 mm", "0.2 mm", "0.4 mm", "0.25 mm"]},
+              {"name": "M1×4", "values": ["1 mm", "4 mm", "0.1 mm", "0.2 mm", "0.4 mm", "0.25 mm"]},
+              {"name": "M1.2×2", "values": ["1.2 mm", "2 mm", "0.12 mm", "0.2 mm", "0.4 mm", "0.25 mm"]},
+              {"name": "M1.2×2.5", "values": ["1.2 mm", "2.5 mm", "0.12 mm", "0.2 mm", "0.4 mm", "0.25 mm"]},
+              {"name": "M1.2×3", "values": ["1.2 mm", "3 mm", "0.12 mm", "0.2 mm", "0.4 mm", "0.25 mm"]},
+              {"name": "M1.2×4", "values": ["1.2 mm", "4 mm", "0.12 mm", "0.2 mm", "0.4 mm", "0.25 mm"]},
+              {"name": "M1.2×5", "values": ["1.2 mm", "5 mm", "0.12 mm", "0.2 mm", "0.4 mm", "0.25 mm"]},
+              {"name": "M1.2×6", "values": ["1.2 mm", "6 mm", "0.12 mm", "0.2 mm", "0.4 mm", "0.25 mm"]},
+              {"name": "M1.6×2", "values": ["1.6 mm", "2 mm", "0.16 mm", "0.25 mm", "0.56 mm", "0.35 mm"]},
+              {"name": "M1.6×2.5", "values": ["1.6 mm", "2.5 mm", "0.16 mm", "0.25 mm", "0.56 mm", "0.35 mm"]},
+              {"name": "M1.6×3", "values": ["1.6 mm", "3 mm", "0.16 mm", "0.25 mm", "0.56 mm", "0.35 mm"]},
+              {"name": "M1.6×4", "values": ["1.6 mm", "4 mm", "0.16 mm", "0.25 mm", "0.56 mm", "0.35 mm"]},
+              {"name": "M1.6×5", "values": ["1.6 mm", "5 mm", "0.16 mm", "0.25 mm", "0.56 mm", "0.35 mm"]},
+              {"name": "M1.6×6", "values": ["1.6 mm", "6 mm", "0.16 mm", "0.25 mm", "0.56 mm", "0.35 mm"]},
+              {"name": "M1.6×8", "values": ["1.6 mm", "8 mm", "0.16 mm", "0.25 mm", "0.56 mm", "0.35 mm"]},
+              {"name": "M2×2", "values": ["2 mm", "2 mm", "0.2 mm", "0.25 mm", "0.64 mm", "0.4 mm"]},
+              {"name": "M2×2.5", "values": ["2 mm", "2.5 mm", "0.2 mm", "0.25 mm", "0.64 mm", "0.4 mm"]},
+              {"name": "M2×3", "values": ["2 mm", "3 mm", "0.2 mm", "0.25 mm", "0.64 mm", "0.4 mm"]},
+              {"name": "M2×4", "values": ["2 mm", "4 mm", "0.2 mm", "0.25 mm", "0.64 mm", "0.4 mm"]},
+              {"name": "M2×5", "values": ["2 mm", "5 mm", "0.2 mm", "0.25 mm", "0.64 mm", "0.4 mm"]},
+              {"name": "M2×6", "values": ["2 mm", "6 mm", "0.2 mm", "0.25 mm", "0.64 mm", "0.4 mm"]},
+              {"name": "M2×8", "values": ["2 mm", "8 mm", "0.2 mm", "0.25 mm", "0.64 mm", "0.4 mm"]},
+              {"name": "M2×10", "values": ["2 mm", "10 mm", "0.2 mm", "0.25 mm", "0.64 mm", "0.4 mm"]},
+              {"name": "M2.5×2.5", "values": ["2.5 mm", "2.5 mm", "0.25 mm", "0.4 mm", "0.72 mm", "0.45 mm"]},
+              {"name": "M2.5×3", "values": ["2.5 mm", "3 mm", "0.25 mm", "0.4 mm", "0.72 mm", "0.45 mm"]},
+              {"name": "M2.5×4", "values": ["2.5 mm", "4 mm", "0.25 mm", "0.4 mm", "0.72 mm", "0.45 mm"]},
+              {"name": "M2.5×5", "values": ["2.5 mm", "5 mm", "0.25 mm", "0.4 mm", "0.72 mm", "0.45 mm"]},
+              {"name": "M2.5×6", "values": ["2.5 mm", "6 mm", "0.25 mm", "0.4 mm", "0.72 mm", "0.45 mm"]},
+              {"name": "M2.5×8", "values": ["2.5 mm", "8 mm", "0.25 mm", "0.4 mm", "0.72 mm", "0.45 mm"]},
+              {"name": "M2.5×10", "values": ["2.5 mm", "10 mm", "0.25 mm", "0.4 mm", "0.72 mm", "0.45 mm"]},
+              {"name": "M2.5×12", "values": ["2.5 mm", "12 mm", "0.25 mm", "0.4 mm", "0.72 mm", "0.45 mm"]},
+              {"name": "M3×3", "values": ["3 mm", "3 mm", "0.3 mm", "0.4 mm", "0.8 mm", "0.5 mm"]},
+              {"name": "M3×4", "values": ["3 mm", "4 mm", "0.3 mm", "0.4 mm", "0.8 mm", "0.5 mm"]},
+              {"name": "M3×5", "values": ["3 mm", "5 mm", "0.3 mm", "0.4 mm", "0.8 mm", "0.5 mm"]},
+              {"name": "M3×6", "values": ["3 mm", "6 mm", "0.3 mm", "0.4 mm", "0.8 mm", "0.5 mm"]},
+              {"name": "M3×8", "values": ["3 mm", "8 mm", "0.3 mm", "0.4 mm", "0.8 mm", "0.5 mm"]},
+              {"name": "M3×10", "values": ["3 mm", "10 mm", "0.3 mm", "0.4 mm", "0.8 mm", "0.5 mm"]},
+              {"name": "M3×12", "values": ["3 mm", "12 mm", "0.3 mm", "0.4 mm", "0.8 mm", "0.5 mm"]},
+              {"name": "M3×16", "values": ["3 mm", "16 mm", "0.3 mm", "0.4 mm", "0.8 mm", "0.5 mm"]},
+              {"name": "M4×4", "values": ["4 mm", "4 mm", "0.4 mm", "0.6 mm", "1.12 mm", "0.7 mm"]},
+              {"name": "M4×5", "values": ["4 mm", "5 mm", "0.4 mm", "0.6 mm", "1.12 mm", "0.7 mm"]},
+              {"name": "M4×6", "values": ["4 mm", "6 mm", "0.4 mm", "0.6 mm", "1.12 mm", "0.7 mm"]},
+              {"name": "M4×8", "values": ["4 mm", "8 mm", "0.4 mm", "0.6 mm", "1.12 mm", "0.7 mm"]},
+              {"name": "M4×10", "values": ["4 mm", "10 mm", "0.4 mm", "0.6 mm", "1.12 mm", "0.7 mm"]},
+              {"name": "M4×12", "values": ["4 mm", "12 mm", "0.4 mm", "0.6 mm", "1.12 mm", "0.7 mm"]},
+              {"name": "M4×16", "values": ["4 mm", "16 mm", "0.4 mm", "0.6 mm", "1.12 mm", "0.7 mm"]},
+              {"name": "M4×20", "values": ["4 mm", "20 mm", "0.4 mm", "0.6 mm", "1.12 mm", "0.7 mm"]},
+              {"name": "M5×5", "values": ["5 mm", "5 mm", "0.5 mm", "0.8 mm", "1.28 mm", "0.8 mm"]},
+              {"name": "M5×6", "values": ["5 mm", "6 mm", "0.5 mm", "0.8 mm", "1.28 mm", "0.8 mm"]},
+              {"name": "M5×8", "values": ["5 mm", "8 mm", "0.5 mm", "0.8 mm", "1.28 mm", "0.8 mm"]},
+              {"name": "M5×10", "values": ["5 mm", "10 mm", "0.5 mm", "0.8 mm", "1.28 mm", "0.8 mm"]},
+              {"name": "M5×12", "values": ["5 mm", "12 mm", "0.5 mm", "0.8 mm", "1.28 mm", "0.8 mm"]},
+              {"name": "M5×16", "values": ["5 mm", "16 mm", "0.5 mm", "0.8 mm", "1.28 mm", "0.8 mm"]},
+              {"name": "M5×20", "values": ["5 mm", "20 mm", "0.5 mm", "0.8 mm", "1.28 mm", "0.8 mm"]},
+              {"name": "M5×25", "values": ["5 mm", "25 mm", "0.5 mm", "0.8 mm", "1.28 mm", "0.8 mm"]},
+              {"name": "M6×6", "values": ["6 mm", "6 mm", "1.5 mm", "1 mm", "1.6 mm", "1 mm"]},
+              {"name": "M6×8", "values": ["6 mm", "8 mm", "1.5 mm", "1 mm", "1.6 mm", "1 mm"]},
+              {"name": "M6×10", "values": ["6 mm", "10 mm", "1.5 mm", "1 mm", "1.6 mm", "1 mm"]},
+              {"name": "M6×12", "values": ["6 mm", "12 mm", "1.5 mm", "1 mm", "1.6 mm", "1 mm"]},
+              {"name": "M6×16", "values": ["6 mm", "16 mm", "1.5 mm", "1 mm", "1.6 mm", "1 mm"]},
+              {"name": "M6×20", "values": ["6 mm", "20 mm", "1.5 mm", "1 mm", "1.6 mm", "1 mm"]},
+              {"name": "M6×25", "values": ["6 mm", "25 mm", "1.5 mm", "1 mm", "1.6 mm", "1 mm"]},
+              {"name": "M6×30", "values": ["6 mm", "30 mm", "1.5 mm", "1 mm", "1.6 mm", "1 mm"]},
+              {"name": "M8×8", "values": ["8 mm", "8 mm", "2 mm", "1.2 mm", "2 mm", "1.25 mm"]},
+              {"name": "M8×10", "values": ["8 mm", "10 mm", "2 mm", "1.2 mm", "2 mm", "1.25 mm"]},
+              {"name": "M8×12", "values": ["8 mm", "12 mm", "2 mm", "1.2 mm", "2 mm", "1.25 mm"]},
+              {"name": "M8×16", "values": ["8 mm", "16 mm", "2 mm", "1.2 mm", "2 mm", "1.25 mm"]},
+              {"name": "M8×20", "values": ["8 mm", "20 mm", "2 mm", "1.2 mm", "2 mm", "1.25 mm"]},
+              {"name": "M8×25", "values": ["8 mm", "25 mm", "2 mm", "1.2 mm", "2 mm", "1.25 mm"]},
+              {"name": "M8×30", "values": ["8 mm", "30 mm", "2 mm", "1.2 mm", "2 mm", "1.25 mm"]},
+              {"name": "M8×35", "values": ["8 mm", "35 mm", "2 mm", "1.2 mm", "2 mm", "1.25 mm"]},
+              {"name": "M8×40", "values": ["8 mm", "40 mm", "2 mm", "1.2 mm", "2 mm", "1.25 mm"]},
+              {"name": "M10×10", "values": ["10 mm", "10 mm", "2.5 mm", "1.6 mm", "2.4 mm", "1.5 mm"]},
+              {"name": "M10×12", "values": ["10 mm", "12 mm", "2.5 mm", "1.6 mm", "2.4 mm", "1.5 mm"]},
+              {"name": "M10×16", "values": ["10 mm", "16 mm", "2.5 mm", "1.6 mm", "2.4 mm", "1.5 mm"]},
+              {"name": "M10×20", "values": ["10 mm", "20 mm", "2.5 mm", "1.6 mm", "2.4 mm", "1.5 mm"]},
+              {"name": "M10×25", "values": ["10 mm", "25 mm", "2.5 mm", "1.6 mm", "2.4 mm", "1.5 mm"]},
+              {"name": "M10×30", "values": ["10 mm", "30 mm", "2.5 mm", "1.6 mm", "2.4 mm", "1.5 mm"]},
+              {"name": "M10×35", "values": ["10 mm", "35 mm", "2.5 mm", "1.6 mm", "2.4 mm", "1.5 mm"]},
+              {"name": "M10×40", "values": ["10 mm", "40 mm", "2.5 mm", "1.6 mm", "2.4 mm", "1.5 mm"]},
+              {"name": "M10×45", "values": ["10 mm", "45 mm", "2.5 mm", "1.6 mm", "2.4 mm", "1.5 mm"]},
+              {"name": "M10×50", "values": ["10 mm", "50 mm", "2.5 mm", "1.6 mm", "2.4 mm", "1.5 mm"]},
+              {"name": "M12×12", "values": ["12 mm", "12 mm", "3 mm", "2 mm", "2.8 mm", "1.75 mm"]},
+              {"name": "M12×16", "values": ["12 mm", "16 mm", "3 mm", "2 mm", "2.8 mm", "1.75 mm"]},
+              {"name": "M12×20", "values": ["12 mm", "20 mm", "3 mm", "2 mm", "2.8 mm", "1.75 mm"]},
+              {"name": "M12×25", "values": ["12 mm", "25 mm", "3 mm", "2 mm", "2.8 mm", "1.75 mm"]},
+              {"name": "M12×30", "values": ["12 mm", "30 mm", "3 mm", "2 mm", "2.8 mm", "1.75 mm"]},
+              {"name": "M12×35", "values": ["12 mm", "35 mm", "3 mm", "2 mm", "2.8 mm", "1.75 mm"]},
+              {"name": "M12×40", "values": ["12 mm", "40 mm", "3 mm", "2 mm", "2.8 mm", "1.75 mm"]},
+              {"name": "M12×45", "values": ["12 mm", "45 mm", "3 mm", "2 mm", "2.8 mm", "1.75 mm"]},
+              {"name": "M12×50", "values": ["12 mm", "50 mm", "3 mm", "2 mm", "2.8 mm", "1.75 mm"]},
+              {"name": "M12×55", "values": ["12 mm", "55 mm", "3 mm", "2 mm", "2.8 mm", "1.75 mm"]},
+              {"name": "M12×60", "values": ["12 mm", "60 mm", "3 mm", "2 mm", "2.8 mm", "1.75 mm"]}
+            ],
+            "active": "M5×12"
+          }
+        ],
+        "elements": [
+          {
+            "id": "el1",
+            "kind": "part",
+            "name": "Винт",
+            "rollback": null,
+            "features": [
+              {
+                "id": "f1",
+                "type": "sketch",
+                "name": "Эскиз1",
+                "suppressed": false,
+                "plane": {
+                  "datum": "plane:front"
+                },
+                "entities": [
+                  {"id": "e1", "type": "point", "x": 0, "y": -12},
+                  {"id": "e2", "type": "point", "x": 0.25, "y": -12},
+                  {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+                  {"id": "e4", "type": "point", "x": 0.25, "y": -12},
+                  {"id": "e5", "type": "point", "x": 2.5, "y": -9.75},
+                  {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+                  {"id": "e7", "type": "point", "x": 2.5, "y": -9.75},
+                  {"id": "e8", "type": "point", "x": 2.5, "y": 0},
+                  {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+                  {"id": "e10", "type": "point", "x": 2.5, "y": 0},
+                  {"id": "e11", "type": "point", "x": 0, "y": 0},
+                  {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"},
+                  {"id": "e13", "type": "point", "x": 0, "y": 0},
+                  {"id": "e14", "type": "point", "x": 0, "y": -12},
+                  {"id": "e15", "type": "line", "p1": "e13", "p2": "e14"}
+                ],
+                "constraints": [
+                  {"id": "c1", "type": "coincident", "refs": ["e2", "e4"]},
+                  {"id": "c2", "type": "vertical", "refs": ["origin", "e1"]},
+                  {"id": "c3", "type": "distanceY", "refs": ["e1", "origin"], "value": "l", "driving": true},
+                  {"id": "c4", "type": "coincident", "refs": ["e5", "e7"]},
+                  {"id": "c5", "type": "distanceX", "refs": ["origin", "e4"], "value": "dtm / 2", "driving": true},
+                  {"id": "c6", "type": "distanceY", "refs": ["e4", "origin"], "value": "l", "driving": true},
+                  {"id": "c7", "type": "coincident", "refs": ["e8", "e10"]},
+                  {"id": "c8", "type": "distanceX", "refs": ["origin", "e7"], "value": "d / 2", "driving": true},
+                  {"id": "c9", "type": "distanceY", "refs": ["e7", "origin"], "value": "l - (d - dtm) / 2", "driving": true},
+                  {"id": "c10", "type": "coincident", "refs": ["e11", "e13"]},
+                  {"id": "c11", "type": "distanceX", "refs": ["origin", "e10"], "value": "d / 2", "driving": true},
+                  {"id": "c12", "type": "horizontal", "refs": ["origin", "e10"]},
+                  {"id": "c13", "type": "coincident", "refs": ["e14", "e1"]},
+                  {"id": "c14", "type": "coincident", "refs": ["e13", "origin"]}
+                ]
+              },
+              {
+                "id": "f2",
+                "type": "revolve",
+                "name": "Вращение1",
+                "suppressed": false,
+                "sketch": "f1",
+                "profiles": "all",
+                "axis": {
+                  "datum": "axis:y"
+                },
+                "angle": {
+                  "type": "full"
+                },
+                "operation": "add",
+                "targets": "all"
+              },
+              {
+                "id": "f3",
+                "type": "thread",
+                "name": "Резьба1",
+                "suppressed": false,
+                "refHints": {
+                  "f2.side(e9)": {
+                    "kind": "face",
+                    "type": "cylinder",
+                    "point": [
+                      0,
+                      -4.875,
+                      0
+                    ],
+                    "measure": 153.152641863,
+                    "origin": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "dir": [
+                      0,
+                      1,
+                      0
+                    ],
+                    "radius": 2.5
+                  }
+                },
+                "face": "f2.side(e9)",
+                "diameter": "d",
+                "pitch": "P",
+                "reverse": true
+              },
+              {
+                "id": "f4",
+                "type": "sketch",
+                "name": "Эскиз2",
+                "suppressed": false,
+                "plane": {
+                  "datum": "plane:top"
+                },
+                "entities": [
+                  {"id": "e16", "type": "point", "x": -3.5, "y": -0.4},
+                  {"id": "e17", "type": "point", "x": 3.5, "y": -0.4},
+                  {"id": "e18", "type": "line", "p1": "e16", "p2": "e17"},
+                  {"id": "e19", "type": "point", "x": 3.5, "y": -0.4},
+                  {"id": "e20", "type": "point", "x": 3.5, "y": 0.4},
+                  {"id": "e21", "type": "line", "p1": "e19", "p2": "e20"},
+                  {"id": "e22", "type": "point", "x": 3.5, "y": 0.4},
+                  {"id": "e23", "type": "point", "x": -3.5, "y": 0.4},
+                  {"id": "e24", "type": "line", "p1": "e22", "p2": "e23"},
+                  {"id": "e25", "type": "point", "x": -3.5, "y": 0.4},
+                  {"id": "e26", "type": "point", "x": -3.5, "y": -0.4},
+                  {"id": "e27", "type": "line", "p1": "e25", "p2": "e26"}
+                ],
+                "constraints": [
+                  {"id": "c15", "type": "coincident", "refs": ["e17", "e19"]},
+                  {"id": "c16", "type": "coincident", "refs": ["e20", "e22"]},
+                  {"id": "c17", "type": "coincident", "refs": ["e23", "e25"]},
+                  {"id": "c18", "type": "coincident", "refs": ["e26", "e16"]},
+                  {"id": "c19", "type": "horizontal", "refs": ["e18"]},
+                  {"id": "c20", "type": "horizontal", "refs": ["e24"]},
+                  {"id": "c21", "type": "vertical", "refs": ["e21"]},
+                  {"id": "c22", "type": "vertical", "refs": ["e27"]},
+                  {"id": "c23", "type": "distanceX", "refs": ["e16", "origin"], "value": "(d + 2 mm) / 2", "driving": true},
+                  {"id": "c24", "type": "distanceY", "refs": ["e16", "origin"], "value": "n / 2", "driving": true},
+                  {"id": "c25", "type": "distanceX", "refs": ["origin", "e22"], "value": "(d + 2 mm) / 2", "driving": true},
+                  {"id": "c26", "type": "distanceY", "refs": ["origin", "e22"], "value": "n / 2", "driving": true}
+                ]
+              },
+              {
+                "id": "f5",
+                "type": "extrude",
+                "name": "Вырез1",
+                "suppressed": false,
+                "sketch": "f4",
+                "profiles": "all",
+                "direction": "reverse",
+                "end": {
+                  "type": "blind",
+                  "depth": "t"
+                },
+                "operation": "cut",
+                "targets": "all"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "gost-2833.spring-ring@5af5109a53ff18cb",
+      "package": "gost-2833.spring-ring",
+      "fingerprint": "5af5109a53ff18cb",
+      "title": "Кольцо пружинное для стопорения винтов",
+      "standard": "ГОСТ 2833-1977",
+      "designation": "Кольцо {D} {mat} ГОСТ 2833-77",
+      "sizesTable": "t1",
+      "document": {
+        "format": "construe-document",
+        "schemaVersion": 9,
+        "units": {
+          "length": "mm",
+          "angle": "deg"
+        },
+        "counters": {
+          "element": 2,
+          "feature": 3,
+          "entity": 9,
+          "constraint": 9,
+          "variable": 9,
+          "table": 2
+        },
+        "variables": [
+          {"id": "v1", "name": "D", "expr": "50 mm", "comment": "Условный диаметр кольца (диаметр детали)"},
+          {"id": "v2", "name": "D1", "expr": "45 mm", "comment": "Диаметр канавки"},
+          {"id": "v3", "name": "b", "expr": "1.2 mm", "comment": "Ширина канавки"},
+          {"id": "v4", "name": "D2", "expr": "40 mm", "comment": "Внутренний диаметр кольца в свободном состоянии"},
+          {"id": "v5", "name": "d", "expr": "1 mm", "comment": "Диаметр проволоки"},
+          {"id": "v6", "name": "L", "expr": "140 mm", "comment": "Длина заготовки"},
+          {"id": "v7", "name": "mass", "expr": "0.000864", "comment": "Теоретическая масса 1 шт., кг"},
+          {"id": "v8", "name": "mat", "type": "string", "expr": "II", "comment": "Класс проволоки и покрытие (для обозначения; пример стандарта — II 01 3)"}
+        ],
+        "variantTables": [
+          {
+            "id": "t1",
+            "name": "Типоразмеры",
+            "columns": [
+              "v1",
+              "v2",
+              "v3",
+              "v4",
+              "v5",
+              "v6",
+              "v7"
+            ],
+            "variants": [
+              {"name": "20", "values": ["20 mm", "16.5 mm", "1 mm", "15 mm", "0.7 mm", "52 mm", "0.000157"]},
+              {"name": "21", "values": ["21 mm", "17.5 mm", "1 mm", "16 mm", "0.7 mm", "55 mm", "0.000166"]},
+              {"name": "22", "values": ["22 mm", "18.5 mm", "1 mm", "17 mm", "0.7 mm", "58 mm", "0.000175"]},
+              {"name": "24", "values": ["24 mm", "20.5 mm", "1 mm", "19 mm", "0.7 mm", "64 mm", "0.000193"]},
+              {"name": "25", "values": ["25 mm", "21.5 mm", "1 mm", "20 mm", "0.7 mm", "68 mm", "0.000205"]},
+              {"name": "26", "values": ["26 mm", "22.5 mm", "1 mm", "21 mm", "0.7 mm", "71 mm", "0.000214"]},
+              {"name": "28", "values": ["28 mm", "24 mm", "1 mm", "22 mm", "0.7 mm", "75 mm", "0.000227"]},
+              {"name": "30", "values": ["30 mm", "26 mm", "1 mm", "24 mm", "0.7 mm", "81 mm", "0.000245"]},
+              {"name": "32", "values": ["32 mm", "28 mm", "1 mm", "26 mm", "0.7 mm", "88 mm", "0.000266"]},
+              {"name": "34", "values": ["34 mm", "30 mm", "1 mm", "28 mm", "0.7 mm", "93 mm", "0.000281"]},
+              {"name": "36", "values": ["36 mm", "32 mm", "1 mm", "30 mm", "0.7 mm", "100 mm", "0.000302"]},
+              {"name": "38", "values": ["38 mm", "34 mm", "1 mm", "32 mm", "0.7 mm", "106 mm", "0.00032"]},
+              {"name": "40", "values": ["40 mm", "35 mm", "1.2 mm", "32 mm", "1 mm", "110 mm", "0.000679"]},
+              {"name": "42", "values": ["42 mm", "37 mm", "1.2 mm", "34 mm", "1 mm", "115 mm", "0.00071"]},
+              {"name": "45", "values": ["45 mm", "40 mm", "1.2 mm", "38 mm", "1 mm", "126 mm", "0.000777"]},
+              {"name": "48", "values": ["48 mm", "43 mm", "1.2 mm", "40 mm", "1 mm", "134 mm", "0.000827"]},
+              {"name": "50", "values": ["50 mm", "45 mm", "1.2 mm", "40 mm", "1 mm", "140 mm", "0.000864"]},
+              {"name": "52", "values": ["52 mm", "47 mm", "1.2 mm", "42 mm", "1 mm", "145 mm", "0.000895"]},
+              {"name": "55", "values": ["55 mm", "49 mm", "1.2 mm", "45 mm", "1 mm", "154 mm", "0.000968"]},
+              {"name": "63", "values": ["63 mm", "57 mm", "1.6 mm", "55 mm", "1.2 mm", "180 mm", "0.001598"]},
+              {"name": "65", "values": ["65 mm", "59 mm", "1.6 mm", "55 mm", "1.2 mm", "184 mm", "0.001634"]},
+              {"name": "70", "values": ["70 mm", "64 mm", "1.6 mm", "60 mm", "1.2 mm", "200 mm", "0.001776"]},
+              {"name": "75", "values": ["75 mm", "69 mm", "1.6 mm", "65 mm", "1.2 mm", "215 mm", "0.001909"]},
+              {"name": "80", "values": ["80 mm", "74 mm", "1.6 mm", "70 mm", "1.2 mm", "230 mm", "0.002042"]},
+              {"name": "85", "values": ["85 mm", "79 mm", "1.6 mm", "75 mm", "1.2 mm", "248 mm", "0.002202"]},
+              {"name": "90", "values": ["90 mm", "84 mm", "1.6 mm", "80 mm", "1.2 mm", "263 mm", "0.002335"]},
+              {"name": "95", "values": ["95 mm", "89 mm", "1.6 mm", "85 mm", "1.2 mm", "278 mm", "0.002469"]},
+              {"name": "100", "values": ["100 mm", "94 mm", "1.6 mm", "90 mm", "1.2 mm", "294 mm", "0.002611"]},
+              {"name": "105", "values": ["105 mm", "98 mm", "2 mm", "95 mm", "1.8 mm", "310 mm", "0.006181"]},
+              {"name": "110", "values": ["110 mm", "103 mm", "2 mm", "100 mm", "1.8 mm", "325 mm", "0.006481"]},
+              {"name": "120", "values": ["120 mm", "113 mm", "2 mm", "110 mm", "1.8 mm", "356 mm", "0.007099"]},
+              {"name": "125", "values": ["125 mm", "118 mm", "2 mm", "110 mm", "1.8 mm", "368 mm", "0.007338"]},
+              {"name": "130", "values": ["130 mm", "123 mm", "2 mm", "120 mm", "1.8 mm", "388 mm", "0.007737"]},
+              {"name": "140", "values": ["140 mm", "133 mm", "2 mm", "130 mm", "1.8 mm", "418 mm", "0.008335"]},
+              {"name": "150", "values": ["150 mm", "143 mm", "2 mm", "140 mm", "1.8 mm", "450 mm", "0.008973"]},
+              {"name": "160", "values": ["160 mm", "153 mm", "2 mm", "150 mm", "1.8 mm", "481 mm", "0.009591"]},
+              {"name": "170", "values": ["170 mm", "163 mm", "2 mm", "160 mm", "1.8 mm", "514 mm", "0.010249"]}
+            ],
+            "active": "50"
+          }
+        ],
+        "elements": [
+          {
+            "id": "el1",
+            "kind": "part",
+            "name": "Кольцо",
+            "rollback": null,
+            "features": [
+              {
+                "id": "f1",
+                "type": "sketch",
+                "name": "Эскиз1",
+                "suppressed": false,
+                "plane": {
+                  "datum": "plane:front"
+                },
+                "entities": [
+                  {"id": "e1", "type": "point", "x": 23, "y": 0.09999999999999998},
+                  {"id": "e2", "type": "point", "x": 23, "y": 1.1},
+                  {"id": "e3", "type": "point", "x": 23, "y": 0.6000000000000001},
+                  {"id": "e4", "type": "arc", "center": "e3", "start": "e1", "end": "e2"},
+                  {"id": "e5", "type": "point", "x": 23, "y": 1.1},
+                  {"id": "e6", "type": "point", "x": 23, "y": 0.09999999999999998},
+                  {"id": "e7", "type": "point", "x": 23, "y": 0.6000000000000001},
+                  {"id": "e8", "type": "arc", "center": "e7", "start": "e5", "end": "e6"}
+                ],
+                "constraints": [
+                  {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "D1/2 + d/2", "driving": true},
+                  {"id": "c2", "type": "distanceY", "refs": ["origin", "e1"], "value": "b/2 - d/2", "driving": true},
+                  {"id": "c3", "type": "distanceX", "refs": ["origin", "e5"], "value": "D1/2 + d/2", "driving": true},
+                  {"id": "c4", "type": "distanceY", "refs": ["origin", "e5"], "value": "b/2 + d/2", "driving": true},
+                  {"id": "c5", "type": "coincident", "refs": ["e2", "e5"]},
+                  {"id": "c6", "type": "coincident", "refs": ["e6", "e1"]},
+                  {"id": "c7", "type": "distanceX", "refs": ["origin", "e3"], "value": "D1/2 + d/2", "driving": true},
+                  {"id": "c8", "type": "distanceX", "refs": ["origin", "e7"], "value": "D1/2 + d/2", "driving": true}
+                ]
+              },
+              {
+                "id": "f2",
+                "type": "revolve",
+                "name": "Вращение1",
+                "suppressed": false,
+                "sketch": "f1",
+                "profiles": "all",
+                "axis": {
+                  "datum": "axis:y"
+                },
+                "angle": {
+                  "type": "full"
+                },
+                "operation": "add",
+                "targets": "all"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 15,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 5,
+    "entity": 5,
+    "constraint": 5,
+    "variable": 12
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "45", "comment": "Обозначение коуша (D)"},
+    {"id": "v2", "name": "dmin", "expr": "12.5 mm", "comment": "Наименьший диаметр каната"},
+    {"id": "v3", "name": "dmax", "expr": "15.5 mm", "comment": "Наибольший диаметр каната"},
+    {"id": "v4", "name": "D", "expr": "45 mm", "comment": "Внутренний диаметр"},
+    {"id": "v5", "name": "B", "expr": "24 mm", "comment": "Ширина"},
+    {"id": "v6", "name": "L", "expr": "74 mm", "comment": "Длина"},
+    {"id": "v7", "name": "H", "expr": "115 mm", "comment": "Высота"},
+    {"id": "v8", "name": "R", "expr": "9 mm", "comment": "Радиус ручья"},
+    {"id": "v9", "name": "S", "expr": "3 mm", "comment": "Толщина стенки ручья"},
+    {"id": "v10", "name": "S1", "expr": "11 mm", "comment": "Толщина у вершины"},
+    {"id": "v11", "name": "mass", "expr": "0.2", "comment": "Масса, кг"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Коуш",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 33.5}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "coincident", "refs": ["e1", "origin"]},
+            {"id": "c2", "type": "diameter", "refs": ["e2"], "value": "D + 2 * S1", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "B"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "circle", "center": "e3", "r": 22.5}
+          ],
+          "constraints": [
+            {"id": "c3", "type": "coincident", "refs": ["e3", "origin"]},
+            {"id": "c4", "type": "diameter", "refs": ["e4"], "value": "D", "driving": true}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "extrude",
+          "name": "Вырез1",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "B"
+          },
+          "operation": "cut",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

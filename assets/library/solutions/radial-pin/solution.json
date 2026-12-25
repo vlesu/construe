@@ -1,0 +1,782 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "radial-pin",
+  "title": "Радиальный штифт вал–ступица",
+  "description": "Штифт поперёк ступицы и вала: цилиндрический ГОСТ 3128 (отверстие под развёртку H7), конический ГОСТ 3129 (коническое отверстие 1:50) или пружинный ГОСТ 14229 (отверстие d H12); отверстие сверлится через ступицу и вал за одну обработку; d — по диаметру вала (0,2…0,3 D) или задаётся; длина — наименьшая стандартная, не короче наружного диаметра ступицы; положение по длине и угол; один штифт или два под 90° (solutions.md §12.10).",
+  "section": [
+    "Детали соединений"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец ступицы"
+    },
+    {
+      "id": "hub",
+      "type": "cylinder",
+      "title": "Наружный цилиндр ступицы"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "kind",
+      "title": "Штифт",
+      "type": "table",
+      "options": [
+        "pin3128",
+        "pin3129",
+        "pin14229"
+      ],
+      "labels": [
+        "Цилиндрический ГОСТ 3128",
+        "Конический ГОСТ 3129",
+        "Пружинный ГОСТ 14229"
+      ],
+      "default": "pin3128"
+    },
+    {
+      "id": "autoD",
+      "title": "Диаметр по диаметру вала",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "d",
+      "title": "Диаметр штифта",
+      "type": "value",
+      "from": {
+        "table": "$kind",
+        "column": "d"
+      },
+      "default": "6 mm",
+      "auto": {
+        "choice": "autoD",
+        "row": "r"
+      }
+    },
+    {
+      "id": "count",
+      "title": "Число штифтов",
+      "type": "list",
+      "options": [
+        "1",
+        "2"
+      ],
+      "labels": [
+        "Один",
+        "Два под 90°"
+      ],
+      "default": "1"
+    },
+    {
+      "id": "offset",
+      "title": "Смещение от середины ступицы",
+      "type": "length",
+      "default": "0 mm"
+    },
+    {
+      "id": "angle",
+      "title": "Угол вокруг оси вала, °",
+      "type": "number",
+      "default": "0"
+    }
+  ],
+  "tables": [
+    {
+      "id": "pin3128",
+      "title": "Штифт ГОСТ 3128",
+      "library": "gost-3128.pin"
+    },
+    {
+      "id": "pin3129",
+      "title": "Штифт ГОСТ 3129",
+      "library": "gost-3129.pin"
+    },
+    {
+      "id": "pin14229",
+      "title": "Штифт ГОСТ 14229",
+      "library": "gost-14229.pin"
+    }
+  ],
+  "rules": [
+    {
+      "select": "r",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          ">=",
+          "0.2 * shaft.diameter"
+        ],
+        [
+          "d",
+          "<=",
+          "0.3 * shaft.diameter"
+        ]
+      ],
+      "order": [
+        "d",
+        "desc"
+      ],
+      "nearest": true
+    },
+    {
+      "let": "dd",
+      "expr": "r.d",
+      "when": [
+        [
+          "autoD",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "dd",
+      "expr": "d",
+      "when": [
+        [
+          "autoD",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "dd"
+        ],
+        [
+          "l",
+          ">=",
+          "hub.diameter"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true
+    },
+    {
+      "let": "zc",
+      "expr": "face.depth / 2 + offset"
+    },
+    {
+      "let": "half",
+      "expr": "p.l / 2"
+    },
+    {
+      "let": "D0",
+      "expr": "dd + p.l / 50",
+      "when": [
+        [
+          "kind",
+          "=",
+          "pin3129"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "hubHole_3128",
+      "type": "cut",
+      "title": "Отверстие под штифт в ступице",
+      "parts": "face",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "half + 1 mm"
+          ],
+          [
+            "0 mm",
+            "half + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "pin3128"
+        ]
+      ],
+      "fit": "H7"
+    },
+    {
+      "id": "hubHole_3129",
+      "type": "cut",
+      "title": "Отверстие под штифт в ступице",
+      "parts": "face",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-half - 1 mm"
+          ],
+          [
+            "(D0 + 1 mm / 50) / 2",
+            "-half - 1 mm"
+          ],
+          [
+            "(dd - 1 mm / 50) / 2",
+            "half + 1 mm"
+          ],
+          [
+            "0 mm",
+            "half + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "pin3129"
+        ]
+      ]
+    },
+    {
+      "id": "hubHole_14229",
+      "type": "cut",
+      "title": "Отверстие под штифт в ступице",
+      "parts": "face",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "half + 1 mm"
+          ],
+          [
+            "0 mm",
+            "half + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "pin14229"
+        ]
+      ],
+      "fit": "H12"
+    },
+    {
+      "id": "shaftHole_3128",
+      "type": "cut",
+      "title": "Отверстие под штифт в вале",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "half + 1 mm"
+          ],
+          [
+            "0 mm",
+            "half + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "pin3128"
+        ]
+      ],
+      "fit": "H7"
+    },
+    {
+      "id": "shaftHole_3129",
+      "type": "cut",
+      "title": "Отверстие под штифт в вале",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-half - 1 mm"
+          ],
+          [
+            "(D0 + 1 mm / 50) / 2",
+            "-half - 1 mm"
+          ],
+          [
+            "(dd - 1 mm / 50) / 2",
+            "half + 1 mm"
+          ],
+          [
+            "0 mm",
+            "half + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "pin3129"
+        ]
+      ]
+    },
+    {
+      "id": "shaftHole_14229",
+      "type": "cut",
+      "title": "Отверстие под штифт в вале",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "half + 1 mm"
+          ],
+          [
+            "0 mm",
+            "half + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "pin14229"
+        ]
+      ],
+      "fit": "H12"
+    },
+    {
+      "id": "pin",
+      "type": "part",
+      "title": "Штифт",
+      "table": "$kind",
+      "row": "p",
+      "x": "-half",
+      "z": "zc",
+      "direction": "x",
+      "angle": "angle * 1 deg"
+    },
+    {
+      "id": "hubHole2_3128",
+      "type": "cut",
+      "title": "Отверстие под штифт в ступице",
+      "parts": "face",
+      "angle": "angle * 1 deg + 90 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "half + 1 mm"
+          ],
+          [
+            "0 mm",
+            "half + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "2"
+        ],
+        [
+          "kind",
+          "=",
+          "pin3128"
+        ]
+      ],
+      "fit": "H7"
+    },
+    {
+      "id": "hubHole2_3129",
+      "type": "cut",
+      "title": "Отверстие под штифт в ступице",
+      "parts": "face",
+      "angle": "angle * 1 deg + 90 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-half - 1 mm"
+          ],
+          [
+            "(D0 + 1 mm / 50) / 2",
+            "-half - 1 mm"
+          ],
+          [
+            "(dd - 1 mm / 50) / 2",
+            "half + 1 mm"
+          ],
+          [
+            "0 mm",
+            "half + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "2"
+        ],
+        [
+          "kind",
+          "=",
+          "pin3129"
+        ]
+      ]
+    },
+    {
+      "id": "hubHole2_14229",
+      "type": "cut",
+      "title": "Отверстие под штифт в ступице",
+      "parts": "face",
+      "angle": "angle * 1 deg + 90 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "half + 1 mm"
+          ],
+          [
+            "0 mm",
+            "half + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "2"
+        ],
+        [
+          "kind",
+          "=",
+          "pin14229"
+        ]
+      ],
+      "fit": "H12"
+    },
+    {
+      "id": "shaftHole2_3128",
+      "type": "cut",
+      "title": "Отверстие под штифт в вале",
+      "parts": "shaft",
+      "angle": "angle * 1 deg + 90 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "half + 1 mm"
+          ],
+          [
+            "0 mm",
+            "half + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "2"
+        ],
+        [
+          "kind",
+          "=",
+          "pin3128"
+        ]
+      ],
+      "fit": "H7"
+    },
+    {
+      "id": "shaftHole2_3129",
+      "type": "cut",
+      "title": "Отверстие под штифт в вале",
+      "parts": "shaft",
+      "angle": "angle * 1 deg + 90 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-half - 1 mm"
+          ],
+          [
+            "(D0 + 1 mm / 50) / 2",
+            "-half - 1 mm"
+          ],
+          [
+            "(dd - 1 mm / 50) / 2",
+            "half + 1 mm"
+          ],
+          [
+            "0 mm",
+            "half + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "2"
+        ],
+        [
+          "kind",
+          "=",
+          "pin3129"
+        ]
+      ]
+    },
+    {
+      "id": "shaftHole2_14229",
+      "type": "cut",
+      "title": "Отверстие под штифт в вале",
+      "parts": "shaft",
+      "angle": "angle * 1 deg + 90 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "-half - 1 mm"
+          ],
+          [
+            "dd / 2",
+            "half + 1 mm"
+          ],
+          [
+            "0 mm",
+            "half + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "2"
+        ],
+        [
+          "kind",
+          "=",
+          "pin14229"
+        ]
+      ],
+      "fit": "H12"
+    },
+    {
+      "id": "pin2",
+      "type": "part",
+      "title": "Штифт",
+      "table": "$kind",
+      "row": "p",
+      "x": "-half",
+      "z": "zc",
+      "direction": "x",
+      "angle": "angle * 1 deg + 90 deg",
+      "when": [
+        [
+          "count",
+          "=",
+          "2"
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 3128-70",
+      "note": "обозначения стандартов в названиях таблиц и вариантов; размеры — только из пакетов библиотеки"
+    },
+    {
+      "standard": "ГОСТ 3129-70"
+    },
+    {
+      "standard": "ГОСТ 14229-93"
+    }
+  ]
+}

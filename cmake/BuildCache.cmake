@@ -1,32 +1,85 @@
-# Optional build speed-ups (FX14-CI-001), used by the linux-cloud preset: the compiler cache ccache and a fast linker.
-# Both are optional: a missing program gives a message and the usual build, never an error.
-#   CONSTRUE_CCACHE=ON       compile through ccache with the settings file cmake/ccache.conf when it exists
-#                            (CCACHE_CONFIGPATH) and paths hashed relative to the source root (CCACHE_BASEDIR).
-#                            GCC/Clang: the launcher «env ... ccache». MSVC (off by default, not yet checked on Windows;
-#                            how to check — the developer setup notes, «ccache для MSVC»): Ninja generator only; CONSTRUE_CCACHE_LAUNCHER
-#                            «cmake -E env ... ccache» goes after tools/cl_launcher.py (CMakeLists.txt), the cache folder
-#                            is CONSTRUE_CCACHE_DIR (default %LOCALAPPDATA%/construe-dev/ccache), and the debug
-#                            information of Debug/RelWithDebInfo goes into the objects (/Z7 instead of a shared PDB, which
-#                            ccache cannot cache); the linker still writes the .pdb of every program.
-#   CONSTRUE_LINKER=<name>   link with -fuse-ld=<name> (mold, lld, gold) when the program ld.<name> or <name> is found.
-option(CONSTRUE_CCACHE "Compile through ccache (cmake/ccache.conf)" OFF)
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+# Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
+if(MSVC)
+  if(DEFINED CACHE{CONSTRUE_LINKER} AND NOT DEFINED CACHE{CONSTRUE_CCACHE_MSVC_DEFAULT})
+    set(CONSTRUE_CCACHE ON CACHE BOOL "Compile through ccache (cmake/ccache.conf)" FORCE)
+  endif()
+  set(CONSTRUE_CCACHE_MSVC_DEFAULT ON CACHE INTERNAL "The MSVC default of CONSTRUE_CCACHE is on")
+  option(CONSTRUE_CCACHE "Compile through ccache (cmake/ccache.conf)" ON)
+else()
+  option(CONSTRUE_CCACHE "Compile through ccache (cmake/ccache.conf)" OFF)
+endif()
 set(CONSTRUE_LINKER "" CACHE STRING "Linker for -fuse-ld (mold, lld, gold); empty — the default one")
+
+set(CONSTRUE_CCACHE_SEARCH "${PROJECT_SOURCE_DIR}/../cache/ccache;${PROJECT_SOURCE_DIR}/../../cache/ccache"
+    CACHE STRING "Folders searched for ccache/sccache before PATH")
 
 set(CONSTRUE_CCACHE_LAUNCHER "")
 if(CONSTRUE_CCACHE)
-  find_program(CONSTRUE_CCACHE_PROGRAM ccache)
+  set(_ccache_hints "")
+  set(_ccache_dirs ${CONSTRUE_CCACHE_SEARCH})
+  find_package(Git QUIET)
+  if(GIT_EXECUTABLE)
+    execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${PROJECT_SOURCE_DIR}" rev-parse --path-format=absolute
+                            --git-common-dir
+                    OUTPUT_VARIABLE _git_common OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE _git_rc)
+    if(_git_rc EQUAL 0 AND _git_common)
+      get_filename_component(_git_name "${_git_common}" NAME)
+      if(_git_name STREQUAL ".git")
+        get_filename_component(_main_copy "${_git_common}" DIRECTORY)
+      else()
+        set(_main_copy "${_git_common}")
+      endif()
+      list(APPEND _ccache_dirs "${_main_copy}/../cache/ccache")
+    endif()
+  endif()
+  foreach(_d IN LISTS _ccache_dirs)
+    if(IS_DIRECTORY "${_d}")
+      list(APPEND _ccache_hints "${_d}")
+      file(GLOB _subs LIST_DIRECTORIES true "${_d}/*")
+      foreach(_s IN LISTS _subs)
+        if(IS_DIRECTORY "${_s}")
+          list(APPEND _ccache_hints "${_s}")
+        endif()
+      endforeach()
+    endif()
+  endforeach()
+  find_program(CONSTRUE_CCACHE_PROGRAM NAMES ccache sccache HINTS ${_ccache_hints})
   if(NOT CONSTRUE_CCACHE_PROGRAM OR NOT EXISTS "${CONSTRUE_CCACHE_PROGRAM}")
     message(STATUS "CONSTRUE_CCACHE: ccache not found, building without the compiler cache")
   elseif(MSVC)
     if(NOT CMAKE_GENERATOR MATCHES "Ninja")
       message(STATUS "CONSTRUE_CCACHE: with MSVC only the Ninja generator is supported, building without the cache")
+    elseif(NOT EXISTS "${PROJECT_SOURCE_DIR}/tools/ccache_msvc_conf.py")
+      message(STATUS "CONSTRUE_CCACHE: tools/ccache_msvc_conf.py not found, building without the cache")
+    elseif(CMAKE_CL_SHOWINCLUDES_PREFIX MATCHES "[^ -~]")
+      file(REMOVE_RECURSE "${CMAKE_PLATFORM_INFO_DIR}")
+      message(FATAL_ERROR "CONSTRUE_CCACHE: the /showIncludes prefix of cl is not ASCII (localized Build Tools); "
+                          "ccache needs the English language pack of Build Tools (docs/devtools/env/setup-dev.md). The compiler "
+                          "detection is removed: configure again after installing it.")
     else()
-      if(NOT CONSTRUE_CCACHE_DIR)
-        file(TO_CMAKE_PATH "$ENV{LOCALAPPDATA}/construe-dev/ccache" _ccache_dir)
-        set(CONSTRUE_CCACHE_DIR "${_ccache_dir}" CACHE PATH "ccache folder of the MSVC build")
+      file(TO_CMAKE_PATH "$ENV{LOCALAPPDATA}/construe-dev/ccache" _ccache_old_default)
+      if(_main_copy)
+        get_filename_component(_ccache_default "${_main_copy}/../cache/ccache/store" ABSOLUTE)
+      else()
+        set(_ccache_default "${_ccache_old_default}")
+      endif()
+      if(NOT CONSTRUE_CCACHE_DIR OR CONSTRUE_CCACHE_DIR STREQUAL _ccache_old_default)
+        set(CONSTRUE_CCACHE_DIR "${_ccache_default}" CACHE PATH "ccache folder of the MSVC build" FORCE)
       endif()
       set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
-      set(CONSTRUE_CCACHE_LAUNCHER "${CMAKE_COMMAND}" -E env "CCACHE_CONFIGPATH=${PROJECT_SOURCE_DIR}/cmake/ccache.conf"
+      find_package(Python3 REQUIRED COMPONENTS Interpreter)
+      file(WRITE "${CMAKE_BINARY_DIR}/ccache-msvc-prefix.txt" "${CMAKE_CL_SHOWINCLUDES_PREFIX}")
+      execute_process(COMMAND "${Python3_EXECUTABLE}" -I -E "${PROJECT_SOURCE_DIR}/tools/ccache_msvc_conf.py"
+                              "${PROJECT_SOURCE_DIR}/cmake/ccache.conf" "${CMAKE_BINARY_DIR}/ccache-msvc-prefix.txt"
+                              "${CMAKE_BINARY_DIR}/ccache-msvc.conf" "${CMAKE_CXX_COMPILER}" RESULT_VARIABLE _conf_rc)
+      if(NOT _conf_rc EQUAL 0)
+        message(FATAL_ERROR "CONSTRUE_CCACHE: tools/ccache_msvc_conf.py failed (${_conf_rc})")
+      endif()
+      add_compile_options("-I${CMAKE_BINARY_DIR}")
+      set(CONSTRUE_CCACHE_LAUNCHER "${CMAKE_COMMAND}" -E env "CCACHE_CONFIGPATH=${CMAKE_BINARY_DIR}/ccache-msvc.conf"
           "CCACHE_BASEDIR=${PROJECT_SOURCE_DIR}" "CCACHE_DIR=${CONSTRUE_CCACHE_DIR}" "${CONSTRUE_CCACHE_PROGRAM}")
       message(STATUS "CONSTRUE_CCACHE: ${CONSTRUE_CCACHE_PROGRAM} (MSVC, ${CONSTRUE_CCACHE_DIR})")
     endif()

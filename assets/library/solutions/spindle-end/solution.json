@@ -1,0 +1,380 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 3,
+  "id": "spindle-end",
+  "title": "Конец шпинделя",
+  "description": "Конец шпинделя или хвостовика на конце вала: наружный конус 1:5 шлифовального шпинделя ГОСТ 2323 (тип 1), резьбовой конец шпинделя ГОСТ 16868, отверстие конца шпинделя агрегатного станка ГОСТ 13876 (таблица 1), хвостовик инструмента конусностью 7:24 ГОСТ 24644 (таблица 7); размер — по диаметру вала (solutions.md §12.9).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "kind",
+      "title": "Конец",
+      "type": "list",
+      "options": [
+        "cone2323",
+        "thread16868",
+        "bore13876",
+        "shank24644"
+      ],
+      "labels": [
+        "Наружный конус 1:5 ГОСТ 2323",
+        "Резьбовой ГОСТ 16868",
+        "Под переходные втулки ГОСТ 13876",
+        "Хвостовик 7:24 ГОСТ 24644"
+      ],
+      "default": "cone2323"
+    }
+  ],
+  "tables": [
+    {
+      "id": "ends2323",
+      "title": "ГОСТ 2323, таблица",
+      "file": "ends-2323.csv"
+    },
+    {
+      "id": "ends16868",
+      "title": "ГОСТ 16868, таблица",
+      "file": "ends-16868.csv"
+    },
+    {
+      "id": "ends13876",
+      "title": "ГОСТ 13876, таблица 1",
+      "file": "ends-13876.csv"
+    },
+    {
+      "id": "shanks24644",
+      "title": "ГОСТ 24644, таблица 7",
+      "file": "shanks-24644.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "e",
+      "table": "ends2323",
+      "where": [
+        [
+          "D",
+          "=",
+          "shaft.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "cone2323"
+        ]
+      ]
+    },
+    {
+      "select": "e",
+      "table": "ends16868",
+      "where": [
+        [
+          "d2",
+          "=",
+          "shaft.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "thread16868"
+        ]
+      ]
+    },
+    {
+      "select": "e",
+      "table": "ends13876",
+      "where": [
+        [
+          "d1",
+          "=",
+          "shaft.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "bore13876"
+        ]
+      ]
+    },
+    {
+      "select": "e",
+      "table": "shanks24644",
+      "where": [
+        [
+          "D",
+          "=",
+          "shaft.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "shank24644"
+        ]
+      ]
+    },
+    {
+      "let": "R",
+      "expr": "shaft.diameter / 2"
+    },
+    {
+      "check": "range",
+      "value": "e.D",
+      "min": "0 mm",
+      "max": "shaft.diameter",
+      "when": [
+        [
+          "kind",
+          "=",
+          "cone2323"
+        ]
+      ]
+    },
+    {
+      "check": "range",
+      "value": "e.d1",
+      "min": "0 mm",
+      "max": "shaft.diameter",
+      "when": [
+        [
+          "kind",
+          "=",
+          "thread16868"
+        ]
+      ]
+    },
+    {
+      "check": "range",
+      "value": "e.d",
+      "min": "0 mm",
+      "max": "shaft.diameter - 2 mm",
+      "when": [
+        [
+          "kind",
+          "=",
+          "bore13876"
+        ]
+      ]
+    },
+    {
+      "check": "range",
+      "value": "e.d1 + 7 / 24 * e.l1",
+      "min": "0 mm",
+      "max": "shaft.diameter",
+      "when": [
+        [
+          "kind",
+          "=",
+          "shank24644"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "cone",
+      "type": "cut",
+      "title": "Конус 1:5 и резьбовая цапфа",
+      "parts": "shaft",
+      "when": [
+        [
+          "kind",
+          "=",
+          "cone2323"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "e.d1 / 2",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "e.l1 + e.L"
+          ],
+          [
+            "e.D / 2",
+            "e.l1 + e.L"
+          ],
+          [
+            "(e.D - e.L / 5) / 2",
+            "e.l1"
+          ],
+          [
+            "e.d1 / 2",
+            "e.l1"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "e.d1",
+        "pitch": "e.P1",
+        "length": "e.l1"
+      }
+    },
+    {
+      "id": "thread",
+      "type": "cut",
+      "title": "Резьба и центрирующий поясок",
+      "parts": "shaft",
+      "when": [
+        [
+          "kind",
+          "=",
+          "thread16868"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "e.d / 2",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "e.L"
+          ],
+          [
+            "e.d1 / 2",
+            "e.L"
+          ],
+          [
+            "e.d1 / 2",
+            "e.l"
+          ],
+          [
+            "e.d / 2",
+            "e.l"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "e.d",
+        "pitch": "e.P",
+        "length": "e.l"
+      }
+    },
+    {
+      "id": "bore",
+      "type": "cut",
+      "title": "Отверстие под втулку",
+      "parts": "shaft",
+      "when": [
+        [
+          "kind",
+          "=",
+          "bore13876"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "e.d / 2",
+            "-1 mm"
+          ],
+          [
+            "e.d / 2",
+            "e.l1"
+          ],
+          [
+            "0 mm",
+            "e.l1"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "shank",
+      "type": "cut",
+      "title": "Конус 7:24",
+      "parts": "shaft",
+      "when": [
+        [
+          "kind",
+          "=",
+          "shank24644"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "e.d1 / 2 - 7 / 48 * 1 mm",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "e.l1"
+          ],
+          [
+            "e.d1 / 2 + 7 / 48 * e.l1",
+            "e.l1"
+          ]
+        ]
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 2323-76",
+      "table": "Таблица (тип 1) — ends-2323.csv"
+    },
+    {
+      "standard": "ГОСТ 16868-71",
+      "table": "Таблица — ends-16868.csv"
+    },
+    {
+      "standard": "ГОСТ 13876-87",
+      "table": "Таблица 1 — ends-13876.csv"
+    },
+    {
+      "standard": "ГОСТ 24644-81",
+      "table": "Таблица 7 — shanks-24644.csv"
+    }
+  ]
+}

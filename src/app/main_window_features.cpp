@@ -1,20 +1,43 @@
-// Main window: feature commands, document settings, data exchange (spec/app-ux.md §4).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "app/main_window.h"
-#include "app/sheet_print.h"
+#include "app_features/appearance_block_api.h"
+#include "app_features/feature_panel_frame_api.h"
+#include "app_service/settings.h"
+#include "app_service/windows.h"
+#include "app_widgets/decimal_input.h"
+#include "app_drawing/sheet_output.h"
 
 #include "app/document_hub.h"
 
 #include "app/part_tool.h"
-#include "api/sketch_ops.h"
-#include "app/scene_builder.h"
+#include "api/core.h"
+#include "api_drawing/presentation.h"
+#include "api_elements/elements.h"
+#include "api_drawing/drawings.h"
+#include "api_exchange_brep/brep.h"
+#include "api_exchange_mesh/mesh.h"
+#include "api_sheet/sheet_metal.h"
+#include "api_features/features.h"
+#include "api_geometry/geometry.h"
+#include "api_library/catalogs.h"
+#include "api_local/local_session.h"
+#include "api_sheet/sheet_metal.h"
+#include "api_sketch/sketch.h"
+#include "api_variables/variables.h"
+#include "api_sketch/sketch_ops.h"
+#include "app_view/scene.h"
 
-#include "app/constraint_commands.h"
-#include "app/hotkeys_table.h"
-#include "app/icons.h"
-#include "app/keys.h"
-#include "app/messages.h"
-#include "app/retranslate.h"
-#include "app/theme.h"
+#include "app_service/constraint_commands.h"
+#include "app_widgets/hotkeys_table.h"
+#include "app_assembly/drive_dialog_api.h"
+#include "app_widgets/icons.h"
+#include "app_widgets/keys.h"
+#include "app_widgets/messages.h"
+#include "app_widgets/retranslate.h"
+#include "app_widgets/theme.h"
 
 #include <QLocale>
 #include <QApplication>
@@ -23,8 +46,12 @@
 #include <QTimer>
 
 #include "app/app_data.h"
+#include "font/font.h"
+#include "kernel/queries.h"
+#include "library/standards.h"
 #include <QActionGroup>
 #include <QCloseEvent>
+#include <QCheckBox>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFrame>
@@ -54,68 +81,107 @@ namespace construe::app {
 
 void MainWindow::cmdThread() {
     if (mode_ != Mode::Part) return;
-    const std::set<PickTarget> pre = view_->selection();  // preselection — the selected face (§5.8)
+    const PanelPreselection pre = featurePreselection(*thread_);
     previewId_.clear();
     previewValid_ = false;
     panel_ = thread_;
     setMode(Mode::FeatureEdit);
     thread_->beginNew(std::nullopt);
-    for (const auto& t : pre)
+    for (const auto& t : pre.taken)
         if (t.kind == PickTarget::Kind::Face) thread_->setFace(t.name, t.body);
-    syncRefSelection();
+    syncPanelSelection();
+    contextPreselectionHint(pre);
 }
 
 void MainWindow::cmdGear() {
     if (mode_ != Mode::Part) return;
-    const std::set<PickTarget> pre = view_->selection();  // preselection — the selected face (§5.3л)
+    const PanelPreselection pre = featurePreselection(*gear_);
     previewId_.clear();
     previewValid_ = false;
     panel_ = gear_;
     setMode(Mode::FeatureEdit);
     gear_->beginNew(std::nullopt);
-    for (const auto& t : pre)
+    for (const auto& t : pre.taken)
         if (t.kind == PickTarget::Kind::Face) gear_->setFace(t.name);
-    syncRefSelection();
+    syncPanelSelection();
+    contextPreselectionHint(pre);
+}
+
+void MainWindow::cmdPulleyGroove() {
+    if (mode_ != Mode::Part) return;
+    const PanelPreselection pre = featurePreselection(*pulley_);
+    previewId_.clear();
+    previewValid_ = false;
+    panel_ = pulley_;
+    setMode(Mode::FeatureEdit);
+    pulley_->beginNew(std::nullopt);
+    for (const auto& t : pre.taken)
+        if (t.kind == PickTarget::Kind::Face) pulley_->setFace(t.name);
+    syncPanelSelection();
+    contextPreselectionHint(pre);
+}
+
+void MainWindow::cmdAsmDrive(const std::optional<std::string>& editing) {
+    if (mode_ != Mode::Part || !assemblyActive()) return;
+    std::vector<std::string> shafts;
+    const auto doc = api::core(model_->session()).document().document;
+    for (const auto& t : view_->selection())
+        if (t.kind == PickTarget::Kind::Face)
+            if (auto r = mateRefOf(t, doc->active()); !r.empty()) shafts.push_back(r);
+    if (!editing && shafts.size() < 2) {
+        feedback_->fail(Error("API_INVALID_ARGUMENT").with("name", std::string("shafts")));
+        return;
+    }
+    QDialog* d = app_assembly::createDriveDialog(model_->session(), shafts, editing, this);
+    d->setAttribute(Qt::WA_DeleteOnClose);
+    d->show();
 }
 
 void MainWindow::cmdHole() {
     if (mode_ != Mode::Part) return;
-    // Preselection (§5.3з): the selected sketch; otherwise the sketch above the marker with hole points (holePoints).
-    std::optional<std::string> sk;
-    const auto d = model_->session().document().document;
-    if (auto f = tree_->selectedFeature()) {
-        const auto ff = d->active().find(*f);
-        if (ff && ff->sketchData()) sk = *f;
-    }
-    const std::optional<PickTarget> base = sk ? std::nullopt : selectedBase();  // §3.6б, S7F-FEAT-002
-    if (!sk && !base) {
-        const auto& el = d->active();
-        int pos = int(el.features.size());
-        if (el.rollback.kind == doc::Rollback::Kind::Start) pos = 0;
-        else if (el.rollback.kind == doc::Rollback::Kind::After) pos = el.indexOf(el.rollback.feature) + 1;
-        if (pos > 0 && el.features[pos - 1]->sketchData())  // hole points — holePoints query (§5.3з, FX1-FEAT-002)
-            if (auto pts = model_->session().holePoints(el.features[pos - 1]->id); pts && !pts->empty()) sk = el.features[pos - 1]->id;
-    }
+    const SketchPreselection pre = sketchPreselection([this] { return model_->freeSketchAboveMarker(AppModel::SketchUse::HolePoints); });
+    const std::optional<std::string> sk = pre.sketch;
+    const std::optional<PickTarget> base = pre.base;
     previewId_.clear();
     previewValid_ = false;
     panel_ = hole_;
-    hole_->setDefaultCut(appSettings_->connectionCut());  // the assembly hole: where to cut, as connections (FX8-ASM-007)
+    hole_->setDefaultCut(appSettings_->connectionCut());
     setMode(Mode::FeatureEdit);
     hole_->beginNew(sk);
     if (base) startBaseSketch(*base);
 }
 
+void MainWindow::cmdFrame() {
+    if (mode_ != Mode::Part || !assemblyActive()) return;
+    const std::set<PickTarget> pre = view_->selection();
+    previewId_.clear();
+    previewValid_ = false;
+    panel_ = frame_;
+    setMode(Mode::FeatureEdit);
+    view_->setSelection({});
+    frame_->beginNew(std::nullopt);
+    updateSketchPicks();
+    for (const auto& t : pre)
+        if (t.kind == PickTarget::Kind::SketchEntity) frame_->pick(t);
+    syncPanelSelection();
+}
+
 void MainWindow::cmdLoft() {
     if (mode_ != Mode::Part) return;
-    std::vector<std::string> pre;  // preselection — selected sketches in history order (§5.3ж)
-    const auto d = model_->session().document().document;
-    for (const auto& f : d->active().features)
-        for (auto* it : tree_->selectedItems())
-            if (f->sketchData() && it->data(0, FeatureTree::IdRole).toString().toStdString() == f->id) pre.push_back(f->id);
+    std::vector<std::string> pre;
+    const auto d = api::core(model_->session()).document().document;
+    for (const auto& f : d->active().features())
+        for (auto* it : tree_->treeWidget()->selectedItems())
+            if (f->sketchData() && it->data(0, FeatureTreeRole::IdRole).toString().toStdString() == f->id()) pre.push_back(f->id());
+    std::optional<PickTarget> base;
+    if (pre.empty()) {
+        const SketchPreselection one = sketchPreselection(nullptr);
+        if (one.sketch) pre.push_back(*one.sketch);
+        base = one.base;
+    }
     previewId_.clear();
     previewValid_ = false;
     panel_ = loft_;
-    const std::optional<PickTarget> base = pre.empty() ? selectedBase() : std::nullopt;  // §3.6б, S7F-FEAT-002
     setMode(Mode::FeatureEdit);
     loft_->beginNew(std::nullopt);
     for (const auto& id : pre) loft_->setSketch(id);
@@ -125,33 +191,32 @@ void MainWindow::cmdLoft() {
 
 void MainWindow::cmdDraft() {
     if (mode_ != Mode::Part) return;
-    const std::set<PickTarget> pre = view_->selection();  // preselection — faces (§5.8)
+    const PanelPreselection pre = featurePreselection(*draft_);
     previewId_.clear();
     previewValid_ = false;
     panel_ = draft_;
     setMode(Mode::FeatureEdit);
     draft_->beginNew(std::nullopt);
-    if (auto pl = tree_->selectedPlane()) draft_->pick({PickTarget::Kind::Plane, {}, *pl});
+    if (auto pl = treeSelectedPlane()) draft_->pick({PickTarget::Kind::Plane, {}, *pl});
     bool anyFace = false;
-    for (const auto& t : pre) anyFace = anyFace || t.kind == PickTarget::Kind::Face;
+    for (const auto& t : pre.taken) anyFace = anyFace || t.kind == PickTarget::Kind::Face;
     if (anyFace) draft_->activateFaces();
-    for (const auto& t : pre)
+    for (const auto& t : pre.taken)
         if (t.kind == PickTarget::Kind::Face) draft_->pick(t);
-    syncRefSelection();
+    syncPanelSelection();
+    contextPreselectionHint(pre);
 }
 
-// Sheet parameters (§5.3к, S5-SHEET-001): the part's «Sheet» feature is edited, otherwise a new one.
 void MainWindow::cmdSheetMetal() {
     if (mode_ != Mode::Part) return;
-    const auto d = model_->session().document().document;  // holds the document: active() refers into it
-    // An ordinary part: «Преобразовать в листовую деталь…» — as the tree command (FX12-SH-001).
-    if (!availabilityState().sheetPart && d->active().kind == "part") {
-        cmdConvertPart(d->active().id, true);
+    const auto d = api::core(model_->session()).document().document;
+    if (!availabilityState().sheetPart && d->active().kind() == "part") {
+        cmdConvertPart(d->active().id(), true);
         return;
     }
-    for (const auto& f : d->active().features)
-        if (f->type == doc::FeatureType::SheetMetal) {
-            editFeature(f->id);
+    for (const auto& f : d->active().features())
+        if (f->type() == doc::FeatureType::SheetMetal) {
+            editFeature(f->id());
             return;
         }
     previewId_.clear();
@@ -161,10 +226,34 @@ void MainWindow::cmdSheetMetal() {
     sheetMetal_->beginNew(std::nullopt);
 }
 
-void MainWindow::cmdSheetFlange() {
+void MainWindow::cmdSheetJog() {
     if (mode_ != Mode::Part) return;
-    std::vector<std::string> edges;  // preselection — selected edges (§5.8)
-    for (const auto& t : view_->selection())
+    sheetBend_->setJogMode(true);
+    startFeature(sheetBend_);
+}
+
+void MainWindow::cmdSheetCorner() {
+    if (mode_ != Mode::Part) return;
+    std::vector<std::string> faces;
+    const PanelPreselection pre = featurePreselection(*sheetCorner_);
+    for (const auto& t : pre.taken)
+        if (t.kind == PickTarget::Kind::Face) faces.push_back(t.name);
+    previewId_.clear();
+    previewValid_ = false;
+    panel_ = sheetCorner_;
+    setMode(Mode::FeatureEdit);
+    sheetCorner_->beginNew(std::nullopt);
+    sheetCorner_->setFaces(faces);
+    syncPanelSelection();
+    contextPreselectionHint(pre);
+}
+
+void MainWindow::cmdSheetFlange(bool hem) {
+    if (mode_ != Mode::Part) return;
+    sheetFlange_->setHemMode(hem);
+    std::vector<std::string> edges;
+    const PanelPreselection pre = featurePreselection(*sheetFlange_);
+    for (const auto& t : pre.taken)
         if (t.kind == PickTarget::Kind::Edge) edges.push_back(t.name);
     previewId_.clear();
     previewValid_ = false;
@@ -172,24 +261,54 @@ void MainWindow::cmdSheetFlange() {
     setMode(Mode::FeatureEdit);
     sheetFlange_->beginNew(std::nullopt);
     sheetFlange_->setEdges(edges);
-    syncRefSelection();
+    syncPanelSelection();
+    contextPreselectionHint(pre);
 }
 
-// «Unfold» / «Fold» (§7.4, S5-FLAT-001): display state, not an undo step.
 void MainWindow::cmdSheetUnfold() {
     if (mode_ != Mode::Part) return;
-    unfolded_ = !unfolded_;
-    if (QToolButton* b = ribbonButton("sheetUnfold")) {
-        b->setChecked(unfolded_);
-        b->setToolTip(unfolded_ ? txt("ui.main.foldShowTheFoldedPart") : txt("ui.main.unfoldShowTheSheetMetal"));
-    }
+    unfold_.toggle(api::core(model_->session()).document().document->active().id());
+    syncUnfoldButton();
     rebuildScene();
+}
+
+void MainWindow::syncUnfoldButton() {
+    if (QToolButton* b = ribbonButton("sheetUnfold")) {
+        b->setChecked(unfolded());
+        b->setToolTip(unfolded() ? txt("ui.main.foldShowTheFoldedPart") : txt("ui.main.unfoldShowTheSheetMetal"));
+    }
+}
+
+void MainWindow::cmdSheetLoft() {
+    if (mode_ != Mode::Part) return;
+    std::vector<std::string> sketches;
+    const auto d = api::core(model_->session()).document().document;
+    for (const auto& id : tree_->selectedFeatureIds())
+        if (const auto f = d->active().find(id); f && f->sketchData()) sketches.push_back(id);
+    if (sketches.size() != 2) {
+        feedback_->fail(Error("SHEET_LOFT").with("detail", std::string("sketches")));
+        return;
+    }
+    auto r = api_features::of(model_->session()).addFeature(Json{{"type", "sheetWall"}, {"sketch", sketches[0]}, {"profiles", "all"}, {"loft", sketches[1]}});
+    if (!r) feedback_->fail(r.error());
+}
+
+void MainWindow::cmdSheetFlatCut() {
+    if (mode_ != Mode::Part) return;
+    previewId_.clear();
+    previewValid_ = false;
+    panel_ = sheetCut_;
+    setMode(Mode::FeatureEdit);
+    view_->setSelection({});
+    sheetCut_->beginNew(std::nullopt);
+    openBaseSketch(Json{{"sheetFlat", true}}, {});
 }
 
 void MainWindow::cmdShell() {
     if (mode_ != Mode::Part) return;
-    std::vector<std::string> faces;  // preselection — selected faces (§5.8)
-    for (const auto& t : view_->selection())
+    std::vector<std::string> faces;
+    const PanelPreselection pre = featurePreselection(*shell_);
+    for (const auto& t : pre.taken)
         if (t.kind == PickTarget::Kind::Face) faces.push_back(t.name);
     previewId_.clear();
     previewValid_ = false;
@@ -197,71 +316,117 @@ void MainWindow::cmdShell() {
     setMode(Mode::FeatureEdit);
     shell_->beginNew(std::nullopt);
     shell_->setFaces(faces);
-    syncRefSelection();
+    syncPanelSelection();
+    contextPreselectionHint(pre);
+}
+
+void MainWindow::cmdSheetOp(FeaturePanel* panel) {
+    if (mode_ != Mode::Part) return;
+    const PanelPreselection pre = featurePreselection(*panel);
+    previewId_.clear();
+    previewValid_ = false;
+    panel_ = panel;
+    setMode(Mode::FeatureEdit);
+    panel->beginNew(std::nullopt);
+    for (const auto& t : pre.taken) panel->pick(t);
+    syncPanelSelection();
+    contextPreselectionHint(pre);
 }
 
 void MainWindow::cmdPattern(PatternPanel* panel, const std::string& mode) {
     if (mode_ != Mode::Part) return;
-    const std::set<PickTarget> pre = view_->selection();  // preselection (§5.8)
+    const std::set<PickTarget> pre = view_->selection();
+    PanelPreselection preOrder = featurePreselection(*panel, true);
     std::vector<std::string> preFeatures;
-    for (auto* it : tree_->selectedItems())
-        if (it->data(0, FeatureTree::KindRole).toString() == "feature") preFeatures.push_back(it->data(0, FeatureTree::IdRole).toString().toStdString());
+    for (auto* it : tree_->treeWidget()->selectedItems()) {
+        const QString kind = it->data(0, FeatureTreeRole::KindRole).toString();
+        const std::string id = it->data(0, FeatureTreeRole::IdRole).toString().toStdString();
+        if (kind == "feature" && !treeTarget(kind, id, false)) preFeatures.push_back(id);
+    }
+    {
+        const auto d = api::core(model_->session()).document().document;
+        std::erase_if(preFeatures, [&](const std::string& id) { return !aboveInTree(d->active(), id, std::nullopt); });
+        std::erase_if(preOrder.taken, [&](const PickTarget& t) { return !aboveInTree(d->active(), pickFeature(t), std::nullopt); });
+    }
     previewId_.clear();
     previewValid_ = false;
     panel_ = panel;
     setMode(Mode::FeatureEdit);
     panel->startNewMode(mode);
     for (const auto& id : preFeatures) panel->toggleFeature(id);
-    for (const auto& t : pre) panel->pick(t);
-    if (auto pl = tree_->selectedPlane(); pl && panel->isMirror() && pre.empty()) panel->pick({PickTarget::Kind::Plane, {}, *pl});
-    syncRefSelection();
+    for (const auto& t : preOrder.taken) panel->pick(t);
+    if (auto pl = treeSelectedPlane(); pl && panel->isMirror() && pre.empty()) panel->pick({PickTarget::Kind::Plane, {}, *pl});
+    syncPanelSelection();
+    contextPreselectionHint(preOrder);
 }
 
-std::optional<PickTarget> MainWindow::selectedBase() const {
-    std::optional<std::string> plane = tree_->selectedPlane();
-    if (!plane)  // a «Plane» feature selected in the tree
-        if (auto f = tree_->selectedFeature())
-            if (auto ff = model_->session().document().document->active().find(*f); ff && ff->type == doc::FeatureType::Plane) plane = *f;
-    if (plane && *plane == usedTreePlane_) plane.reset();  // already used for a sketch (§3.6б)
-    // The view mirrors the tree selection: the used plane is not a base there either.
+std::optional<PickTarget> MainWindow::selectedBase() const { return sketchPreselection(nullptr).base; }
+
+SketchPreselection MainWindow::sketchPreselection(const std::function<std::optional<std::string>()>& aboveMarker) const {
+    std::optional<std::string> plane = treeSelectedPlane();
+    if (plane && *plane == usedTreePlane_) plane.reset();
     std::set<PickTarget> view;
     for (const auto& t : view_->selection())
         if (!(t.kind == PickTarget::Kind::Plane && t.name == usedTreePlane_)) view.insert(t);
-    return selectionBase(view, plane);
+    const auto d = api::core(model_->session()).document().document;
+    return preselectSketch(d->active(), tree_->selectedIds("feature"), view, plane, aboveMarker);
+}
+
+void MainWindow::cmdCsys() {
+    if (mode_ != Mode::Part) return;
+    const PanelPreselection pre = featurePreselection(*csys_);
+    previewId_.clear();
+    previewValid_ = false;
+    panel_ = csys_;
+    setMode(Mode::FeatureEdit);
+    csys_->beginNew(std::nullopt);
+    for (const auto& t : pre.taken) csys_->pick(assemblyPick(t));
+    syncPanelSelection();
+    contextPreselectionHint(pre);
+}
+
+void MainWindow::cmdPoint() {
+    if (mode_ != Mode::Part) return;
+    const std::set<PickTarget> pre = view_->selection();
+    previewId_.clear();
+    previewValid_ = false;
+    panel_ = point_;
+    setMode(Mode::FeatureEdit);
+    point_->beginNew(std::nullopt);
+    for (const auto& t : pre) point_->pick(assemblyPick(t));
+    syncPanelSelection();
+}
+
+void MainWindow::cmdSketch3d() {
+    if (mode_ != Mode::Part) return;
+    previewId_.clear();
+    previewValid_ = false;
+    panel_ = sketch3d_;
+    setMode(Mode::FeatureEdit);
+    sketch3d_->beginNew(std::nullopt);
+    setPrompt(sketch3d_->commandPanel()->prompt());
+}
+
+void MainWindow::cmdParam(bool surface) {
+    if (mode_ != Mode::Part) return;
+    ParamPanel* p = surface ? paramSurface_ : paramCurve_;
+    const PanelPreselection pre = featurePreselection(*p);
+    previewId_.clear();
+    previewValid_ = false;
+    panel_ = p;
+    setMode(Mode::FeatureEdit);
+    p->beginNew(std::nullopt);
+    for (const auto& t : pre.taken) p->pick(assemblyPick(t));
+    syncPanelSelection();
+    contextPreselectionHint(pre);
 }
 
 void MainWindow::startFeature(FeaturePanel* panel) {
     if (mode_ != Mode::Part) return;
-    // Preselection (§5.8): the selected sketch; otherwise the sketch directly above the marker that has no references.
-    std::optional<std::string> sk;
-    const auto d = model_->session().document().document;
-    if (auto f = tree_->selectedFeature()) {
-        const auto ff = d->active().find(*f);
-        if (ff && ff->sketchData()) sk = *f;
-    }
-    // A selected plane or face — the base of a new sketch (§3.6б, S7F-FEAT-002); regions and a sketch take precedence.
-    std::optional<PickTarget> base = sk ? std::nullopt : selectedBase();
-    if (!sk && !base) {
-        const auto& el = d->active();
-        int pos = int(el.features.size());
-        if (el.rollback.kind == doc::Rollback::Kind::Start) pos = 0;
-        else if (el.rollback.kind == doc::Rollback::Kind::After) pos = el.indexOf(el.rollback.feature) + 1;
-        if (pos > 0 && el.features[pos - 1]->sketchData()) {
-            const std::string id = el.features[pos - 1]->id;
-            bool used = false;
-            for (const auto& f : el.features)
-                if ((f->extrude() && f->extrude()->sketch == id) || (f->revolve() && f->revolve()->sketch == id) ||
-                    ((f->type == doc::FeatureType::SheetWall || f->type == doc::FeatureType::SheetCut) &&
-                     f->pattern()->def.value("sketch", std::string()) == id))
-                    used = true;
-            auto st = model_->session().sketchState(id);
-            bool hasRegions = false;
-            if (st)
-                for (const auto& r : st->result.profiles.regions)
-                    if (r.depth % 2 == 0) hasRegions = true;
-            if (!used && hasRegions) sk = id;
-        }
-    }
+    const auto use = panel == rib_ ? AppModel::SketchUse::Curves : AppModel::SketchUse::Regions;
+    const SketchPreselection pre = sketchPreselection([this, use] { return model_->freeSketchAboveMarker(use); });
+    std::optional<std::string> sk = pre.sketch;
+    std::optional<PickTarget> base = pre.base;
     std::vector<std::pair<std::string, std::string>> preRegions;
     for (const auto& t : view_->selection())
         if (t.kind == PickTarget::Kind::Region) preRegions.push_back({t.body, t.name});
@@ -278,50 +443,86 @@ void MainWindow::startFeature(FeaturePanel* panel) {
         panel->beginNew(sk);
     }
     updateRegions();
-    if (preRegions.empty() && base) startBaseSketch(*base);  // §3.6а: the panel returns after the sketch is closed
+    if (dynamic_cast<RevolvePanel*>(panel)) updateSketchPicks();
+    if (preRegions.empty() && base && !startBaseSketch(*base)) setPrompt(text("ui.status.needSketchOrBase"));
+}
+
+void MainWindow::switchSweepPath(bool helix) {
+    FeaturePanel* to = helix ? static_cast<FeaturePanel*>(coil_) : static_cast<FeaturePanel*>(sweep_);
+    if (mode_ != Mode::FeatureEdit || panel_ == to || (panel_ != sweep_ && panel_ != coil_)) return;
+    const FeaturePanelCarry c = panel_->carry();
+    previewId_.clear();
+    previewValid_ = false;
+    panel_ = to;
+    setMode(Mode::FeatureEdit);
+    to->adopt(c);
+    updateRegions();
+    updateSketchPicks();
+    syncPanelSelection();
 }
 
 void MainWindow::editFeature(const std::string& id) {
     if (mode_ != Mode::Part) return;
-    const auto f = model_->session().document().document->active().find(id);
-    if (!f || f->sketchData() || f->type == doc::FeatureType::Import) return;  // a base body has no parameters (S4-REC-009)
-    if (f->type == doc::FeatureType::Connection) return openSolutionWizard(id);  // the connection wizard (§8д)
-    if (f->type == doc::FeatureType::ConnectionCut) {  // owned by a connection: edited through it (§8д, S6-SOL-010)
-        if (auto s = model_->session().updateFeature(id, doc::Json::object()); !s) showToast(errorText(s.error()), true);
+    const auto f = api::core(model_->session()).document().document->active().find(id);
+    if (!f || f->sketchData() || f->type() == doc::FeatureType::Import) return;
+    if (f->type() == doc::FeatureType::Connection) return openSolutionWizard(id);
+    if (f->type() == doc::FeatureType::Drive) return cmdAsmDrive(id);
+    if (f->type() == doc::FeatureType::SolidFromSurface) return;
+    if (f->type() == doc::FeatureType::Freeform) return startFreeform(id);
+    if (f->type() == doc::FeatureType::ConnectionCut) {
+        if (auto s = api_features::of(model_->session()).updateFeature(id, Json::object()); !s) feedback_->fail(s.error());
         return;
     }
     previewId_.clear();
     previewValid_ = false;
     if (f->extrude()) panel_ = extrude_;
     else if (f->revolve()) panel_ = revolve_;
-    else if (f->refGeom()) panel_ = f->type == doc::FeatureType::Plane ? refPlane_ : refAxis_;
-    else if (f->type == doc::FeatureType::Mirror) panel_ = mirror_;
-    else if (f->type == doc::FeatureType::Shell) panel_ = shell_;
-    else if (f->type == doc::FeatureType::Draft) panel_ = draft_;
-    else if (f->type == doc::FeatureType::Sweep) panel_ = sweep_;
-    else if (f->type == doc::FeatureType::Loft) panel_ = loft_;
-    else if (f->type == doc::FeatureType::Hole) panel_ = hole_;
-    else if (f->type == doc::FeatureType::Thread) panel_ = thread_;
-    else if (f->type == doc::FeatureType::Gear) panel_ = gear_;
-    else if (f->type == doc::FeatureType::Coil) panel_ = coil_;
-    else if (f->type == doc::FeatureType::SheetMetal) panel_ = sheetMetal_;
-    else if (f->type == doc::FeatureType::SheetWall) panel_ = sheetWall_;
-    else if (f->type == doc::FeatureType::SheetFlange) panel_ = sheetFlange_;
-    else if (f->type == doc::FeatureType::SheetBend) panel_ = sheetBend_;
-    else if (f->type == doc::FeatureType::SheetCut) panel_ = sheetCut_;
+    else if (f->type() == doc::FeatureType::Csys) panel_ = csys_;
+    else if (f->type() == doc::FeatureType::Point) panel_ = point_;
+    else if (f->type() == doc::FeatureType::Sketch3d) panel_ = sketch3d_;
+    else if (f->type() == doc::FeatureType::ParamCurve) panel_ = paramCurve_;
+    else if (f->type() == doc::FeatureType::ParamSurface) panel_ = paramSurface_;
+    else if (f->refGeom()) panel_ = f->type() == doc::FeatureType::Plane ? refPlane_ : refAxis_;
+    else if (f->type() == doc::FeatureType::Mirror) panel_ = mirror_;
+    else if (f->type() == doc::FeatureType::Shell) panel_ = shell_;
+    else if (f->type() == doc::FeatureType::Thicken) panel_ = thicken_;
+    else if (f->type() == doc::FeatureType::SurfaceTrim) panel_ = surfaceTrim_;
+    else if (f->type() == doc::FeatureType::Draft) panel_ = draft_;
+    else if (doc::isHelicalSweep(*f)) panel_ = coil_;
+    else if (f->type() == doc::FeatureType::Sweep) panel_ = sweep_;
+    else if (f->type() == doc::FeatureType::Loft) panel_ = loft_;
+    else if (f->type() == doc::FeatureType::Hole) panel_ = hole_;
+    else if (f->type() == doc::FeatureType::Frame) panel_ = frame_;
+    else if (f->type() == doc::FeatureType::Thread) panel_ = thread_;
+    else if (f->type() == doc::FeatureType::Gear || f->type() == doc::FeatureType::Sprocket) panel_ = gear_;
+    else if (f->type() == doc::FeatureType::PulleyGroove) panel_ = pulley_;
+    else if (f->type() == doc::FeatureType::Rib) panel_ = rib_;
+    else if (f->type() == doc::FeatureType::TabSlot) panel_ = tabSlot_;
+    else if (f->type() == doc::FeatureType::SheetMetal) panel_ = sheetMetal_;
+    else if (f->type() == doc::FeatureType::SheetWall) panel_ = sheetWall_;
+    else if (f->type() == doc::FeatureType::SheetFlange) panel_ = sheetFlange_;
+    else if (f->type() == doc::FeatureType::SheetBend) panel_ = sheetBend_;
+    else if (f->type() == doc::FeatureType::SheetCut) panel_ = sheetCut_;
+    else if (f->type() == doc::FeatureType::SheetCorner) panel_ = sheetCorner_;
+    else if (f->type() == doc::FeatureType::SheetForm) panel_ = sheetForm_;
+    else if (const auto mp = moldPanels_.find(f->type()); mp != moldPanels_.end()) panel_ = mp->second;
     else if (f->pattern()) panel_ = pattern_;
-    else panel_ = f->type == doc::FeatureType::Fillet ? fillet_ : chamfer_;
+    else panel_ = f->type() == doc::FeatureType::Fillet ? fillet_ : chamfer_;
     setMode(Mode::FeatureEdit);
     panel_->beginEdit(id);
-    syncRefSelection();
+    if (dynamic_cast<RevolvePanel*>(panel_) || panel_ == frame_) updateSketchPicks();
+    syncPanelSelection();
     tree_->rebuild(id);
 }
 
 void MainWindow::requestPreview() {
-    if (mode_ != Mode::FeatureEdit || !panel_->canAccept()) return;
-    auto r = model_->session().previewFeature(panel_->fullDefinition(), panel_->editing(), panel_->aux());
+    if (mode_ != Mode::FeatureEdit || !panel_->access()->canAccept()) return;
+    if (panel_ == freeform_) return;
+    auto r = api_features::of(model_->session()).previewFeature(panel_->fullDefinition(), panel_->access()->editing(), panel_->aux());
     if (!r) {
         panel_->setPreviewMessage(errorText(r.error()), true);
+        previewPlace_.clear();
+        updateErrorPlaces();
         return;
     }
     previewId_ = QString::fromStdString(*r);
@@ -330,38 +531,71 @@ void MainWindow::requestPreview() {
 }
 
 void MainWindow::acceptFeature() {
-    if (mode_ != Mode::FeatureEdit || !panel_->canAccept()) return;
-    // An invalid tolerance record keeps the panel open (app-ux §5.6а, FX12-PMI-007).
+    if (mode_ != Mode::FeatureEdit || !panel_->access()->canAccept()) return;
+    if (panel_ == freeform_) return acceptFreeform();
     if (!panel_->tolerancesValid()) {
         showToast(panel_->toleranceError(), true);
         return;
     }
     auto& s = model_->session();
     Status st = okStatus();
-    const auto editing = panel_->editing();
-    s.beginGroup(panel_ == revolve_ ? "undo.group.revolve" : panel_ == fillet_ ? "undo.group.fillet"
-                 : panel_ == chamfer_ ? "undo.group.chamfer" : panel_ == refPlane_ ? "undo.group.plane"
-                 : panel_ == refAxis_ ? "undo.group.axis" : "undo.group.extrude");
+    const auto editing = panel_->access()->editing();
+    api::core(s).beginGroup(featureUndoGroup(panel_->fullDefinition()));
     if (editing) {
-        const doc::Json def = panel_->fullDefinition();
-        const auto oldDef = s.featureDefinition(*editing);
-        if (!oldDef || *oldDef != def || !panel_->aux().empty()) st = s.updateFeature(*editing, def, panel_->aux());
+        const Json def = panel_->fullDefinition();
+        const auto oldDef = api_features::of(s).featureDefinition(*editing);
+        if (!oldDef || *oldDef != def || !panel_->aux().empty()) st = api_features::of(s).updateFeature(*editing, def, panel_->aux());
     } else {
-        auto r = s.addFeature(panel_->fullDefinition(), panel_->aux());  // owned features of the selection (FX7-SEL-001)
+        auto r = api_features::of(s).addFeature(panel_->fullDefinition(), panel_->aux());
         if (!r) st = r.error();
     }
-    s.endGroup();
-    if (!st) showToast(errorText(st.error(), s.document().document.get()), true);
-    s.cancelPreview();
+    api::core(s).endGroup();
+    if (!st) {
+        panel_->setPreviewMessage(errorText(st.error()), true);
+        previewPlace_.clear();
+        updateErrorPlaces();
+        return;
+    }
+    if (panel_ == fillet_ && fillet_->autoRound()) appSettings_->setRecord("sheet/roundAllRadius", QString::fromStdString(fillet_->access()->sizeField()->expression()));
+    api_features::of(s).cancelPreview();
     model_->notePreviewCancelled();
     previewId_.clear();
     previewValid_ = false;
     setMode(Mode::Part);
     tree_->rebuild();
+}
+
+void MainWindow::cmdSheetRoundAll() {
+    if (mode_ != Mode::Part) return;
+    const QString radius = appSettings_->record("sheet/roundAllRadius");
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const auto r = api_sheet::of(model_->session()).sheetRoundAll(radius.toStdString());
+    QApplication::restoreOverrideCursor();
+    if (!feedback_->report(r)) return;
+    tree_->rebuild(r->feature);
+    const auto held = api::core(model_->session()).document().document;
+    const auto f = held->active().find(r->feature);
+    const QString name = f ? QString::fromStdString(f->name()) : QString();
+    if (r->created && f && f->edgeFeature()) appSettings_->setRecord("sheet/roundAllRadius", QString::fromStdString(f->edgeFeature()->size()));
+    if (!r->changed) {
+        showToast(text("ui.sheet.roundAllNothing", {{"name", name}}));
+        return;
+    }
+    if (!r->broken.empty()) {
+        QStringList features;
+        for (const auto& b : r->broken)
+            if (const auto bf = held->active().find(b.feature); bf && !features.contains(QString::fromStdString(bf->name())))
+                features << QString::fromStdString(bf->name());
+        showToast(text("ui.sheet.roundAllBroken", {{"name", name}, {"features", features.join(", ")}}), ToastKind::Warning);
+        editFeature(r->feature);
+        return;
+    }
+    const QString count = QString::number(r->added.size());
+    feedback_->done(text(r->created ? "ui.sheet.roundAllCreated" : "ui.sheet.roundAllUpdated", {{"name", name}, {"count", count}}));
 }
 
 void MainWindow::cancelFeature() {
-    model_->session().cancelPreview();
+    api_features::of(model_->session()).cancelPreview();
     model_->notePreviewCancelled();
     previewId_.clear();
     previewValid_ = false;
@@ -369,57 +603,144 @@ void MainWindow::cancelFeature() {
     tree_->rebuild();
 }
 
-void MainWindow::showAppSettings(int tab) { appSettingsWindow_->showTab(tab); }
+void MainWindow::showAppSettings(int section) { appSettingsWindow_->showSection(section); }
+void MainWindow::showAppSetting(const QString& key) { appSettingsWindow_->showSetting(key.toStdString()); }
 
-// Applying an application setting (§10.6).
+bool MainWindow::startInitialSetup(QLocale::Territory territory, int contentVersion) {
+    if (initialSetupWidget_) return true;
+    if (!initialSetupNeeded(*appSettings_, contentVersion)) {
+        resetNewDocumentUnits();
+        return false;
+    }
+    applyInitialSetupValues(*appSettings_, initialSetupValues(*appSettings_, territory));
+    initialSetup_ = app_service::createInitialSetupWindow(*appSettings_, this);
+    initialSetupWidget_ = initialSetup_->widget();
+    initialSetup_->setAvailabilitySource(libraryAvailabilitySource());
+    initialSetup_->setClosed([this, contentVersion] {
+        recordInitialSetupDone(*appSettings_, contentVersion);
+        resetNewDocumentUnits();
+        if (initialSetupWidget_) initialSetupWidget_->deleteLater();
+    });
+    initialSetupWidget_->show();
+    initialSetupWidget_->raise();
+    initialSetupWidget_->activateWindow();
+    return true;
+}
+
+std::function<std::vector<library::SystemAvailability>()> MainWindow::libraryAvailabilitySource() {
+    return [this] {
+        const auto cat = api_library::of(model_->session()).libraryCatalog();
+        return cat ? app_library::librarySystemAvailability(*cat) : std::vector<library::SystemAvailability>{};
+    };
+}
+
+void MainWindow::resetNewDocumentUnits() {
+    auto& s = model_->session();
+    const std::string unit = effectiveLengthUnit(*appSettings_).toStdString();
+    const auto held = api::core(s).document().document;
+    if (api::core(s).path() || api::core(s).document().modified || !held || held->lengthUnit() == unit) return;
+    api::core(s).newDocument(unit);
+}
+
 void MainWindow::applySetting(const QString& key) {
     if (key == "view/mouseProfile")
-        view_->setMouseProfile(appSettings_->mouseProfile() == "rightButton" ? Viewport::MouseProfile::RightButton
-                                                                            : Viewport::MouseProfile::MiddleButton);
-    else if (key == "view/invertWheel")
+        view_->setMouseProfile(appSettings_->mouseProfile() == "rightButton" ? View::MouseProfile::RightButton
+                                                                            : View::MouseProfile::MiddleButton);
+    else if (key.startsWith("keys/selFilter")) {
+        applyFilterKeys();
+        applyKeyMap();
+    } else if (key == "keys/commands")
+        applyKeyMap();
+    else if (key == "view/hiddenRibbonTabs" || key == "view/autoSwitchPanels")
+        applyRibbonTabs();
+    else if (key == "view/invertWheel") {
         view_->setInvertWheel(appSettings_->invertWheel());
+        for (auto* dv : {drawingView_, specView_})
+            if (dv) dv->setInvertWheel(appSettings_->invertWheel());
+    }
     else if (key == "view/displayStyle") {
         const auto s = styleFromName(appSettings_->displayStyle().toStdString());
         if (s && styleActions_ && view_->displayStyle() != *s) setDisplayStyle(*s);
     } else if (key == "fonts/textFont")
-        api::Session::setPreferredFont(appSettings_->textFont().toStdString());
-    else if (key == "drawing/fontGost" || key == "drawing/fontIso") {  // drawing.md §3.2: sheet font by standard
+        api_drawing::Presentation::setPreferredFont(appSettings_->textFont().toStdString());
+    else if (key == "drawing/fontGost" || key == "drawing/fontIso") {
         const auto s = key == "drawing/fontIso" ? font::DrawingStandard::Iso : font::DrawingStandard::Gost;
-        api::Session::setPreferredDrawingFont(s, appSettings_->value(key).toString().toStdString());
+        api_drawing::Presentation::setPreferredDrawingFont(s, appSettings_->value(key).toString().toStdString());
         if (center_ && model_ && drawingActive()) refreshDrawing();
     } else if (key == "library/userDirectory" || key == "library/directories") {
         applyLibraryDirectories();
-    } else if (key == "library/standardGost" || key == "library/standardIso") {  // FX11-STD-002 (library.md §2.7)
-        libraryPanel_->setStandards({appSettings_->libraryGost(), appSettings_->libraryIso()});
+    } else if (LIBRARY_STANDARD_KEYS.contains(key)) {
+        libraryPanel_->setStandards(app_library::standardFilterOf(appSettings_->libraryStandards()));
     } else if (key == "ui/language") {
         applyLanguage();
+    } else if (key == "ui/decimalSeparator") {
+        applyDecimalSeparator();
+    } else if (key == "ui/theme") {
+        applyThemeSetting();
+    } else if (key == "autosave/intervalMinutes") {
+        if (autosave_) autosave_->start(appSettings_->autosaveIntervalMs());
+    } else if (key == "export/pdfCompress" || key == "export/dxfBinary" || key == "export/textLayer" || key == "export/dxfPaperSpace" ||
+               key == "save/embedGeometry") {
+        applySheetFileOptions();
     } else if (key == "fonts/directories") {
-        api::Session::setFontDirectories(fontLibraryDirectories(dataDir_, appSettings_->fontDirectories(), systemFontDirectories()));
+        api_drawing::Presentation::setFontDirectories(fontLibraryDirectories(dataDir_, appSettings_->fontDirectories(), systemFontDirectories()));
+    } else if (key == "compute/threads") {
+        api_local::setComputeThreads(appSettings_->computeThreads());
     }
 }
 
+void MainWindow::applySheetFileOptions() {
+    api_drawing::drawingsOf(model_->session()).setSheetFileOptions({appSettings_->value("export/pdfCompress").toBool(), appSettings_->value("export/dxfBinary").toBool(),
+                                           appSettings_->value("export/textLayer").toBool(), appSettings_->value("export/dxfPaperSpace").toBool()});
+    api::core(model_->session()).setEmbedGeometryCache(appSettings_->value("save/embedGeometry").toBool());
+}
+
+void MainWindow::applyDecimalSeparator(bool refresh) {
+    const QChar sep = separatorForSetting(appSettings_->value("ui/decimalSeparator").toString(), language());
+    const bool changed = shownSeparator_ != sep;
+    shownSeparator_ = sep;
+    api_drawing::Presentation::setDecimalSeparator(sep.toLatin1());
+    app_drawing::applyCutLabelFormat(model_->session());
+    reapplyDecimalInputs();
+    if (!refresh || !changed) return;
+    if (tree_) tree_->rebuild(mode_ == Mode::FeatureEdit ? panel_->access()->editing() : std::nullopt);
+    if (center_ && drawingActive()) refreshDrawing();
+    else rebuildScene();
+}
+
 QString MainWindow::settingLanguage() const {
-    // Test mode: «As in the system» is Russian whatever the machine (§12.1) — the e2e tests find texts in Russian.
     const QStringList system = testMode_ ? QStringList{"ru"} : QLocale::system().uiLanguages();
     return resolveLanguage(appSettings_->value("ui/language").toString(), system);
 }
 
-// Language switch without a restart (§9.5): labels of the open windows are retranslated, the views built from the
-// document are rebuilt; composite texts not recognized as table texts change at their next update.
 void MainWindow::applyLanguage() {
-    const QString from = language(), to = settingLanguage();
-    if (from == to || !setLanguage(to)) return;
-    retranslateWidgets(from, to);
-    for (FeaturePanel* p : findChildren<FeaturePanel*>()) p->retranslateTitle(from, to);
-    // The name of a new drawing follows the language too (drawing.md §2.6): «Чертёж Вал» / "Drawing Вал".
-    model_->session().setDrawingNameTemplate(text("ui.drawing.autoName", {{"name", QStringLiteral("{name}")}}).toStdString());
-    applyCutLabelFormat(model_->session());  // cut plan labels (drawing.md §2.7)
-    applyNameBases();                         // default names of new objects (document.md §2.12, FX14-UI-004)
-    // The library texts (library.md §17, FX14-I18N-001): the dictionary of the new language, the open catalog and wizard.
-    model_->session().setLibraryLanguage(to.toStdString());
+    const QString from = shownLanguage_, to = settingLanguage();
+    if (from == to) return;
+    const bool switching = language() != to;
+    if (switching && !setLanguage(to)) return;
+    shownLanguage_ = to;
+    applyDecimalSeparator(false);
+    if (switching) retranslateWidgets(from, to);
+    for (FeaturePanel* p : featurePanels()) p->retranslateTitle(from, to);
+    api_drawing::of(model_->session()).setDrawingNameTemplate(text("ui.drawing.autoName", {{"name", QStringLiteral("{name}")}}).toStdString());
+    api_drawing::of(model_->session()).setCutPlanNameTemplate(text("ui.drawing.cutPlanName", {{"name", QStringLiteral("{name}")}}).toStdString());
+    app_drawing::applyCutLabelFormat(model_->session());
+    applyFlatLabelFormat(model_->session());
+    applyNameBases();
+    api_library::of(model_->session()).setLibraryLanguage(to.toStdString());
+    app_features::refreshAppearanceBlocks(*this);
     if (mode_ == Mode::Library) libraryPanel_->retranslate();
     if (mode_ == Mode::Solution) solutionWizard_->retranslate();
-    helpWindow_->setLanguage(to);
+    if (mode_ == Mode::SolutionRecord) solutionRecorder_->retranslate();
+    if (mode_ == Mode::Weld) weld_->retranslate();
+    if (mode_ == Mode::Properties) propertiesPanel_->refresh();
+    retranslateMold();
+    if (mode_ == Mode::Repair) {
+        repair_->retranslate();
+        syncPanelSelection();
+        setPrompt(repair_->slotTree()->places().hint());
+    }
+    helpWindow_->setLanguage(to.toStdString());
     onDocumentChanged();
     rebuildScene();
     updateUnitsStatus();
@@ -431,57 +752,99 @@ void MainWindow::cmdDocumentSettings() {
 }
 
 void MainWindow::acceptSettings() {
-    const auto d = model_->session().document().document;
+    const auto d = api::core(model_->session()).document().document;
     const std::string lu = settingsPanel_->lengthUnit();
     const std::string au = settingsPanel_->angleUnit();
+    const auto grid = settingsPanel_->gridStepMm();
     setMode(Mode::Part);
-    if (lu == d->lengthUnit && au == d->angleUnit) return;
-    auto r = model_->session().setUnits(lu, au);
-    if (!r) showToast(errorText(r.error()), true);
+    if (grid && std::abs(*grid - d->sketchGridStep().value_or(doc::SKETCH_GRID_DEFAULT_MM)) > 1e-12)
+        if (auto g = api_sketch::of(model_->session()).setSketchGridStep(*grid); !g) feedback_->fail(g.error());
+    if (lu == d->lengthUnit() && au == d->angleUnit()) return;
+    auto r = api_variables::of(model_->session()).setUnits(lu, au);
+    if (!r) feedback_->fail(r.error());
 }
 
 void MainWindow::updateUnitsStatus() {
-    // Document units in the status bar (§2.1): «mm, °»; a click opens the settings (§10.4).
-    const auto d = model_->session().document().document;
-    statusUnits_->setText(unitsStatusText(d->lengthUnit, d->angleUnit));
+    const auto d = api::core(model_->session()).document().document;
+    statusUnits_->setText(QString::fromStdString(app_service::unitsStatusText(d->lengthUnit(), d->angleUnit())));
+}
+
+std::optional<construe::Plane> MainWindow::normalToPlane() const {
+    auto& s = model_->session();
+    if (mode_ == Mode::Sketch) {
+        if (const auto st = sketch_->state()) return st->frame;
+        return std::nullopt;
+    }
+    auto refPlane = [&](const std::string& id) -> std::optional<construe::Plane> {
+        if (auto p = api_geometry::Geometry::datumPlane(id)) return p;
+        for (const auto& pd : view_->planes())
+            if (pd.id == id) return pd.frame;
+        return std::nullopt;
+    };
+    auto sketchPlane = [&](const std::string& id) -> std::optional<construe::Plane> {
+        const auto f = api::core(s).document().document->active().find(id);
+        if (!f || !f->sketchData()) return std::nullopt;
+        if (const auto st = api_sketch::of(s).sketchState(id)) return st->frame;
+        return std::nullopt;
+    };
+    if (auto p = treeSelectedPlane()) return refPlane(*p);
+    if (auto id = tree_->selectedFeature()) {
+        const auto f = api::core(s).document().document->active().find(*id);
+        if (f && f->sketchData()) return sketchPlane(*id);
+    }
+    for (const auto& t : view_->selection()) {
+        if (t.kind == PickTarget::Kind::Plane)
+            if (auto p = refPlane(t.name)) return p;
+        if (t.kind == PickTarget::Kind::Face) {
+            const PickTarget a = assemblyPick(t);
+            const auto ti = api_geometry::of(s).topologyInfo(a.name, api::StateRef::final());
+            if (!ti || !ti->surface || ti->surface->kind != kernel::SurfaceInfo::Kind::Plane) continue;
+            construe::Plane fr;
+            fr.origin = ti->surface->point;
+            fr.normal = ti->surface->dir.normalized();
+            Vec3 up = std::abs(fr.normal.y()) > 0.99 ? Vec3(0, 0, fr.normal.y() > 0 ? -1 : 1) : Vec3::UnitY();
+            fr.y = (up - fr.normal * up.dot(fr.normal)).normalized();
+            fr.x = fr.y.cross(fr.normal);
+            return fr;
+        }
+        if (t.kind == PickTarget::Kind::SketchEntity || t.kind == PickTarget::Kind::Region)
+            if (auto p = sketchPlane(t.body)) return p;
+    }
+    return std::nullopt;
 }
 
 void MainWindow::cmdNormalTo() {
-    std::optional<construe::Plane> pl;
-    if (mode_ == Mode::Sketch && sketch_->state()) pl = sketch_->state()->frame;
-    else if (auto p = tree_->selectedPlane()) pl = api::Session::datumPlane(*p);
-    else
-        for (const auto& s : view_->selection())
-            if (s.kind == PickTarget::Kind::Plane) pl = api::Session::datumPlane(s.name);
+    const std::optional<construe::Plane> pl = normalToPlane();
     if (!pl) {
         setPrompt(text("ui.status.pickPlane"));
         return;
     }
     Camera c = view_->targetCamera();
     const QVector3D n(float(pl->normal.x()), float(pl->normal.y()), float(pl->normal.z()));
-    if (QVector3D::dotProduct(c.direction, -n) > std::cos(qDegreesToRadians(1.0))) c.setNormalTo(-n, QVector3D(float(pl->y.x()), float(pl->y.y()), float(pl->y.z())));
+    if (QVector3D::dotProduct(c.direction, -n) > std::cos(qDegreesToRadians(NORMAL_TO_REPEAT_TOL_DEG))) c.setNormalTo(-n, QVector3D(float(pl->y.x()), float(pl->y.y()), float(pl->y.z())));
     else c.setNormalTo(n, QVector3D(float(pl->y.x()), float(pl->y.y()), float(pl->y.z())));
     view_->animateTo(c);
 }
 
-void MainWindow::cmdExportStep() {
+void MainWindow::cmdExportStep(const std::string& csys) {
     if (mode_ != Mode::Part || exportPending_) return;
     QFileDialog::Options opt = testMode_ ? (QFileDialog::DontUseNativeDialog | QFileDialog::DontConfirmOverwrite) : QFileDialog::Options();
-    const std::string active = model_->session().document().document->active().id;
-    const QString suggested = QString::fromStdString(model_->session().exportFileName(active)) + ".step";
+    const std::string active = api::core(model_->session()).document().document->active().id();
+    const QString suggested = QString::fromStdString(api_exchange_mesh::of(model_->session()).exportFileName(active)) + ".step";
     QString path = QFileDialog::getSaveFileName(this, txt("ui.main.exportStep"), suggested, "STEP (*.step *.stp)", nullptr, opt);
     if (path.isEmpty()) return;
     if (!path.endsWith(".step", Qt::CaseInsensitive) && !path.endsWith(".stp", Qt::CaseInsensitive)) path += ".step";
-    auto r = model_->session().exportStep(path.toStdString());
+    auto r = api_exchange_brep::of(model_->session()).exportStep(path.toStdString(), std::nullopt, csys);
     if (!r) {
-        showToast(errorText(r.error()), true);
+        feedback_->fail(r.error());
         return;
     }
     setProperty("exportPath", path);
     exportPending_ = true;
     model_->noteExportStarted();
     statusRegen_->setText(text("ui.export.running"));
-    updateAvailability();  // §7.5: while an export runs, export items are unavailable
+    showExportCancel(QString::fromStdString(*r));
+    updateAvailability();
 }
 
 void MainWindow::cmdImportStep() {
@@ -489,10 +852,17 @@ void MainWindow::cmdImportStep() {
     QFileDialog::Options opt = testMode_ ? QFileDialog::DontUseNativeDialog : QFileDialog::Options();
     const QString path = QFileDialog::getOpenFileName(this, txt("ui.main.importStep"), QString(), "STEP (*.step *.stp)", nullptr, opt);
     if (path.isEmpty()) return;
-    beginImport(path, false);  // import parameters — the panel (app-ux §10.7, S4-REC-018)
+    beginImport(path, false);
 }
 
-// Import of an STL or 3MF mesh (app-ux §10.3, core-api §4.7д; S4-MESH-001): after a file is chosen — the import panel.
+void MainWindow::cmdImportIges() {
+    if (mode_ != Mode::Part) return;
+    QFileDialog::Options opt = testMode_ ? QFileDialog::DontUseNativeDialog : QFileDialog::Options();
+    const QString path = QFileDialog::getOpenFileName(this, txt("ui.main.importIges"), QString(), "IGES (*.igs *.iges)", nullptr, opt);
+    if (path.isEmpty()) return;
+    beginImport(path, false);
+}
+
 void MainWindow::cmdImportMesh() {
     if (mode_ != Mode::Part) return;
     QFileDialog::Options opt = testMode_ ? QFileDialog::DontUseNativeDialog : QFileDialog::Options();
@@ -501,138 +871,232 @@ void MainWindow::cmdImportMesh() {
     beginImport(path, true);
 }
 
-// «Recognize design»: shape healing and history recovery of the active imported
-// body (app-ux §8а, core-api §4.7г; S4-REC-002, S4-REC-017).
 void MainWindow::cmdReconstruct() {
     if (mode_ != Mode::Part) return;
-    const auto d = model_->session().document().document;
+    const auto d = api::core(model_->session()).document().document;
     if (!d->active().isBody()) return;
-    // Healing tolerance and dimension value rounding — from app settings (app-ux §10.6; S4-REC-013, S4-REC-017); a long
-    // operation with «Abort» (§9.3, FX7-UI-006).
-    // A full result replaces the body in its assemblies, mates move to the new faces (FX10-IO-008); otherwise the result
-    // is added beside the body.
-    auto r = runReconstruct(d->active().id, {.roundTolerance = appSettings_->roundTolerance(), .healTolerance = appSettings_->healTolerance(),
-                                             .replace = true, .keepPartial = true});
+    auto r = runReconstruct(d->active().id(), {.roundTolerance = appSettings_->roundTolerance(), .healTolerance = appSettings_->healTolerance(),
+                                             .replace = true, .productSeconds = appSettings_->recognizeProductSeconds(),
+                                             .bodySeconds = appSettings_->recognizeBodySeconds(), .keepPartial = true});
     if (!r) {
-        if (r.error().code == "API_CANCELLED") return showToast(errorText(r.error()));
-        showToast(errorText(r.error(), d.get()), true);
+        feedback_->fail(r.error(), FailDetails().in(d.get()));
         return;
     }
-    const auto nd = model_->session().document().document;
+    const auto nd = api::core(model_->session()).document().document;
     const int i = nd->elementIndex(r->element);
-    const QString name = i >= 0 ? QString::fromStdString(nd->elements[size_t(i)].name) : QString();
-    // Shape healing: healed — "before → after", not healed — shape tolerance and healing tolerance.
+    const QString name = i >= 0 ? QString::fromStdString(nd->elements()[size_t(i)].name()) : QString();
     QString healNote;
     if (r->heal) {
         auto mm = [](double v) { return QString::number(v, 'g', 3); };
         healNote = r->heal->healed ? " " + text("ui.reconstruct.healed", {{"before", mm(r->heal->toleranceBefore)}, {"after", mm(r->heal->toleranceAfter)}})
                                    : " " + text("ui.reconstruct.healFailed", {{"tol", mm(r->heal->toleranceBefore)}, {"heal", mm(appSettings_->healTolerance())}});
     }
-    // Recognition limited by the work limits (reconstruction.md §3, S4-REC-023): a "limit" note of any part.
     if (std::any_of(r->notes.begin(), r->notes.end(), [](const auto& n) { return n.first == "limit"; }))
         healNote += " " + text("ui.reconstruct.limit");
-    // Mates whose references did not move to the new faces (FX10-IO-008): they show the mate error in the assembly.
     if (!r->lostRefs.empty()) healNote += " " + text("ui.reconstruct.matesLost", {{"count", QString::number(r->lostRefs.size())}});
     if (!r->assembly.empty()) {
-        // A product of several bodies — a part per group of identical bodies (S4-REC-012, FX7-IO-001) and an assembly
-        // of them (S4-REC-014): part count per level, instance count, assembly name.
         const int ai = nd->elementIndex(r->assembly);
-        const QString asmName = ai >= 0 ? QString::fromStdString(nd->elements[size_t(ai)].name) : name;
+        const QString asmName = ai >= 0 ? QString::fromStdString(nd->elements()[size_t(ai)].name()) : name;
         int full = 0, partial = 0, importOnly = 0;
         for (const auto& p : r->parts) (p.level == "full" ? full : p.level == "partial" ? partial : importOnly)++;
         showToast(text("ui.reconstruct.multi", {{"count", QString::number(r->parts.size())}, {"full", QString::number(full)},
                                                 {"partial", QString::number(partial)}, {"importOnly", QString::number(importOnly)},
                                                 {"instances", QString::number(r->instances)}, {"name", asmName}}) +
-                  healNote);
+                      healNote,
+                  false, keepRecReport(*r));
         return;
     }
-    showToast(text(("ui.reconstruct." + r->level).c_str(), {{"name", name}}) + healNote);
+    showToast(text(("ui.reconstruct." + r->level).c_str(), {{"name", name}}) + healNote, false, keepRecReport(*r));
+}
+
+std::vector<ToastAction> MainWindow::keepRecReport(const api::ReconstructReport& r) {
+    auto kept = std::make_shared<const api::ReconstructReport>(r);
+    const std::string key = r.assembly.empty() ? r.element : r.assembly;
+    recReports_[key] = kept;
+    if (!r.assembly.empty())
+        for (const auto& p : r.parts) recReports_[p.element] = kept;
+    return {{text("ui.recReport.details"), [this, key] { openRecReport(key); }}};
+}
+
+void MainWindow::openRecReport(const std::string& element) {
+    const auto it = recReports_.find(element);
+    if (it == recReports_.end()) return;
+    const auto r = it->second;
+    const auto d = api::core(model_->session()).document().document;
+    auto elementName = [d](const std::string& id) {
+        const int i = d->elementIndex(id);
+        return i >= 0 ? QString::fromStdString(d->elements()[size_t(i)].name()) : QString();
+    };
+    auto featureName = [d](const std::string& part, const std::string& fid) {
+        const int i = d->elementIndex(part);
+        if (i < 0) return QString();
+        const auto f = d->elements()[size_t(i)].find(fid);
+        return f ? QString::fromStdString(f->name()) : QString();
+    };
+    const std::string key = r->assembly.empty() ? r->element : r->assembly;
+    QString name = elementName(key);
+    if (name.isEmpty()) name = QString::fromStdString(key);
+    if (!recReport_) {
+        recReport_ = app_service::createRecReportWindow(this);
+        registerSeparateWindow(recReport_->widget());
+        recReport_->setPartRequested([this](const std::string& part) {
+            if (mode_ != Mode::Part) return;
+            if (auto s = api_elements::of(model_->session()).setActiveElement(part); !s) feedback_->fail(s.error());
+        });
+        recReport_->setFacesRequested(
+            [this](const std::string& part, const std::vector<std::string>& faces) { highlightRecFaces(part, faces); });
+    }
+    recReport_->open(
+        text("ui.recReport.title", {{"name", name}}).toStdString(), *r,
+        [&featureName](const std::string& part, const std::string& fid) { return featureName(part, fid).toStdString(); },
+        [&elementName](const std::string& id) { return elementName(id).toStdString(); });
+}
+
+void MainWindow::highlightRecFaces(const std::string& part, const std::vector<std::string>& faces) {
+    if (mode_ != Mode::Part) return;
+    const auto d = api::core(model_->session()).document().document;
+    if (d->elementIndex(part) < 0) return;
+    if (d->activeElement() != part) {
+        pendingRecFaces_ = std::make_pair(part, faces);
+        if (auto s = api_elements::of(model_->session()).setActiveElement(part); !s) {
+            pendingRecFaces_.reset();
+            feedback_->fail(s.error());
+        }
+        return;
+    }
+    std::set<PickTarget> sel;
+    for (const auto& f : faces) sel.insert(withBody(PickTarget{PickTarget::Kind::Face, {}, f}));
+    view_->setSelection(sel);
+    view_->update();
 }
 
 void MainWindow::cmdExportStl() {
     if (mode_ != Mode::Part || exportPending_) return;
-    exportThreeMf_ = false;
-    exportFlat_ = false;
+    exportKind_ = app_drawing::ExportPanel::Kind::Stl;
     setMode(Mode::ExportStl);
+}
+
+bool MainWindow::exportAsShown() const {
+    const auto* c = exportPanel_->widget()->findChild<QCheckBox*>("exportAsShown");
+    return c && c->isVisibleTo(exportPanel_->widget()) && c->isChecked();
 }
 
 void MainWindow::acceptExport() {
     if (exportPanel_->flat()) return acceptFlatExport();
+    if (exportPanel_->iges()) return acceptIgesExport();
     const auto o = exportPanel_->meshOptions();
-    if (!o) return;  // «Custom» field error or nothing selected: OK is unavailable (§10.3)
+    if (!o) return;
     QFileDialog::Options opt = testMode_ ? (QFileDialog::DontUseNativeDialog | QFileDialog::DontConfirmOverwrite) : QFileDialog::Options();
-    // Default name — the object's "<designation> <name>" (core-api §4.7а exportFileName).
-    const QString suggested = QString::fromStdString(model_->session().exportFileName(o->element));
-    const bool tmf = o->fileFormat == io::MeshFileFormat::ThreeMf;
-    const QString ext = tmf ? ".3mf" : ".stl";
+    const QString suggested = QString::fromStdString(api_exchange_mesh::of(model_->session()).exportFileName(o->element));
+    struct FileKind {
+        const char* ext;
+        QString title, filter;
+    };
+    const FileKind fk = o->fileFormat == exchange::MeshFileFormat::ThreeMf ? FileKind{".3mf", txt("ui.common.export3mf"), "3MF (*.3mf)"}
+                        : o->fileFormat == exchange::MeshFileFormat::Obj   ? FileKind{".obj", txt("ui.export.titleObj"), "OBJ (*.obj)"}
+                        : o->fileFormat == exchange::MeshFileFormat::Gltf  ? FileKind{".glb", txt("ui.export.titleGltf"), "glTF (*.glb)"}
+                                                                     : FileKind{".stl", txt("ui.common.exportStl"), "STL (*.stl)"};
+    const QString ext = fk.ext;
     QString path;
     if (o->perPart) {
         path = QFileDialog::getExistingDirectory(this, txt("ui.main.exportStlFolder"), QString(), opt | QFileDialog::ShowDirsOnly);
         if (path.isEmpty()) return;
     } else {
-        path = QFileDialog::getSaveFileName(this, tmf ? txt("ui.common.export3mf") : txt("ui.common.exportStl"), suggested + ext, tmf ? "3MF (*.3mf)" : "STL (*.stl)", nullptr, opt);
-        if (path.isEmpty()) return;  // cancelling the dialog returns to the panel
+        path = QFileDialog::getSaveFileName(this, fk.title, suggested + ext, fk.filter, nullptr, opt);
+        if (path.isEmpty()) return;
         if (!path.endsWith(ext, Qt::CaseInsensitive)) path += ext;
     }
-    auto r = model_->session().exportMeshes(path.toStdString(), *o);
+    auto r = exportAsShown() ? api_exchange_mesh::of(model_->session()).exportMeshesAsShown(path.toStdString(), *o)
+                             : api_exchange_mesh::of(model_->session()).exportMeshes(path.toStdString(), *o);
     if (!r) {
-        showToast(errorText(r.error()), true);
+        feedback_->fail(r.error());
         return;
     }
     setProperty("exportPath", path);
     exportPending_ = true;
     model_->noteExportStarted();
     statusRegen_->setText(text("ui.export.running"));
-    setMode(Mode::Part);  // availability of export items (an export runs) — updateAvailability from setMode
+    showExportCancel(QString::fromStdString(*r));
+    setMode(Mode::Part);
 }
 
-// Flat pattern DXF (§10.3, S5-DXF-001): file or directory dialog → exportFlatDxf.
+void MainWindow::acceptIgesExport() {
+    const auto o = exportPanel_->igesOptions();
+    if (!o) return;
+    QFileDialog::Options opt = testMode_ ? (QFileDialog::DontUseNativeDialog | QFileDialog::DontConfirmOverwrite) : QFileDialog::Options();
+    const QString suggested = QString::fromStdString(api_exchange_mesh::of(model_->session()).exportFileName(o->element));
+    QString path = QFileDialog::getSaveFileName(this, txt("ui.export.titleIges"), suggested + ".igs", "IGES (*.igs *.iges)", nullptr, opt);
+    if (path.isEmpty()) return;
+    if (!path.endsWith(".igs", Qt::CaseInsensitive) && !path.endsWith(".iges", Qt::CaseInsensitive)) path += ".igs";
+    auto r = exportAsShown() ? api_exchange_brep::of(model_->session()).exportIgesAsShown(path.toStdString(), *o)
+                             : api_exchange_brep::of(model_->session()).exportIges(path.toStdString(), *o);
+    if (!r) {
+        feedback_->fail(r.error());
+        return;
+    }
+    setProperty("exportPath", path);
+    exportPending_ = true;
+    model_->noteExportStarted();
+    statusRegen_->setText(text("ui.export.running"));
+    showExportCancel(QString::fromStdString(*r));
+    setMode(Mode::Part);
+}
+
 void MainWindow::acceptFlatExport() {
     const auto o = exportPanel_->flatOptions();
-    if (!o) return;  // nothing selected or the contour check failed: OK is unavailable
+    if (!o) return;
     QFileDialog::Options opt = testMode_ ? (QFileDialog::DontUseNativeDialog | QFileDialog::DontConfirmOverwrite) : QFileDialog::Options();
     QString path;
     if (o->perPart) {
         path = QFileDialog::getExistingDirectory(this, txt("ui.main.exportFlatPatternDxfFolder"), QString(), opt | QFileDialog::ShowDirsOnly);
         if (path.isEmpty()) return;
     } else {
-        const QString suggested = QString::fromStdString(model_->session().exportFileName(o->element));
+        const QString suggested = QString::fromStdString(api_exchange_mesh::of(model_->session()).exportFileName(o->element));
         path = QFileDialog::getSaveFileName(this, txt("ui.common.exportFlatPatternDxf"), suggested + ".dxf", "DXF (*.dxf)", nullptr, opt);
-        if (path.isEmpty()) return;  // cancelling the dialog returns to the panel
+        if (path.isEmpty()) return;
         if (!path.endsWith(".dxf", Qt::CaseInsensitive)) path += ".dxf";
     }
-    auto r = model_->session().exportFlatDxf(path.toStdString(), *o);
+    auto r = api_sheet::of(model_->session()).exportFlatDxf(path.toStdString(), *o);
     if (!r) {
-        showToast(errorText(r.error()), true);
+        feedback_->fail(r.error());
         return;
     }
     setProperty("exportPath", path);
     exportPending_ = true;
     model_->noteExportStarted();
     statusRegen_->setText(text("ui.export.running"));
+    showExportCancel(QString::fromStdString(*r));
     setMode(Mode::Part);
 }
 
 void MainWindow::escape() {
-    if (ctx_->isVisible() || ctxTimer_.isActive()) {  // Esc ladder: first close the context panel (§6.13)
+    if (ctx_->isVisible() || ctxTimer_.isActive()) {
         ctxTimer_.stop();
         ctx_->hide();
-        // The bar of a just placed dimension (S7F-SK-002) is shown by itself — not a ladder step.
         if (!(mode_ == Mode::Sketch && sketch_->dimensionAutoSelected())) return;
     }
-    if (selectionEscape()) return;  // then a selection set or a candidate (selection.md К6)
-    if (mode_ != Mode::Part) {
-        runConfirm(modeConfirm(mode_).escape);  // the mode's Esc by the table (§2.4, S7F-RF-008)
+    if (selectionEscape()) return;
+    if (mode_ == Mode::FeatureEdit && panel_ == sketch3d_ && sketch3d_->chainActive()) {
+        sketch3d_->finishChain();
+        setPrompt(sketch3d_->commandPanel()->prompt());
+        view_->update();
         return;
     }
-    if (drawingEscape()) return;  // sheet: cancel view placement or clear the view selection (§8б)
+    if (mode_ != Mode::Part) {
+        runConfirm(modeConfirm(mode_).escape);
+        return;
+    }
+    if (drawingEscape()) return;
+    if (!isolated_.empty() && !drawingActive()) {
+        exitIsolation();
+        return;
+    }
     view_->setSelection({});
-    tree_->clearSelection();
+    tree_->treeWidget()->clearSelection();
 }
 
 void MainWindow::sketchEscapeBottom() {
-    // The bottom of the Esc ladder (§6.13 item 6, FX10-SK-001): an unchanged sketch closes like ✗ «Undo».
-    if (mode_ == Mode::Sketch && !model_->session().sketchChanged()) cmdCancelSketch();
+    if (mode_ == Mode::Sketch && !api_sketch::of(model_->session()).sketchChanged()) cmdCancelSketch();
 }
 
 void MainWindow::runConfirm(ConfirmAction a) {
@@ -654,11 +1118,15 @@ void MainWindow::runConfirm(ConfirmAction a) {
         case ConfirmAction::AcceptWeld: acceptWeld(); break;
         case ConfirmAction::AcceptInstancePattern: acceptInstancePattern(); break;
         case ConfirmAction::AcceptLibrary: acceptLibrary(); break;
-        case ConfirmAction::AcceptLibrarySave: acceptLibrarySave(); break;
+        case ConfirmAction::AcceptLibrarySave:
+            if (auto* ok = librarySavePanel_->widget()->findChild<QPushButton*>("libSaveOk")) ok->click();
+            else acceptLibrarySave();
+            break;
         case ConfirmAction::AcceptSolution: acceptSolution(); break;
         case ConfirmAction::AcceptSolutionRecord: acceptSolutionRecord(); break;
         case ConfirmAction::RepairDone: repairDone(); break;
         case ConfirmAction::RepairRevert: repairRevert(); break;
+        case ConfirmAction::FreeformDone: freeformDone(); break;
         case ConfirmAction::ToPart: setMode(Mode::Part); break;
         case ConfirmAction::ToPartRebuild:
             setMode(Mode::Part);
@@ -667,4 +1135,4 @@ void MainWindow::runConfirm(ConfirmAction a) {
     }
 }
 
-}  // namespace construe::app
+}

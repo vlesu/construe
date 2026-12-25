@@ -1,4 +1,7 @@
-// Session worker thread (api/job_runner.h).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "api/job_runner.h"
 
 #include <chrono>
@@ -51,4 +54,4 @@ bool JobRunner::waitIdle(int timeoutMs) {
     return idleCv_.wait_for(lk, std::chrono::milliseconds(timeoutMs), [&] { return queue_.empty() && !busy_; });
 }
 
-}  // namespace construe::api
+}

@@ -1,0 +1,11 @@
+name,d,P,s,emin,h,mh,D1,l,l1,dw,w,mass
+M3,3 mm,0.5 mm,5.5 mm,6 mm,7.5 mm,2.4 mm,5 mm,5 mm,2 mm,5 mm,2 mm,0.00092
+M4,4 mm,0.7 mm,7 mm,7.7 mm,8 mm,3.2 mm,6.5 mm,5.5 mm,3 mm,5.8 mm,2 mm,0.0016
+M5,5 mm,0.8 mm,8 mm,8.8 mm,10 mm,4 mm,7.5 mm,7.5 mm,3.8 mm,6.8 mm,2 mm,0.00243
+M6,6 mm,1 mm,10 mm,11.1 mm,12 mm,5 mm,9.5 mm,8 mm,4 mm,8.3 mm,2 mm,0.00493
+M8,8 mm,1.25 mm,13 mm,14.4 mm,15 mm,6.5 mm,12.5 mm,11 mm,6 mm,11.3 mm,2 mm,0.01
+M10,10 mm,1.5 mm,16 mm,17.8 mm,18 mm,8 mm,15 mm,13 mm,7 mm,14.3 mm,2 mm,0.01746
+M12,12 mm,1.75 mm,18 mm,20 mm,22 mm,10 mm,17 mm,16 mm,9 mm,16.2 mm,3 mm,0.02606
+M16,16 mm,2 mm,24 mm,26.7 mm,28 mm,13 mm,23 mm,21 mm,13 mm,22.2 mm,4 mm,0.0578
+M20,20 mm,2.5 mm,30 mm,33.5 mm,34 mm,16 mm,28 mm,26 mm,16 mm,28.2 mm,5 mm,0.10213
+M24,24 mm,3 mm,36 mm,40 mm,42 mm,19 mm,34 mm,31 mm,19 mm,33.2 mm,6 mm,0.1926

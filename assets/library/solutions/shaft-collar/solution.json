@@ -1,0 +1,444 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "shaft-collar",
+  "title": "Установочное кольцо на валу",
+  "description": "Установочное кольцо ГОСТ 2832 с установочным винтом ГОСТ 1476 (засверловка 90° на валу), то же кольцо комплектом с винтом и пружинным кольцом ГОСТ 2833 в канавке, или кольцо ГОСТ 3130 с коническим штифтом ГОСТ 3129 через кольцо и вал (коническое отверстие 1:50); размер кольца — по диаметру вала (solutions.md §12.10).",
+  "section": [
+    "Детали соединений"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец, у которого стоит кольцо"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "kind",
+      "title": "Кольцо",
+      "type": "list",
+      "options": [
+        "2832",
+        "2832-kit",
+        "3130"
+      ],
+      "labels": [
+        "С винтом ГОСТ 2832",
+        "С винтом и пружинным кольцом ГОСТ 2832, 2833",
+        "Со штифтом ГОСТ 3130"
+      ],
+      "default": "2832"
+    },
+    {
+      "id": "offset",
+      "title": "Расстояние от торца",
+      "type": "length",
+      "default": "0 mm"
+    },
+    {
+      "id": "angle",
+      "title": "Угол вокруг оси вала, °",
+      "type": "number",
+      "default": "0"
+    }
+  ],
+  "tables": [
+    {
+      "id": "collar2832",
+      "title": "Кольцо ГОСТ 2832",
+      "library": "gost-2832.collar"
+    },
+    {
+      "id": "kit2832",
+      "title": "Кольцо ГОСТ 2832 с винтом и пружинным кольцом",
+      "library": "gost-2832.collar-kit"
+    },
+    {
+      "id": "collar3130",
+      "title": "Кольцо ГОСТ 3130",
+      "library": "gost-3130.collar"
+    },
+    {
+      "id": "screw1476",
+      "title": "Винт ГОСТ 1476",
+      "library": "gost-1476.screw"
+    },
+    {
+      "id": "pin3129",
+      "title": "Штифт ГОСТ 3129",
+      "library": "gost-3129.pin"
+    }
+  ],
+  "rules": [
+    {
+      "select": "c",
+      "table": "collar2832",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "2832"
+        ]
+      ]
+    },
+    {
+      "select": "c",
+      "table": "kit2832",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "2832-kit"
+        ]
+      ]
+    },
+    {
+      "select": "c",
+      "table": "collar3130",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "3130"
+        ]
+      ]
+    },
+    {
+      "let": "Rs",
+      "expr": "shaft.diameter / 2"
+    },
+    {
+      "let": "zc",
+      "expr": "offset + c.H / 2"
+    },
+    {
+      "select": "q",
+      "table": "screw1476",
+      "where": [
+        [
+          "d",
+          "=",
+          "c.d1"
+        ]
+      ],
+      "when": [
+        [
+          "kind",
+          "=",
+          "2832"
+        ]
+      ]
+    },
+    {
+      "let": "e",
+      "expr": "(c.d1 - q.dt) / 2",
+      "when": [
+        [
+          "kind",
+          "=",
+          "2832"
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "screw1476",
+      "where": [
+        [
+          "d",
+          "=",
+          "c.d1"
+        ],
+        [
+          "l",
+          "<=",
+          "(c.D - c.d) / 2 + e"
+        ]
+      ],
+      "order": [
+        "l",
+        "desc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "2832"
+        ]
+      ]
+    },
+    {
+      "select": "pin",
+      "table": "pin3129",
+      "where": [
+        [
+          "d",
+          "=",
+          "c.d1"
+        ],
+        [
+          "l",
+          ">=",
+          "c.D"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "3130"
+        ]
+      ]
+    },
+    {
+      "let": "half",
+      "expr": "pin.l / 2",
+      "when": [
+        [
+          "kind",
+          "=",
+          "3130"
+        ]
+      ]
+    },
+    {
+      "let": "D0",
+      "expr": "c.d1 + pin.l / 50",
+      "when": [
+        [
+          "kind",
+          "=",
+          "3130"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "spot",
+      "type": "cut",
+      "title": "Засверловка вала",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "Rs - c.d1 / 2"
+          ],
+          [
+            "c.d1 / 2 + 1 mm",
+            "Rs + 1 mm"
+          ],
+          [
+            "0 mm",
+            "Rs + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "!=",
+          "3130"
+        ]
+      ]
+    },
+    {
+      "id": "pinHole",
+      "type": "cut",
+      "title": "Коническое отверстие под штифт в валу",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-half - 1 mm"
+          ],
+          [
+            "(D0 + 1 mm / 50) / 2",
+            "-half - 1 mm"
+          ],
+          [
+            "(c.d1 - 1 mm / 50) / 2",
+            "half + 1 mm"
+          ],
+          [
+            "0 mm",
+            "half + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "3130"
+        ]
+      ]
+    },
+    {
+      "id": "collar",
+      "type": "part",
+      "title": "Кольцо установочное",
+      "table": "collar2832",
+      "row": "c",
+      "z": "offset",
+      "direction": "in",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "2832"
+        ]
+      ]
+    },
+    {
+      "id": "collarKit",
+      "type": "part",
+      "title": "Кольцо установочное",
+      "table": "kit2832",
+      "row": "c",
+      "z": "offset",
+      "direction": "in",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "2832-kit"
+        ]
+      ]
+    },
+    {
+      "id": "collarPin",
+      "type": "part",
+      "title": "Кольцо установочное",
+      "table": "collar3130",
+      "row": "c",
+      "z": "offset",
+      "direction": "in",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "3130"
+        ]
+      ]
+    },
+    {
+      "id": "screw",
+      "type": "part",
+      "title": "Винт",
+      "table": "screw1476",
+      "row": "p",
+      "x": "Rs - e + p.l",
+      "z": "zc",
+      "direction": "x",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "2832"
+        ]
+      ]
+    },
+    {
+      "id": "pin",
+      "type": "part",
+      "title": "Штифт",
+      "table": "pin3129",
+      "row": "pin",
+      "x": "-half",
+      "z": "zc",
+      "direction": "x",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "3130"
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 2832-77",
+      "note": "обозначения стандартов в названиях таблиц и вариантов; размеры — только из пакетов библиотеки"
+    },
+    {
+      "standard": "ГОСТ 3130-77"
+    },
+    {
+      "standard": "ГОСТ 2833-77"
+    },
+    {
+      "standard": "ГОСТ 1476-93"
+    },
+    {
+      "standard": "ГОСТ 3129-70"
+    }
+  ]
+}

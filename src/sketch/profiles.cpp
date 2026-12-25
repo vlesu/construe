@@ -1,12 +1,16 @@
-// Sketch profiles: loops, regions, interior point, triangulation (spec/sketch.md §3).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "sketch/sketch.h"
 
-#include "base/geom2.h"
-#include "base/ids.h"
+#include "base_geom/geom2.h"
+#include "base_ids/ids.h"
 #include "font/font.h"
 #include "sketch/region_internal.h"
 
 #include <algorithm>
+#include <unordered_map>
 #include <cmath>
 #include <functional>
 #include <limits>
@@ -15,6 +19,12 @@
 #include <set>
 
 namespace construe::sketch {
+
+const Region* ProfileSet::find(const std::string& regionId) const {
+    for (const auto& r : regions)
+        if (r.regionId == regionId) return &r;
+    return nullptr;
+}
 
 namespace {
 
@@ -27,19 +37,20 @@ using geom2::perp;
 
 bool idLess(const std::string& a, const std::string& b) { return compareIds(a, b) < 0; }
 
+constexpr int SPLINE_OVERLAP_SAMPLES = 64;
+
 struct Curve {
     std::string id;
     Segment::Kind kind = Segment::Kind::Line;
-    Point2 a = Point2::Zero(), b = Point2::Zero();  // line p1,p2 / arc, ellipse arc start,end
+    Point2 a = Point2::Zero(), b = Point2::Zero();
     Point2 c = Point2::Zero();
     double r = 0, alpha = 0;
-    double rx = 0, ry = 0, ang = 0, t0 = 0;  // ellipse arc (S4-SKT-007): shape, start parameter; alpha — parameter sweep
-    std::string pa, pb;  // IDs of the end points (line/arc)
-    int na = -1, nb = -1;  // nodes
-    std::shared_ptr<const spline::Flat> sp;  // spline (S4A-SPL-003): open clamped piece over [sp->a, sp->b]
+    double rx = 0, ry = 0, ang = 0, t0 = 0;
+    std::string pa, pb;
+    int na = -1, nb = -1;
+    std::shared_ptr<const spline::Flat> sp;
 };
 
-// Spline (§3.2 item 0б, S4A-SPL-003): parameter of τ ∈ [0, 1], point, unit tangent and curvature at an end.
 double splT(const Curve& k, double tau) { return k.sp->a + tau * (k.sp->b - k.sp->a); }
 Point2 splTangent(const Curve& k, bool atStart) {
     Point2 d[3];
@@ -47,7 +58,6 @@ Point2 splTangent(const Curve& k, bool atStart) {
     return d[1].normalized();
 }
 double splCurvature(const Curve& k, bool atStart) { return spline::curvature(*k.sp, atStart ? k.sp->a : k.sp->b); }
-// Scale of the tangential closeness band at a node: min(length, largest end radius of curvature) (§3.2 item 0б).
 double splRho(const Curve& k) {
     const double len = spline::length(*k.sp, k.sp->a, k.sp->b);
     double rho = 0;
@@ -69,7 +79,6 @@ Curve splinePiece(const std::string& id, const spline::Flat& f, const std::strin
     return k;
 }
 
-// Point X on an arc (by angle, with tolerance).
 bool onArcAngle(const Curve& k, const Point2& X) {
     if (k.kind == Segment::Kind::Circle) return true;
     return geom2::onArc(k.c, k.a, k.alpha, X, TOL / std::max(k.r, TOL));
@@ -89,7 +98,6 @@ bool onCurveExtent(const Curve& k, const Point2& X) {
     return k.kind == Segment::Kind::Line ? onSegmentParam(k, X) : onArcAngle(k, X);
 }
 
-// Ellipse arc (§3.2 item 0а, S4-SKT-007): point at parameter t, parameter of a point, tangent, curvature.
 Point2 ellUnit(const Curve& k) { return {std::cos(k.ang), std::sin(k.ang)}; }
 Point2 ellAt(const Curve& k, double t) {
     const Point2 u = ellUnit(k);
@@ -99,7 +107,6 @@ double ellParam(const Curve& k, const Point2& X) {
     const Point2 u = ellUnit(k), w = X - k.c;
     return std::atan2(w.dot(perp(u)) / k.ry, w.dot(u) / k.rx);
 }
-// Parameter of X from the arc start in [0, 2π).
 double ellFromStart(const Curve& k, const Point2& X) {
     return geom2::normalizeAngle0To2Pi(ellParam(k, X) - k.t0);
 }
@@ -115,7 +122,6 @@ double ellCurvature(const Curve& k, double t) {
     const double s = std::sin(t), c = std::cos(t);
     return k.rx * k.ry / std::pow(k.rx * k.rx * s * s + k.ry * k.ry * c * c, 1.5);
 }
-// Largest radius of curvature of the ellipse: max(rx, ry)²/min(rx, ry).
 double ellRho(const Curve& k) { return std::max(k.rx, k.ry) * std::max(k.rx, k.ry) / std::min(k.rx, k.ry); }
 double ellSampson(const Curve& k, const Point2& X) {
     const Point2 u = ellUnit(k), w = X - k.c;
@@ -125,7 +131,6 @@ double ellSampson(const Curve& k, const Point2& X) {
     return F / std::max(g, 1e-300);
 }
 
-// Point of a curve at τ ∈ [0, 1] over its extent (circle — the whole circle).
 Point2 curveAt(const Curve& k, double tau) {
     switch (k.kind) {
         case Segment::Kind::Line: return k.a + tau * (k.b - k.a);
@@ -139,8 +144,45 @@ Point2 curveAt(const Curve& k, double tau) {
     }
 }
 
+std::vector<std::pair<size_t, size_t>> nearPairs(const std::vector<Curve>& live, double margin) {
+    struct Box {
+        double x0, y0, x1, y1;
+    };
+    std::vector<Box> box(live.size());
+    for (size_t i = 0; i < live.size(); ++i) {
+        const Curve& k = live[i];
+        Point2 lo, hi;
+        switch (k.kind) {
+            case Segment::Kind::Line: lo = k.a.cwiseMin(k.b), hi = k.a.cwiseMax(k.b); break;
+            case Segment::Kind::Spline:
+                lo = hi = k.sp->P.front();
+                for (const auto& p : k.sp->P) lo = lo.cwiseMin(p), hi = hi.cwiseMax(p);
+                break;
+            default: {
+                const double r = std::max({k.r, k.rx, k.ry});
+                lo = k.c - Point2(r, r), hi = k.c + Point2(r, r);
+                lo = lo.cwiseMin(k.a.cwiseMin(k.b)), hi = hi.cwiseMax(k.a.cwiseMax(k.b));
+            }
+        }
+        box[i] = {lo.x() - margin, lo.y() - margin, hi.x() + margin, hi.y() + margin};
+    }
+    std::vector<size_t> order(live.size());
+    for (size_t i = 0; i < order.size(); ++i) order[i] = i;
+    std::sort(order.begin(), order.end(), [&](size_t a, size_t b) { return box[a].x0 < box[b].x0 || (box[a].x0 == box[b].x0 && a < b); });
+    std::vector<std::pair<size_t, size_t>> out;
+    for (size_t oi = 0; oi < order.size(); ++oi) {
+        const Box& bi = box[order[oi]];
+        for (size_t oj = oi + 1; oj < order.size() && box[order[oj]].x0 <= bi.x1; ++oj) {
+            const Box& bj = box[order[oj]];
+            if (bj.y0 > bi.y1 || bi.y0 > bj.y1) continue;
+            out.emplace_back(std::min(order[oi], order[oj]), std::max(order[oi], order[oj]));
+        }
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
 double segSegDistance(const Curve& k, const Curve& m) {
-    // Segment intersection?
     const Point2 r = k.b - k.a, s = m.b - m.a;
     const double den = cross2(r, s);
     if (std::abs(den) > 0) {
@@ -151,13 +193,10 @@ double segSegDistance(const Curve& k, const Curve& m) {
                      geom2::distToSegment(m.b, k.a, k.b)});
 }
 
-// Intersection points of the carriers (with tangency within tolerance).
 std::vector<Point2> lineCircle(const Curve& l, const Point2& c, double R) {
     return geom2::lineCircle(l.a, (l.b - l.a).normalized(), c, R, TOL);
 }
 
-// Length of the common part of two arcs/circles on the same carrier (§3.2 item 2): intersection of angular intervals
-// [start, start + sweep] on the circle, accounting for ±2π shifts; multiplied by the radius.
 double arcOverlapLength(const Curve& k, const Curve& m) {
     auto interval = [](const Curve& c) {
         if (c.kind == Segment::Kind::Circle) return std::pair{0.0, 2 * PI};
@@ -172,7 +211,6 @@ double arcOverlapLength(const Curve& k, const Curve& m) {
     return std::min(common, 2 * PI) * k.r;
 }
 
-// Sketch ellipse in profiles (§3.1, S4-SKT-004).
 struct Ell {
     std::string id;
     Point2 c = Point2::Zero();
@@ -180,7 +218,6 @@ struct Ell {
     Point2 u() const { return {std::cos(ang), std::sin(ang)}; }
     Point2 v() const { return {-std::sin(ang), std::cos(ang)}; }
     Point2 at(double t) const { return c + rx * std::cos(t) * u() + ry * std::sin(t) * v(); }
-    // Sampson distance F/‖∇F‖, F = (s/rx)² + (t/ry)² − 1: sign — outside (+) / inside (−), near the curve ≈ distance.
     double sampson(const Point2& X) const {
         const Point2 w = X - c;
         const double s = w.dot(u()), t = w.dot(v());
@@ -195,46 +232,30 @@ struct Ell {
     }
 };
 
-// Whether g(τ), τ ∈ [0, 1], has a zero: sign change between samples or min |g| ≤ TOL (tangency), §3.2 item 0.
-bool hasContact(const std::function<double(double)>& g) {
-    const int N = ELLIPSE_CROSS_SAMPLES;
-    std::vector<double> v(N + 1);
-    for (int i = 0; i <= N; ++i) v[i] = g(static_cast<double>(i) / N);
-    for (int i = 0; i <= N; ++i) {
-        if (std::abs(v[i]) <= TOL) return true;
-        if (i < N && ((v[i] < 0) != (v[i + 1] < 0))) return true;
-    }
-    for (int i = 0; i <= N; ++i) {
-        const double prev = i > 0 ? std::abs(v[i - 1]) : std::numeric_limits<double>::infinity();
-        const double next = i < N ? std::abs(v[i + 1]) : std::numeric_limits<double>::infinity();
-        if (std::abs(v[i]) > prev || std::abs(v[i]) > next) continue;
-        // Refining the minimum of |g| by golden-section search on [τ(i−1), τ(i+1)].
-        double lo = static_cast<double>(std::max(0, i - 1)) / N, hi = static_cast<double>(std::min(N, i + 1)) / N;
-        const double gr = (std::sqrt(5.0) - 1) / 2;
-        double x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo);
-        double f1 = std::abs(g(x1)), f2 = std::abs(g(x2));
-        for (int k = 0; k < ELLIPSE_REFINE_ITER; ++k) {
-            if (f1 < f2) {
-                hi = x2, x2 = x1, f2 = f1;
-                x1 = hi - gr * (hi - lo), f1 = std::abs(g(x1));
-            } else {
-                lo = x1, x1 = x2, f1 = f2;
-                x2 = lo + gr * (hi - lo), f2 = std::abs(g(x2));
-            }
+std::pair<double, double> refineMinAbs(const std::function<double(double)>& g, int i, int N) {
+    double lo = static_cast<double>(std::max(0, i - 1)) / N, hi = static_cast<double>(std::min(N, i + 1)) / N;
+    const double gr = (std::sqrt(5.0) - 1) / 2;
+    double x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo);
+    double f1 = std::abs(g(x1)), f2 = std::abs(g(x2));
+    for (int k = 0; k < ELLIPSE_REFINE_ITER; ++k) {
+        if (f1 < f2) {
+            hi = x2, x2 = x1, f2 = f1;
+            x1 = hi - gr * (hi - lo), f1 = std::abs(g(x1));
+        } else {
+            lo = x1, x1 = x2, f1 = f2;
+            x2 = lo + gr * (hi - lo), f2 = std::abs(g(x2));
         }
-        if (std::min(f1, f2) <= TOL) return true;
     }
-    return false;
+    return f1 < f2 ? std::pair{x1, f1} : std::pair{x2, f2};
 }
 
-// Contacts of two splines (§3.2 item 0б): intersections of their flattened polylines refined by Newton (§2.7.5).
 std::vector<Point2> splineSplineContacts(const Curve& A, const Curve& B) {
     std::vector<Point2> out;
     for (const auto& st : spline::intersections(*A.sp, *B.sp, TOL)) out.push_back(spline::eval(*A.sp, st.first));
     return out;
 }
 
-}  // namespace
+}
 
 std::vector<double> contactTaus(const std::function<double(double)>& g, double tol) {
     const double TOL = tol;
@@ -257,20 +278,7 @@ std::vector<double> contactTaus(const std::function<double(double)>& g, double t
         const double prev = i > 0 ? std::abs(v[i - 1]) : std::numeric_limits<double>::infinity();
         const double next = i < N ? std::abs(v[i + 1]) : std::numeric_limits<double>::infinity();
         if (std::abs(v[i]) <= TOL || std::abs(v[i]) > prev || std::abs(v[i]) > next) continue;
-        double lo = static_cast<double>(std::max(0, i - 1)) / N, hi = static_cast<double>(std::min(N, i + 1)) / N;
-        const double gr = (std::sqrt(5.0) - 1) / 2;
-        double x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo);
-        double f1 = std::abs(g(x1)), f2 = std::abs(g(x2));
-        for (int k = 0; k < ELLIPSE_REFINE_ITER; ++k) {
-            if (f1 < f2) {
-                hi = x2, x2 = x1, f2 = f1;
-                x1 = hi - gr * (hi - lo), f1 = std::abs(g(x1));
-            } else {
-                lo = x1, x1 = x2, f1 = f2;
-                x2 = lo + gr * (hi - lo), f2 = std::abs(g(x2));
-            }
-        }
-        if (std::min(f1, f2) <= TOL) out.push_back(f1 < f2 ? x1 : x2);
+        if (const auto [x, f] = refineMinAbs(g, i, N); f <= TOL) out.push_back(x);
     }
     return out;
 }
@@ -291,9 +299,9 @@ struct UF {
 };
 
 struct Contour {
-    std::vector<int> halfEdges;   // empty for a circle
-    int circle = -1;              // index of the circle curve
-    int ellipse = -1;             // ellipse index (S4-SKT-004)
+    std::vector<int> halfEdges;
+    int circle = -1;
+    int ellipse = -1;
     double area = 0;
     int component = -1;
     std::string regionId;
@@ -301,20 +309,26 @@ struct Contour {
     int depth = 0;
 };
 
-}  // namespace
+}
 
 ProfileSet regions(const SketchData& s, const SolvedState& state) {
     ProfileSet out;
+    std::unordered_map<std::string, const Entity*> byId;
+    byId.reserve(s.entities.size());
+    for (const auto& e : s.entities) byId.emplace(e.id, &e);
+    auto entity = [&](const std::string& id) -> const Entity* {
+        const auto it = byId.find(id);
+        return it == byId.end() ? nullptr : it->second;
+    };
     auto P = [&](const std::string& id) {
         auto it = state.points.find(id);
         if (it != state.points.end()) return it->second;
-        const Entity* e = s.findEntity(id);
+        const Entity* e = entity(id);
         return e ? Point2(e->x, e->y) : Point2::Zero();
     };
 
-    // 1. Curves.
     std::vector<Curve> curves;
-    std::vector<Ell> ellipses;  // ellipses — separate closed loops (§3.2 item 0, item 3)
+    std::vector<Ell> ellipses;
     for (const auto& e : s.entities) {
         if (e.construction) continue;
         Curve k;
@@ -330,8 +344,6 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
             continue;
         }
         if (isSplineType(e.type)) {
-            // Spline (§3.2 item 0б): an edge between its end poles; a closed one (periodic, or open with coincident ends)
-            // — two pieces <ID>@1, <ID>@2 halved by the parameter, the joint nodes under the spline's own ID.
             const spline::Curve sc = splineCurve(e, state, &s);
             if (!spline::validate(sc).empty()) continue;
             const spline::Flat f = spline::expand(sc);
@@ -361,7 +373,7 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
             k.alpha = geom2::arcSweep(k.c, k.a, k.b);
             k.pa = e.start;
             k.pb = e.end;
-        } else if (e.type == EntityType::EllipseArc) {  // S4-SKT-007: a graph edge, not split (§3.2 item 0а)
+        } else if (e.type == EntityType::EllipseArc) {
             k.kind = Segment::Kind::EllipseArc;
             k.c = P(e.center);
             k.a = P(e.start);
@@ -381,7 +393,6 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
             auto it = state.radii.find(e.id);
             k.r = it != state.radii.end() ? it->second : e.r;
         } else if (e.type == EntityType::Projected) {
-            // Projected curve (§2.5); its ends are not entities: they go into nodes under the projection's own ID.
             auto it = s.projections.find(e.id);
             if (it == s.projections.end()) continue;
             const Projection& g = it->second;
@@ -401,26 +412,65 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
                 k.kind = Segment::Kind::Circle;
                 k.c = Point2(g.cx, g.cy);
                 k.r = g.r;
+            } else if (g.kind == Projection::Kind::Ellipse) {
+                Ell el;
+                el.id = e.id;
+                el.c = Point2(g.cx, g.cy);
+                el.rx = g.rx, el.ry = g.ry, el.ang = g.angle;
+                if (el.rx > 0 && el.ry > 0) ellipses.push_back(el);
+                continue;
+            } else if (g.kind == Projection::Kind::EllipseArc) {
+                k.kind = Segment::Kind::EllipseArc;
+                k.c = Point2(g.cx, g.cy);
+                k.a = Point2(g.sx, g.sy);
+                k.b = Point2(g.ex, g.ey);
+                k.rx = g.rx, k.ry = g.ry, k.ang = g.angle;
+                if (!(k.rx > 0 && k.ry > 0)) continue;
+                k.t0 = ellParam(k, k.a);
+                k.alpha = ellFromStart(k, k.b);
+                if (k.alpha <= 0) k.alpha = 2 * PI;
+            } else if (g.kind == Projection::Kind::Spline) {
+                if (!spline::validate(g.spline).empty()) continue;
+                const spline::Flat f = spline::expand(g.spline);
+                if ((spline::eval(f, f.a) - spline::eval(f, f.b)).norm() > TOL) {
+                    curves.push_back(splinePiece(e.id, f, e.id, e.id));
+                } else {
+                    const double mid = (f.a + f.b) / 2;
+                    curves.push_back(splinePiece(e.id + "@1", spline::segment(f, f.a, mid), e.id, e.id));
+                    curves.push_back(splinePiece(e.id + "@2", spline::segment(f, mid, f.b), e.id, e.id));
+                }
+                continue;
             } else {
-                continue;  // a point does not take part in profiles
-            }
-        } else if (e.type == EntityType::Text) {
-            // Text outlines (§3.1, S2-SK-013): curves <ID>@k, ends — under the text's ID (as for projections).
-            auto f = font::loadFont(e.font);
-            if (!f) {
-                out.messages.push_back(Error("SKETCH_TEXT_FONT").with("id", e.id).with("font", e.font).with("detail", f.error().code));
                 continue;
             }
-            const font::Layout lay = font::layoutText(**f, e.text, e.height, P(e.center), e.angle, e.styles);
+        } else if (e.type == EntityType::Text) {
+            auto f = font::loadFont(e.font);
+            if (!f) {
+                out.messages.push_back(Error("SKETCH_TEXT_FONT").withObject(e.id).with("font", e.font).with("detail", f.error().code));
+                continue;
+            }
+            bool badPath = false;
+            const font::Layout lay = textLayout(s, e, **f, state, &badPath);
+            if (badPath) {
+                out.messages.push_back(Error("SKETCH_BAD_REFS").withObject(e.id).with("detail", std::string("path")));
+                continue;
+            }
             for (const auto& w : lay.warnings) {
                 const std::string* ch = w.stringParam("char");
-                out.messages.push_back(Error("SKETCH_TEXT_MISSING_GLYPH").with("id", e.id).with("char", ch ? *ch : std::string()));
+                out.messages.push_back(Error("SKETCH_TEXT_MISSING_GLYPH").withObject(e.id).with("char", ch ? *ch : std::string()));
             }
             int n = 0;
             for (const auto& contour : lay.contours)
                 for (const auto& c : contour) {
+                    const std::string cid = e.id + "@" + std::to_string(++n);
+                    if (c.kind == font::Curve2::Kind::Bezier) {
+                        Curve t = splinePiece(cid, spline::expand(spline::bezier(c.poles)), e.id, e.id);
+                        t.a = c.a, t.b = c.b;
+                        curves.push_back(t);
+                        continue;
+                    }
                     Curve t;
-                    t.id = e.id + "@" + std::to_string(++n);
+                    t.id = cid;
                     t.pa = t.pb = e.id;
                     t.a = c.a;
                     t.b = c.b;
@@ -441,43 +491,89 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
         curves.push_back(k);
     }
     std::sort(curves.begin(), curves.end(), [](const Curve& x, const Curve& y) { return idLess(x.id, y.id); });
-    // 0. An ellipse crossing or touching any other curve is excluded from profiles (§3.2 item 0).
     std::sort(ellipses.begin(), ellipses.end(), [](const Ell& x, const Ell& y) { return idLess(x.id, y.id); });
+    int synthetic = 0;
     {
-        std::vector<std::string> crossing;
-        std::vector<bool> bad(ellipses.size(), false);
+        auto ownEllipse = [&](const Ell& E) {
+            const Entity* e = entity(E.id);
+            return e && e->type == EntityType::Ellipse;
+        };
+        std::vector<std::vector<Point2>> contacts(ellipses.size());
+        auto snapToEnds = [](const Curve& k, Point2 X) {
+            if (k.kind != Segment::Kind::Circle)
+                for (const Point2& end : {k.a, k.b})
+                    if ((X - end).norm() <= 10 * TOL) return end;
+            return X;
+        };
         for (size_t i = 0; i < ellipses.size(); ++i) {
             const Ell& E = ellipses[i];
-            for (const Curve& k : curves) {
-                if (bad[i]) break;
-                bad[i] = hasContact([&](double tau) { return E.sampson(curveAt(k, tau)); });
-            }
-            for (size_t j = 0; j < ellipses.size(); ++j) {
-                if (i == j) continue;
+            for (const Curve& k : curves)
+                for (double tau : contactTaus([&](double t) { return E.sampson(curveAt(k, t)); }, TOL))
+                    contacts[i].push_back(snapToEnds(k, curveAt(k, tau)));
+            for (size_t j = i + 1; j < ellipses.size(); ++j) {
                 const Ell& F = ellipses[j];
-                if (hasContact([&](double tau) { return E.sampson(F.at(2 * PI * tau)); })) bad[i] = bad[j] = true;
+                for (double tau : contactTaus([&](double t) { return E.sampson(F.at(2 * PI * t)); }, TOL)) {
+                    contacts[i].push_back(F.at(2 * PI * tau));
+                    contacts[j].push_back(F.at(2 * PI * tau));
+                }
             }
         }
+        std::vector<std::string> crossing;
         std::vector<Ell> kept;
-        for (size_t i = 0; i < ellipses.size(); ++i) (bad[i] ? (void)crossing.push_back(ellipses[i].id) : kept.push_back(ellipses[i]));
+        for (size_t i = 0; i < ellipses.size(); ++i) {
+            const Ell& E = ellipses[i];
+            if (contacts[i].empty()) {
+                kept.push_back(E);
+                continue;
+            }
+            Curve k;
+            k.id = E.id;
+            k.kind = Segment::Kind::EllipseArc;
+            k.c = E.c, k.rx = E.rx, k.ry = E.ry, k.ang = E.ang, k.t0 = 0, k.alpha = 2 * PI;
+            std::vector<std::pair<double, Point2>> ts;
+            for (const Point2& X : contacts[i]) ts.push_back({geom2::normalizeAngle0To2Pi(ellParam(k, X)), X});
+            std::sort(ts.begin(), ts.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
+            std::vector<std::pair<double, Point2>> uniq;
+            for (const auto& t : ts)
+                if (uniq.empty() || (t.second - uniq.back().second).norm() > TOL) uniq.push_back(t);
+            if (uniq.size() >= 2 && (uniq.front().second - uniq.back().second).norm() <= TOL) uniq.pop_back();
+            if (uniq.size() < 2 || !ownEllipse(E)) {
+                crossing.push_back(E.id);
+                continue;
+            }
+            std::vector<std::string> names;
+            for (size_t n = 0; n < uniq.size(); ++n) names.push_back("z" + std::to_string(++synthetic));
+            for (size_t n = 0; n < uniq.size(); ++n) {
+                Curve piece = k;
+                piece.id = E.id + "@" + std::to_string(n + 1);
+                const size_t m = (n + 1) % uniq.size();
+                piece.a = uniq[n].second, piece.b = uniq[m].second;
+                piece.pa = names[n], piece.pb = names[m];
+                piece.t0 = ellParam(piece, piece.a);
+                piece.alpha = ellFromStart(piece, piece.b);
+                if (piece.alpha <= 0) piece.alpha = 2 * PI;
+                curves.push_back(piece);
+            }
+        }
         ellipses = std::move(kept);
+        std::sort(curves.begin(), curves.end(), [](const Curve& x, const Curve& y) { return idLess(x.id, y.id); });
         if (!crossing.empty()) {
+            std::sort(crossing.begin(), crossing.end(), idLess);
             Error w("SKETCH_ELLIPSE_CROSSING");
             w.with("ids", crossing);
             out.messages.insert(out.messages.begin(), w);
         }
     }
     auto isProjection = [&](const std::string& id) {
-        const Entity* e = s.findEntity(id);
+        const Entity* e = entity(id);
         return e && e->type == EntityType::Projected;
     };
     auto baseOf = [](const std::string& id) { return id.substr(0, id.find('@')); };
     auto isText = [&](const std::string& id) {
-        const Entity* e = s.findEntity(id.substr(0, id.find('@')));
+        const Entity* e = entity(id.substr(0, id.find('@')));
         return e && e->type == EntityType::Text;
     };
 
-    // Steps 1–2 are repeated after splitting the curves at intersection points (§3.2 item 2а, S2-SK-007).
     std::vector<std::string> nodePointIds;
     std::vector<Point2> nodePos;
     UF uf(0);
@@ -485,8 +581,6 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
     std::vector<std::string> openIds;
     std::vector<Curve> live;
     std::set<std::string> crossIds, overlapIds;
-    std::set<std::string> ellipseBad;  // ellipse arcs with contacts outside shared nodes (§3.2 item 0а)
-    int synthetic = 0;
     auto nodeOf = [&](int endpoint) { return uf.find(endpoint); };
     for (int pass = 0;; ++pass) {
     nodePointIds.clear();
@@ -496,8 +590,7 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
     live.clear();
     crossIds.clear();
     overlapIds.clear();
-    ellipseBad.clear();
-    std::map<std::string, std::vector<Point2>> splits;  // split points of own curves
+    std::map<std::string, std::vector<Point2>> splits;
     for (auto& k : curves) {
         if (k.kind == Segment::Kind::Circle) continue;
         k.na = static_cast<int>(nodePos.size());
@@ -508,10 +601,14 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
         nodePos.push_back(k.b);
     }
     uf = UF(static_cast<int>(nodePos.size()));
-    for (size_t i = 0; i < nodePos.size(); ++i)
-        for (size_t j = i + 1; j < nodePos.size(); ++j)
-            if ((nodePos[i] - nodePos[j]).norm() <= TOL) uf.unite(static_cast<int>(i), static_cast<int>(j));
-    // Node representative — the point with the smallest ID (synthetic z<N> — after the sketch points).
+    {
+        std::vector<size_t> byX(nodePos.size());
+        for (size_t i = 0; i < byX.size(); ++i) byX[i] = i;
+        std::sort(byX.begin(), byX.end(), [&](size_t a, size_t b) { return nodePos[a].x() < nodePos[b].x(); });
+        for (size_t oi = 0; oi < byX.size(); ++oi)
+            for (size_t oj = oi + 1; oj < byX.size() && nodePos[byX[oj]].x() - nodePos[byX[oi]].x() <= TOL; ++oj)
+                if ((nodePos[byX[oi]] - nodePos[byX[oj]]).norm() <= TOL) uf.unite(static_cast<int>(byX[oi]), static_cast<int>(byX[oj]));
+    }
     for (size_t i = 0; i < nodePos.size(); ++i) {
         const int r = uf.find(static_cast<int>(i));
         auto it = repOf.find(r);
@@ -520,13 +617,12 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
 
     for (auto& k : curves) {
         if (k.kind != Segment::Kind::Circle && nodeOf(k.na) == nodeOf(k.nb)) {
-            openIds.push_back(k.id);  // degenerate curve
+            openIds.push_back(k.id);
             continue;
         }
         live.push_back(k);
     }
 
-    // 2. Intersections and overlaps.
     auto sharedNodeAt = [&](const Curve& k, const Curve& m, const Point2& X) {
         if (k.kind == Segment::Kind::Circle || m.kind == Segment::Kind::Circle) return false;
         const int kn[2] = {nodeOf(k.na), nodeOf(k.nb)};
@@ -545,22 +641,17 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
                 if (a == b) return true;
         return false;
     };
-    // A spline crossing itself (§3.2 item 0б) — a crossing that is not split.
     for (const Curve& k : live)
         if (k.kind == Segment::Kind::Spline && spline::selfIntersects(*k.sp, std::max(TOL, 1e-3 * (k.b - k.a).norm())))
             crossIds.insert(k.id);
-    for (size_t i = 0; i < live.size(); ++i)
-        for (size_t j = i + 1; j < live.size(); ++j) {
+    for (const auto& [i, j] : nearPairs(live, 10 * TOL)) {
             const Curve& k = live[i];
             const Curve& m = live[j];
-            // Pairs of curves of the same text are not checked (§3.1): font outlines do not intersect, while adjacent
-            // approximation pieces join almost tangentially — carrier intersection would give false points there.
             if (baseOf(k.id) == baseOf(m.id) && isText(k.id)) continue;
             auto markCross = [&]() {
                 crossIds.insert(k.id);
                 crossIds.insert(m.id);
             };
-            // Split point of both curves (§3.2 item 2а); dropped for a curve if it coincides with its end.
             auto splitAt = [&](const Point2& X) {
                 splits[k.id].push_back(X);
                 splits[m.id].push_back(X);
@@ -570,8 +661,6 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
                 overlapIds.insert(m.id);
             };
             if (k.kind == Segment::Kind::EllipseArc || m.kind == Segment::Kind::EllipseArc) {
-                // Ellipse arc (§3.2 item 0а): numeric contacts; allowed at a shared node; the end of the ellipse arc
-                // inside another curve — a T-junction (that curve is split); otherwise the ellipse arc is excluded.
                 double rho = 0;
                 for (const Curve* c : {&k, &m}) {
                     if (c->kind == Segment::Kind::EllipseArc) rho = std::max(rho, ellRho(*c));
@@ -579,7 +668,7 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
                 }
                 const double nodeTol = std::max(10 * TOL, 2 * std::sqrt(2 * rho * TOL));
                 auto nearSharedNode = [&](const Point2& X) {
-                    if (k.kind == Segment::Kind::Circle || m.kind == Segment::Kind::Circle) return false;  // no nodes
+                    if (k.kind == Segment::Kind::Circle || m.kind == Segment::Kind::Circle) return false;
                     const int kn[2] = {nodeOf(k.na), nodeOf(k.nb)};
                     const int mn[2] = {nodeOf(m.na), nodeOf(m.nb)};
                     for (int a : kn)
@@ -587,26 +676,31 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
                             if (a == b && (nodePos[repOf[a]] - X).norm() <= nodeTol) return true;
                     return false;
                 };
+                const bool both = k.kind == Segment::Kind::EllipseArc && m.kind == Segment::Kind::EllipseArc;
                 for (const auto& [A, K] : {std::pair{&k, &m}, std::pair{&m, &k}}) {
                     if (A->kind != Segment::Kind::EllipseArc) continue;
                     for (double tau : contactTaus([&](double t) { return ellSampson(*A, curveAt(*K, t)); }, TOL)) {
-                        const Point2 X = curveAt(*K, tau);
+                        Point2 X = curveAt(*K, tau);
                         if (!onEllArc(*A, X) || nearSharedNode(X)) continue;
                         const Point2* end = (X - A->a).norm() <= nodeTol ? &A->a : (X - A->b).norm() <= nodeTol ? &A->b : nullptr;
-                        if (end && K->kind != Segment::Kind::EllipseArc) {
-                            splits[K->id].push_back(*end);  // T-junction: the other curve is split at the end
+                        if (end) {
+                            splits[K->id].push_back(*end);
                             crossIds.insert(K->id);
                             continue;
                         }
-                        ellipseBad.insert(A->id);
-                        if (K->kind == Segment::Kind::EllipseArc) ellipseBad.insert(K->id);
+                        if (both && A == &m) continue;
+                        if (K->kind != Segment::Kind::Circle)
+                            for (const Point2& e : {K->a, K->b})
+                                if ((X - e).norm() <= nodeTol) X = e;
+                        crossIds.insert(A->id);
+                        crossIds.insert(K->id);
+                        splits[A->id].push_back(X);
+                        splits[K->id].push_back(X);
                     }
                 }
                 continue;
             }
             if (k.kind == Segment::Kind::Spline || m.kind == Segment::Kind::Spline) {
-                // Spline (§3.2 item 0б): numeric contacts; at a shared node (closeness band) — allowed; otherwise both
-                // curves are split at the contact point (an end of one on the other — a T-junction).
                 double rho = 0;
                 for (const Curve* c : {&k, &m}) {
                     if (c->kind == Segment::Kind::Spline) rho = std::max(rho, splRho(*c));
@@ -625,6 +719,17 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
                         g = [d, a = K.a](const Point2& X) { return cross2(d, X - a); };
                     } else {
                         g = [c = K.c, r = K.r](const Point2& X) { return (X - c).norm() - r; };
+                    }
+                    int on = 0;
+                    bool overlap = false;
+                    for (int i = 0; i <= SPLINE_OVERLAP_SAMPLES && !overlap; ++i) {
+                        const Point2 X = spline::eval(*S.sp, S.sp->a + (S.sp->b - S.sp->a) * i / SPLINE_OVERLAP_SAMPLES);
+                        if (std::abs(g(X)) <= TOL && onCurveExtent(K, X)) overlap = ++on >= 2;
+                        else on = 0;
+                    }
+                    if (overlap) {
+                        markOverlap();
+                        continue;
                     }
                     for (double t : spline::roots(*S.sp, g, TOL)) {
                         const Point2 X = spline::eval(*S.sp, t);
@@ -659,7 +764,6 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
                 if (shareNode(k, m)) continue;
                 if (segSegDistance(k, m) <= TOL) {
                     markCross();
-                    // Proper intersection or T-junction: intersection point of the lines, or an end on the other curve.
                     const Point2 r = k.b - k.a, sv = m.b - m.a;
                     const double den = cross2(r, sv);
                     bool tee = false;
@@ -681,7 +785,6 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
                         markOverlap();
                         continue;
                     }
-                    // Arcs on the same carrier without overlap: tangency only at shared nodes.
                     for (const Point2& X : {k.a, k.b})
                         if (onArcAngle(m, X) && !sharedNodeAt(k, m, X)) markCross(), splitAt(X);
                     continue;
@@ -694,13 +797,24 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
                     splitAt(X);
                 }
         }
-    // Splitting own curves (§3.2 item 2а): projections are not split (excluded below); with an overlap — not needed.
-    bool anyProjection = false;  // and text curves: they are not split, the text is excluded (§3.1)
+    bool anyProjection = false;
     for (const auto* set : {&crossIds, &overlapIds})
         for (const auto& id : *set) anyProjection = anyProjection || isProjection(id) || isText(id);
-    if (anyProjection || !overlapIds.empty() || crossIds.empty() || !ellipseBad.empty()) break;
+    if (anyProjection || !overlapIds.empty() || crossIds.empty()) break;
     std::vector<Curve> next;
     bool anySplit = false;
+    std::map<std::string, int> lastPiece;
+    for (const Curve& k : curves)
+        if (const size_t at = k.id.find('@'); at != std::string::npos)
+            lastPiece[k.id.substr(0, at)] = std::max(lastPiece[k.id.substr(0, at)], std::stoi(k.id.substr(at + 1)));
+    auto pieceId = [&](const std::string& id, size_t i) {
+        const size_t at = id.find('@');
+        if (at == std::string::npos) {
+            lastPiece[id] = std::max(lastPiece[id], int(i + 1));
+            return id + "@" + std::to_string(i + 1);
+        }
+        return id.substr(0, at) + "@" + std::to_string(++lastPiece[id.substr(0, at)]);
+    };
     for (const Curve& k : curves) {
         auto it = splits.find(k.id);
         if (it == splits.end()) {
@@ -708,7 +822,6 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
             continue;
         }
         if (k.kind == Segment::Kind::Spline) {
-            // Spline pieces between split points by the parameter (§3.2 item 2а): sub-curves §2.7.4.
             std::vector<double> ts;
             for (const Point2& X : it->second) {
                 if ((X - k.a).norm() <= TOL || (X - k.b).norm() <= TOL) continue;
@@ -727,11 +840,42 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
             for (double t : uniq) nodes.push_back({t, "z" + std::to_string(++synthetic)});
             nodes.push_back({k.sp->b, k.pb});
             for (size_t i = 0; i + 1 < nodes.size(); ++i)
-                next.push_back(splinePiece(k.id + "@" + std::to_string(i + 1), spline::segment(*k.sp, nodes[i].first, nodes[i + 1].first),
+                next.push_back(splinePiece(pieceId(k.id, i), spline::segment(*k.sp, nodes[i].first, nodes[i + 1].first),
                                            nodes[i].second, nodes[i + 1].second));
             continue;
         }
-        // Point parameters: segment — length from a; arc/circle — angle (arc — from start, circle — in [0, 2π)).
+        if (k.kind == Segment::Kind::EllipseArc) {
+            const double eps = TOL / std::min(k.rx, k.ry);
+            std::vector<std::pair<double, Point2>> ts;
+            for (const Point2& X : it->second) {
+                if ((X - k.a).norm() <= TOL || (X - k.b).norm() <= TOL) continue;
+                const double t = ellFromStart(k, X);
+                if (t > eps && t < k.alpha - eps) ts.push_back({t, X});
+            }
+            std::sort(ts.begin(), ts.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
+            std::vector<std::pair<double, Point2>> uniq;
+            for (const auto& t : ts)
+                if (uniq.empty() || (t.second - uniq.back().second).norm() > TOL) uniq.push_back(t);
+            if (uniq.empty()) {
+                next.push_back(k);
+                continue;
+            }
+            anySplit = true;
+            std::vector<std::pair<Point2, std::string>> nodes{{k.a, k.pa}};
+            for (const auto& t : uniq) nodes.push_back({t.second, "z" + std::to_string(++synthetic)});
+            nodes.push_back({k.b, k.pb});
+            for (size_t i = 0; i + 1 < nodes.size(); ++i) {
+                Curve piece = k;
+                piece.id = k.id + "@" + std::to_string(i + 1);
+                piece.a = nodes[i].first, piece.b = nodes[i + 1].first;
+                piece.pa = nodes[i].second, piece.pb = nodes[i + 1].second;
+                piece.t0 = ellParam(piece, piece.a);
+                piece.alpha = ellFromStart(piece, piece.b);
+                if (piece.alpha <= 0) piece.alpha = 2 * PI;
+                next.push_back(piece);
+            }
+            continue;
+        }
         std::vector<double> ts;
         const double len = k.kind == Segment::Kind::Line ? (k.b - k.a).norm() : k.r * (k.kind == Segment::Kind::Arc ? k.alpha : 2 * PI);
         for (const Point2& X : it->second) {
@@ -754,7 +898,7 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
             if (uniq.empty() || t - uniq.back() > TOL) uniq.push_back(t);
         if (k.kind == Segment::Kind::Circle && uniq.size() >= 2 && uniq.front() + len - uniq.back() <= TOL) uniq.pop_back();
         if (uniq.empty() || (k.kind == Segment::Kind::Circle && uniq.size() < 2)) {
-            next.push_back(k);  // a circle with one tangency point is not split — the intersection remains an error
+            next.push_back(k);
             continue;
         }
         anySplit = true;
@@ -764,15 +908,14 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
             const double a = a0 + t / k.r;
             return k.c + k.r * Point2(std::cos(a), std::sin(a));
         };
-        // Nodes of the pieces: curve ends — its points; split points — synthetic z<N>.
         std::vector<std::pair<Point2, std::string>> nodes;
         if (k.kind != Segment::Kind::Circle) nodes.push_back({k.a, k.pa});
         for (double t : uniq) nodes.push_back({pointAt(t), "z" + std::to_string(++synthetic)});
         if (k.kind != Segment::Kind::Circle) nodes.push_back({k.b, k.pb});
-        else nodes.push_back(nodes.front());  // closing the circle onto the first point
+        else nodes.push_back(nodes.front());
         for (size_t i = 0; i + 1 < nodes.size(); ++i) {
             Curve piece = k;
-            piece.id = k.id + "@" + std::to_string(i + 1);
+            piece.id = pieceId(k.id, i);
             piece.kind = k.kind == Segment::Kind::Line ? Segment::Kind::Line : Segment::Kind::Arc;
             piece.a = nodes[i].first, piece.b = nodes[i + 1].first;
             piece.pa = nodes[i].second, piece.pb = nodes[i + 1].second;
@@ -784,38 +927,24 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
     curves = std::move(next);
     std::sort(curves.begin(), curves.end(), [](const Curve& x, const Curve& y) { return idLess(x.id, y.id); });
     }
-    // Projections and texts in intersections/overlaps are excluded; profiles are rebuilt without them (§2.5, §3.1).
     {
         std::vector<std::string> excluded, texts;
         for (const auto* set : {&crossIds, &overlapIds})
             for (const auto& id : *set) {
-                if (const Entity* e = s.findEntity(id); e && e->type == EntityType::Projected &&
+                if (const Entity* e = entity(id); e && e->type == EntityType::Projected &&
                                                         std::find(excluded.begin(), excluded.end(), id) == excluded.end())
                     excluded.push_back(id);
                 if (isText(id) && std::find(texts.begin(), texts.end(), baseOf(id)) == texts.end()) texts.push_back(baseOf(id));
             }
-        if (!excluded.empty() || !texts.empty() || !ellipseBad.empty()) {
+        if (!excluded.empty() || !texts.empty()) {
             std::sort(excluded.begin(), excluded.end(), idLess);
             std::sort(texts.begin(), texts.end(), idLess);
             SketchData reduced = s;
             for (auto& e : reduced.entities)
                 if (std::find(excluded.begin(), excluded.end(), e.id) != excluded.end() ||
-                    std::find(texts.begin(), texts.end(), e.id) != texts.end() || ellipseBad.count(e.id))
+                    std::find(texts.begin(), texts.end(), e.id) != texts.end())
                     e.construction = true;
             ProfileSet r = regions(reduced, state);
-            if (!ellipseBad.empty()) {  // excluded ellipse arcs — together with the ellipses of item 0 (S4-SKT-007)
-                std::vector<std::string> ids(ellipseBad.begin(), ellipseBad.end());
-                auto it = std::find_if(r.messages.begin(), r.messages.end(), [](const Error& m) { return m.code == "SKETCH_ELLIPSE_CROSSING"; });
-                if (it != r.messages.end()) {
-                    const auto& prev = std::get<std::vector<std::string>>(it->params.at("ids"));
-                    ids.insert(ids.end(), prev.begin(), prev.end());
-                    r.messages.erase(it);
-                }
-                std::sort(ids.begin(), ids.end(), idLess);
-                Error w("SKETCH_ELLIPSE_CROSSING");
-                w.with("ids", ids);
-                r.messages.insert(r.messages.begin(), w);
-            }
             if (!texts.empty()) {
                 Error w("SKETCH_TEXT_CROSSING");
                 w.with("ids", texts);
@@ -846,8 +975,6 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
         out.messages.push_back(e);
     }
     auto finishOpen = [&](const std::set<std::string>& liveBases) {
-        // Projections are reference geometry: open ones are silently excluded (§5.1, S1-SK-012). Curve pieces — by curve
-        // ID, and only if none of its pieces entered the graph (§3.2 item 2а).
         std::set<std::string> bases;
         for (const auto& id : openIds)
             if (!isProjection(baseOf(id)) && !liveBases.count(baseOf(id))) bases.insert(baseOf(id));
@@ -863,8 +990,7 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
         return out;
     }
 
-    // 3–4. Graph: edges are segments and arcs; removal of dangling edges and bridges.
-    std::vector<int> edges;  // indices into live
+    std::vector<int> edges;
     std::vector<int> circles;
     for (size_t i = 0; i < live.size(); ++i)
         (live[i].kind == Segment::Kind::Circle ? circles : edges).push_back(static_cast<int>(i));
@@ -884,8 +1010,7 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
                 changed = true;
             }
         if (changed) continue;
-        // Bridges (Tarjan, multigraph).
-        std::map<int, std::vector<std::pair<int, int>>> adj;  // node → (neighbor, edge)
+        std::map<int, std::vector<std::pair<int, int>>> adj;
         for (int e : edges)
             if (alive[e]) {
                 const int a = nodeOf(live[e].na), b = nodeOf(live[e].nb);
@@ -924,10 +1049,9 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
         finishOpen(liveBases);
     }
 
-    // 5. Half-edges: h = 2·k + dir (k — index in the list of edges sorted by ID; dir 0 — positive).
     std::vector<int> E;
     for (int e : edges)
-        if (alive[e]) E.push_back(e);  // live is already in compareIds order
+        if (alive[e]) E.push_back(e);
     const int H = static_cast<int>(E.size()) * 2;
     auto curveOf = [&](int h) -> const Curve& { return live[E[h / 2]]; };
     auto fromNode = [&](int h) { const Curve& k = curveOf(h); return h % 2 == 0 ? nodeOf(k.na) : nodeOf(k.nb); };
@@ -942,7 +1066,6 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
     };
     auto tOut = [&](int h) { return tangentAt(curveOf(h), h % 2 == 0, h % 2 == 0); };
     auto tIn = [&](int h) { return tangentAt(curveOf(h), h % 2 != 0, h % 2 == 0); };
-    // Signed curvature at the start of the half-edge (an ellipse arc — at its end where h starts).
     auto kappa = [&](int h) {
         const Curve& k = curveOf(h);
         if (k.kind == Segment::Kind::Line) return 0.0;
@@ -953,7 +1076,7 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
     std::map<int, std::vector<int>> outgoing;
     for (int h = 0; h < H; ++h) outgoing[fromNode(h)].push_back(h);
     bool overlapDuringWalk = false;
-    std::set<std::string> walkOverlapIds;  // curves of pairs with coinciding tangent and curvature (§3.2 item 5)
+    std::set<std::string> walkOverlapIds;
     auto next = [&](int h) {
         const int v = toNode(h);
         const int tw = h ^ 1;
@@ -966,7 +1089,6 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
             double th = std::atan2(cross2(ti, to), ti.dot(to));
             if (std::abs(std::abs(th) - PI) <= PROFILE_ANGLE_TOL) th = kappa(g) < kappa(tw) ? PI : -PI;
             const double kg = kappa(g);
-            // Both tangent and curvature coincide — an overlap (after step 2 possible only due to rounding).
             if (best >= 0 && std::abs(th - bestTheta) <= PROFILE_ANGLE_TOL && std::abs(kg - bestK) <= PROFILE_ANGLE_TOL) {
                 overlapDuringWalk = true;
                 walkOverlapIds.insert(curveOf(g).id);
@@ -985,8 +1107,8 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
         const Curve& k = curveOf(h);
         double a;
         if (k.kind == Segment::Kind::Line) a = cross2(k.a, k.b) / 2;
-        else if (k.kind == Segment::Kind::EllipseArc) a = (cross2(k.c, k.b - k.a) + k.rx * k.ry * k.alpha) / 2;  // §3.2.1
-        else if (k.kind == Segment::Kind::Spline) a = spline::greenArea(*k.sp, k.sp->a, k.sp->b);  // §3.2.1, §2.7.6
+        else if (k.kind == Segment::Kind::EllipseArc) a = (cross2(k.c, k.b - k.a) + k.rx * k.ry * k.alpha) / 2;
+        else if (k.kind == Segment::Kind::Spline) a = spline::greenArea(*k.sp, k.sp->a, k.sp->b);
         else a = cross2(k.a, k.b) / 2 + (k.r * k.r / 2) * (k.alpha - std::sin(k.alpha));
         return h % 2 == 0 ? a : -a;
     };
@@ -1015,7 +1137,6 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
         out.messages.insert(out.messages.begin(), e);
         return out;
     }
-    // Connected components.
     UF comp(static_cast<int>(nodePos.size()));
     for (int e : E) comp.unite(nodeOf(live[e].na), nodeOf(live[e].nb));
     for (auto& c : contours) c.component = comp.find(fromNode(c.halfEdges[0]));
@@ -1027,7 +1148,7 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
         c.component = nextComp++;
         contours.push_back(c);
     }
-    for (size_t ei = 0; ei < ellipses.size(); ++ei) {  // §3.2 item 3: like a circle
+    for (size_t ei = 0; ei < ellipses.size(); ++ei) {
         Contour c;
         c.ellipse = static_cast<int>(ei);
         c.area = PI * ellipses[ei].rx * ellipses[ei].ry;
@@ -1035,7 +1156,6 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
         contours.push_back(c);
     }
 
-    // Loop segments in traversal order.
     auto segmentsOf = [&](const Contour& c) {
         std::vector<Segment> segs;
         if (c.ellipse >= 0) {
@@ -1098,10 +1218,9 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
         for (size_t i = 0; i < ids.size(); ++i) c.regionId += (i ? "," : "") + ids[i];
     }
 
-    // 6. Nesting.
     auto testPoint = [&](const Contour& c) -> Point2 {
         if (c.circle >= 0) return live[c.circle].c + Point2(live[c.circle].r, 0);
-        if (c.ellipse >= 0) return ellipses[static_cast<size_t>(c.ellipse)].at(0);  // end of the rx semi-axis
+        if (c.ellipse >= 0) return ellipses[static_cast<size_t>(c.ellipse)].at(0);
         const Curve* best = nullptr;
         for (int h : c.halfEdges)
             if (!best || idLess(curveOf(h).id, best->id)) best = &curveOf(h);
@@ -1118,7 +1237,7 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
         for (int h : d.halfEdges) {
             const Curve& k = curveOf(h);
             const Point2 s0 = h % 2 == 0 ? k.a : k.b, e0 = h % 2 == 0 ? k.b : k.a;
-            if (k.kind == Segment::Kind::Spline) {  // by its flattened polyline (§3.2.1)
+            if (k.kind == Segment::Kind::Spline) {
                 const auto ts = spline::flattenParams(*k.sp, REGION_MIN_CHORD);
                 double w = 0;
                 for (size_t i = 0; i + 1 < ts.size(); ++i) {
@@ -1128,14 +1247,21 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
                 sum += h % 2 == 0 ? w : -w;
                 continue;
             }
-            double contrib = std::atan2(cross2(s0 - p, e0 - p), (s0 - p).dot(e0 - p));
             if (k.kind == Segment::Kind::Arc || k.kind == Segment::Kind::EllipseArc) {
                 const bool inside = k.kind == Segment::Kind::Arc ? (p - k.c).norm() < k.r : ellSampson(k, p) < 0;
-                const bool inSeg = inside && cross2(k.b - k.a, p - k.a) < 0;
-                double extra = inSeg ? 2 * PI : 0.0;
-                contrib += h % 2 == 0 ? extra : -extra;
+                const int n = std::max(1, static_cast<int>(std::ceil(k.alpha / (PI / 2) - 1e-12)));
+                double w = 0;
+                Point2 q0 = k.a;
+                for (int i = 1; i <= n; ++i) {
+                    const Point2 q1 = i == n ? k.b : curveAt(k, static_cast<double>(i) / n);
+                    w += std::atan2(cross2(q0 - p, q1 - p), (q0 - p).dot(q1 - p));
+                    if (inside && cross2(q1 - q0, p - q0) < 0) w += 2 * PI;
+                    q0 = q1;
+                }
+                sum += h % 2 == 0 ? w : -w;
+                continue;
             }
-            sum += contrib;
+            sum += std::atan2(cross2(s0 - p, e0 - p), (s0 - p).dot(e0 - p));
         }
         return static_cast<int>(std::lround(sum / (2 * PI)));
     };
@@ -1157,7 +1283,6 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
         c.depth = d;
     }
 
-    // 7–8. Regions and normalization (§3.4).
     auto rotateToMin = [](std::vector<Segment>& segs) {
         size_t m = 0;
         for (size_t i = 1; i < segs.size(); ++i)
@@ -1187,9 +1312,9 @@ ProfileSet regions(const SketchData& s, const SolvedState& state) {
     std::sort(out.regions.begin(), out.regions.end(),
               [](const Region& a, const Region& b) { return a.regionId < b.regionId; });
     for (auto& r : out.regions) {
-        r.interiorPoint = computeInteriorPoint(r);  // §3.5.1
+        r.interiorPoint = computeInteriorPoint(r);
     }
     return out;
 }
 
-}  // namespace construe::sketch
+}

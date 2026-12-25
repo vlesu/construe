@@ -1,0 +1,573 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "thread-undercut",
+  "title": "Проточка под выход резьбы",
+  "description": "Проточка для выхода метрической резьбы у уступа: ГОСТ 10549 тип 1 (нормальная или узкая) или ГОСТ 27148, наружная или внутренняя резьба; шаг — по диаметру резьбы (крупный) или по отверстию под резьбу (solutions.md §12.4).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "inputs": [
+    {
+      "id": "thread",
+      "type": "cylinder",
+      "title": "Поверхность резьбы"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Уступ"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "thread"
+  },
+  "choices": [
+    {
+      "id": "side",
+      "title": "Резьба",
+      "type": "list",
+      "options": [
+        "ext",
+        "int"
+      ],
+      "labels": [
+        "Наружная",
+        "Внутренняя"
+      ],
+      "default": "ext"
+    },
+    {
+      "id": "standard",
+      "title": "Стандарт",
+      "type": "list",
+      "options": [
+        "10549",
+        "27148"
+      ],
+      "labels": [
+        "ГОСТ 10549, тип 1",
+        "ГОСТ 27148"
+      ],
+      "default": "10549"
+    },
+    {
+      "id": "width",
+      "title": "Проточка",
+      "type": "list",
+      "options": [
+        "normal",
+        "narrow"
+      ],
+      "labels": [
+        "Нормальная",
+        "Узкая"
+      ],
+      "default": "normal"
+    }
+  ],
+  "tables": [
+    {
+      "id": "u10549ext",
+      "title": "ГОСТ 10549, таблица 1",
+      "file": "undercuts-10549-ext.csv"
+    },
+    {
+      "id": "u10549int",
+      "title": "ГОСТ 10549, таблица 2",
+      "file": "undercuts-10549-int.csv"
+    },
+    {
+      "id": "u27148ext",
+      "title": "ГОСТ 27148, таблица 1",
+      "file": "undercuts-27148-ext.csv"
+    },
+    {
+      "id": "u27148int",
+      "title": "ГОСТ 27148, таблица 2",
+      "file": "undercuts-27148-int.csv"
+    },
+    {
+      "id": "drills",
+      "builtin": "tapDrills"
+    }
+  ],
+  "rules": [
+    {
+      "select": "th",
+      "table": "drills",
+      "where": [
+        [
+          "d",
+          "=",
+          "thread.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "side",
+          "=",
+          "ext"
+        ]
+      ]
+    },
+    {
+      "select": "th",
+      "table": "drills",
+      "where": [
+        [
+          "drill",
+          "=",
+          "thread.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "side",
+          "=",
+          "int"
+        ]
+      ]
+    },
+    {
+      "select": "u",
+      "table": "u10549ext",
+      "where": [
+        [
+          "P",
+          "=",
+          "th.P"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "standard",
+          "=",
+          "10549"
+        ],
+        [
+          "side",
+          "=",
+          "ext"
+        ]
+      ]
+    },
+    {
+      "select": "u",
+      "table": "u10549int",
+      "where": [
+        [
+          "P",
+          "=",
+          "th.P"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "standard",
+          "=",
+          "10549"
+        ],
+        [
+          "side",
+          "=",
+          "int"
+        ]
+      ]
+    },
+    {
+      "select": "u",
+      "table": "u27148ext",
+      "where": [
+        [
+          "P",
+          "=",
+          "th.P"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "standard",
+          "=",
+          "27148"
+        ],
+        [
+          "side",
+          "=",
+          "ext"
+        ]
+      ]
+    },
+    {
+      "select": "u",
+      "table": "u27148int",
+      "where": [
+        [
+          "P",
+          "=",
+          "th.P"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "standard",
+          "=",
+          "27148"
+        ],
+        [
+          "side",
+          "=",
+          "int"
+        ]
+      ]
+    },
+    {
+      "let": "f",
+      "expr": "u.f",
+      "when": [
+        [
+          "standard",
+          "=",
+          "10549"
+        ],
+        [
+          "width",
+          "=",
+          "normal"
+        ]
+      ]
+    },
+    {
+      "let": "R",
+      "expr": "u.R",
+      "when": [
+        [
+          "standard",
+          "=",
+          "10549"
+        ],
+        [
+          "width",
+          "=",
+          "normal"
+        ]
+      ]
+    },
+    {
+      "let": "R1",
+      "expr": "u.R1",
+      "when": [
+        [
+          "standard",
+          "=",
+          "10549"
+        ],
+        [
+          "width",
+          "=",
+          "normal"
+        ]
+      ]
+    },
+    {
+      "let": "f",
+      "expr": "u.fn",
+      "when": [
+        [
+          "standard",
+          "=",
+          "10549"
+        ],
+        [
+          "width",
+          "=",
+          "narrow"
+        ]
+      ]
+    },
+    {
+      "let": "R",
+      "expr": "u.Rn",
+      "when": [
+        [
+          "standard",
+          "=",
+          "10549"
+        ],
+        [
+          "width",
+          "=",
+          "narrow"
+        ]
+      ]
+    },
+    {
+      "let": "R1",
+      "expr": "u.R1n",
+      "when": [
+        [
+          "standard",
+          "=",
+          "10549"
+        ],
+        [
+          "width",
+          "=",
+          "narrow"
+        ]
+      ]
+    },
+    {
+      "let": "f",
+      "expr": "u.g2",
+      "when": [
+        [
+          "standard",
+          "=",
+          "27148"
+        ],
+        [
+          "side",
+          "=",
+          "ext"
+        ]
+      ]
+    },
+    {
+      "let": "R",
+      "expr": "u.r",
+      "when": [
+        [
+          "standard",
+          "=",
+          "27148"
+        ],
+        [
+          "side",
+          "=",
+          "ext"
+        ]
+      ]
+    },
+    {
+      "let": "f",
+      "expr": "u.g2",
+      "when": [
+        [
+          "standard",
+          "=",
+          "27148"
+        ],
+        [
+          "side",
+          "=",
+          "int"
+        ],
+        [
+          "width",
+          "=",
+          "normal"
+        ]
+      ]
+    },
+    {
+      "let": "f",
+      "expr": "u.g2n",
+      "when": [
+        [
+          "standard",
+          "=",
+          "27148"
+        ],
+        [
+          "side",
+          "=",
+          "int"
+        ],
+        [
+          "width",
+          "=",
+          "narrow"
+        ]
+      ]
+    },
+    {
+      "let": "R",
+      "expr": "u.R",
+      "when": [
+        [
+          "standard",
+          "=",
+          "27148"
+        ],
+        [
+          "side",
+          "=",
+          "int"
+        ]
+      ]
+    },
+    {
+      "let": "R1",
+      "expr": "R",
+      "when": [
+        [
+          "standard",
+          "=",
+          "27148"
+        ]
+      ]
+    },
+    {
+      "let": "df",
+      "expr": "th.d - u.ddf",
+      "when": [
+        [
+          "side",
+          "=",
+          "ext"
+        ]
+      ]
+    },
+    {
+      "let": "df",
+      "expr": "th.d + u.ddf",
+      "when": [
+        [
+          "side",
+          "=",
+          "int"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "undercut",
+      "type": "cut",
+      "title": "Проточка",
+      "parts": "thread",
+      "when": [
+        [
+          "side",
+          "=",
+          "ext"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "thread.diameter / 2 + 1 mm",
+            "0 mm"
+          ],
+          [
+            "(df) / 2 + (R1)",
+            "0 mm"
+          ],
+          {
+            "to": [
+              "(df) / 2",
+              "-(R1)"
+            ],
+            "through": [
+              "(df) / 2 + (R1) - (R1) * sqrt(0.5)",
+              "-(R1) + (R1) * sqrt(0.5)"
+            ]
+          },
+          [
+            "(df) / 2",
+            "-(f) + (R)"
+          ],
+          {
+            "to": [
+              "(df) / 2 + (R)",
+              "-(f)"
+            ],
+            "through": [
+              "(df) / 2 + (R) - (R) * sqrt(0.5)",
+              "-(f) + (R) - (R) * sqrt(0.5)"
+            ]
+          },
+          [
+            "thread.diameter / 2 + 1 mm",
+            "-(f)"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "undercutInt",
+      "type": "cut",
+      "title": "Проточка",
+      "parts": "thread",
+      "when": [
+        [
+          "side",
+          "=",
+          "int"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "max(thread.diameter / 2 - 1 mm, 0 mm)",
+            "0 mm"
+          ],
+          [
+            "(df) / 2 - (R1)",
+            "0 mm"
+          ],
+          {
+            "to": [
+              "(df) / 2",
+              "-(R1)"
+            ],
+            "through": [
+              "(df) / 2 - (R1) + (R1) * sqrt(0.5)",
+              "-(R1) + (R1) * sqrt(0.5)"
+            ]
+          },
+          [
+            "(df) / 2",
+            "-(f) + (R)"
+          ],
+          {
+            "to": [
+              "(df) / 2 - (R)",
+              "-(f)"
+            ],
+            "through": [
+              "(df) / 2 - (R) + (R) * sqrt(0.5)",
+              "-(f) + (R) - (R) * sqrt(0.5)"
+            ]
+          },
+          [
+            "max(thread.diameter / 2 - 1 mm, 0 mm)",
+            "-(f)"
+          ]
+        ]
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 10549-80",
+      "table": "Таблица 1 (сбеги и недорезы наружной резьбы) — undercuts-10549-ext.csv; таблица 2 (внутренней резьбы) — undercuts-10549-int.csv"
+    },
+    {
+      "standard": "ГОСТ 27148-86",
+      "table": "Таблица 1 — undercuts-27148-ext.csv; таблица 2 — undercuts-27148-int.csv"
+    },
+    {
+      "standard": "ГОСТ 19257-73",
+      "note": "через hole-tables.json; обозначения стандартов в названиях таблиц и вариантов; размеры — только из своих таблиц и hole-tables.json"
+    }
+  ]
+}

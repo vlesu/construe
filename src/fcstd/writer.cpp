@@ -1,13 +1,18 @@
-// Writing .FCStd containers (spec/fcstd.md §12а).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "fcstd/writer.h"
 
-#include "io/mesh_export.h"
+#include "io_mesh/zip.h"
 
 #include <algorithm>
 #include <charconv>
 #include <cstdint>
 #include <cstring>
 #include <cmath>
+#include <cstdio>
+#include <map>
 #include <set>
 
 namespace construe::fcstd::write {
@@ -17,7 +22,6 @@ std::string num(double v) {
     char buf[400];
     auto r = std::to_chars(buf, buf + sizeof(buf), v, std::chars_format::fixed, 16);
     std::string s(buf, r.ptr);
-    // −0 and negative values that round to zero are written as zero.
     if (s[0] == '-' && s.find_first_not_of("-0.") == std::string::npos) s.erase(0, 1);
     return s;
 }
@@ -35,7 +39,7 @@ std::string attr(const std::string& s) {
             case '\r': o += "&#13;"; break;
             case '\t': o += "&#9;"; break;
             default:
-                if (c < 0x20) continue;  // other control characters are not allowed in XML 1.0
+                if (c < 0x20) continue;
                 o += char(c);
         }
     }
@@ -44,9 +48,9 @@ std::string attr(const std::string& s) {
 
 namespace {
 
-const std::string IND = "                    ";  // children of <Property> (5 levels)
+const std::string IND = "                    ";
 
-}  // namespace
+}
 
 Prop dynamic(Prop p, const std::string& group) {
     p.group = group;
@@ -92,16 +96,52 @@ Prop linkList(const std::string& name, const std::vector<std::string>& objects, 
 
 Prop linkSub(const std::string& name, const std::string& object, const std::vector<std::string>& subs) {
     std::string x = IND + "<LinkSub value=\"" + attr(object) + "\" count=\"" + std::to_string(subs.size()) + "\">\n";
-    for (const auto& s : subs) x += IND + "    <Sub value=\"" + attr(s) + "\"/>\n";
+    for (const auto& s : subs)
+        x += IND + "    <Sub value=\"" + attr(s) + "\"" + (s.rfind(";", 0) == 0 ? " shadow=\"" + attr(s) + "\"" : std::string()) + "/>\n";
     x += IND + "</LinkSub>\n";
     return {name, "App::PropertyLinkSub", x};
 }
 
 Prop linkSubList(const std::string& name, const std::vector<std::pair<std::string, std::string>>& items) {
+    std::vector<LinkSubItem> list;
+    for (const auto& [o, s] : items) list.push_back({o, s, {}});
+    return linkSubItems(name, list);
+}
+
+Prop linkSubItems(const std::string& name, const std::vector<LinkSubItem>& items) {
     std::string x = IND + "<LinkSubList count=\"" + std::to_string(items.size()) + "\">\n";
-    for (const auto& [o, s] : items) x += IND + "    <Link obj=\"" + attr(o) + "\" sub=\"" + attr(s) + "\"/>\n";
+    for (const auto& i : items)
+        x += IND + "    <Link obj=\"" + attr(i.object) + "\" sub=\"" + attr(i.sub) + "\"" +
+             (i.shadow.empty() ? std::string() : " shadow=\"" + attr(i.shadow) + "\"") + "/>\n";
     x += IND + "</LinkSubList>\n";
     return {name, "App::PropertyLinkSubList", x};
+}
+
+namespace {
+const std::string TAG_OPEN = "{{tag:";
+const std::string TAG_CLOSE = "}}";
+}
+
+std::string tagToken(const std::string& object) { return TAG_OPEN + object + TAG_CLOSE; }
+
+std::string resolveTags(const std::string& xml, const std::vector<Object>& objects) {
+    if (xml.find(TAG_OPEN) == std::string::npos) return xml;
+    std::map<std::string, size_t> id;
+    for (size_t i = 0; i < objects.size(); ++i) id[objects[i].name] = i + 1;
+    std::string out;
+    size_t at = 0;
+    for (size_t a = xml.find(TAG_OPEN); a != std::string::npos; a = xml.find(TAG_OPEN, at)) {
+        const size_t b = xml.find(TAG_CLOSE, a + TAG_OPEN.size());
+        if (b == std::string::npos) break;
+        out.append(xml, at, a - at);
+        auto it = id.find(xml.substr(a + TAG_OPEN.size(), b - a - TAG_OPEN.size()));
+        char buf[32];
+        std::snprintf(buf, sizeof buf, "%zx", it == id.end() ? size_t(0) : it->second);
+        out += buf;
+        at = b + TAG_CLOSE.size();
+    }
+    out.append(xml, at, std::string::npos);
+    return out;
 }
 
 Placement frame(const Point3& origin, const Vec3& x, const Vec3& y) {
@@ -112,8 +152,7 @@ Placement frame(const Point3& origin, const Vec3& x, const Vec3& y) {
     Placement p;
     p.base = origin;
     p.rotation = Eigen::Quaterniond(R).normalized();
-    // Canonical sign (w ≥ 0, the first nonzero component positive when w = 0): the same rotation gives the same text.
-    const auto& q = p.rotation.coeffs();  // x, y, z, w
+    const auto& q = p.rotation.coeffs();
     bool flip = q.w() < 0;
     if (std::abs(q.w()) < 1e-15) {
         for (int i = 0; i < 3; ++i)
@@ -128,7 +167,6 @@ Placement frame(const Point3& origin, const Vec3& x, const Vec3& y) {
 
 Prop placement(const std::string& name, const Placement& p, const std::string& type) {
     const auto& q = p.rotation;
-    // Axis and angle (A, Ox, Oy, Oz) — informative attributes FreeCAD also writes.
     double angle = 2 * std::acos(std::clamp(q.w(), -1.0, 1.0));
     Vec3 axis(q.x(), q.y(), q.z());
     if (axis.norm() < 1e-15) axis = Vec3::UnitZ(), angle = 0;
@@ -174,7 +212,6 @@ Prop floatList(const std::string& name, const std::string& file) {
 }
 
 std::string floatListBytes(const std::vector<double>& values) {
-    // uint32 count, then IEEE 754 doubles, little-endian (as FreeCAD writes them).
     std::string out;
     auto put = [&](uint64_t v, int bytes) {
         for (int i = 0; i < bytes; ++i) out += char((v >> (8 * i)) & 0xFF);
@@ -188,16 +225,18 @@ std::string floatListBytes(const std::vector<double>& values) {
     return out;
 }
 
+bool Names::taken(const std::string& name) const { return used.count(name) > 0; }
+
 std::string Names::take(const std::string& base) {
-    if (!used_.count(base)) {
-        used_[base] = 1;
+    if (!used.count(base)) {
+        used[base] = 1;
         return base;
     }
     for (int n = 1;; ++n) {
         std::string s = std::to_string(n);
         while (s.size() < 3) s = "0" + s;
-        if (!used_.count(base + s)) {
-            used_[base + s] = 1;
+        if (!used.count(base + s)) {
+            used[base + s] = 1;
             return base + s;
         }
     }
@@ -205,18 +244,18 @@ std::string Names::take(const std::string& base) {
 
 namespace {
 
-// ProgramVersion of written files: FreeCAD 1.1 format (spec/fcstd.md §12а.2); the suffix names the writer.
 const char* PROGRAM_VERSION = "1.1R0 (construe)";
 
-}  // namespace
+}
 
 std::string documentXml(const std::string& label, const std::vector<Object>& objects) {
     std::string x = "<?xml version='1.0' encoding='utf-8'?>\n";
     x += "<!--\n FreeCAD Document, see https://www.freecad.org for more information...\n-->\n";
     x += std::string("<Document SchemaVersion=\"4\" ProgramVersion=\"") + PROGRAM_VERSION + "\" FileVersion=\"1\">\n";
-    x += "    <Properties Count=\"2\" TransientCount=\"0\">\n";
+    x += "    <Properties Count=\"3\" TransientCount=\"0\">\n";
     x += "        <Property name=\"CreatedBy\" type=\"App::PropertyString\">\n            <String value=\"construe\"/>\n        </Property>\n";
     x += "        <Property name=\"Label\" type=\"App::PropertyString\">\n            <String value=\"" + attr(label) + "\"/>\n        </Property>\n";
+    x += "        <Property name=\"UseHasher\" type=\"App::PropertyBool\">\n            <Bool value=\"false\"/>\n        </Property>\n";
     x += "    </Properties>\n";
     x += "    <Objects Count=\"" + std::to_string(objects.size()) + "\">\n";
     for (size_t i = 0; i < objects.size(); ++i)
@@ -249,16 +288,55 @@ std::string documentXml(const std::string& label, const std::vector<Object>& obj
     }
     x += "    </ObjectData>\n";
     x += "</Document>\n";
-    return x;
+    return resolveTags(x, objects);
 }
+
+std::string materialListBytes(const std::vector<uint32_t>& colors) {
+    std::string b;
+    auto u32 = [&](uint32_t v) {
+        for (int i = 0; i < 4; ++i) b.push_back(char((v >> (8 * i)) & 0xff));
+    };
+    auto f32 = [&](float f) {
+        uint32_t v;
+        std::memcpy(&v, &f, 4);
+        u32(v);
+    };
+    u32(uint32_t(colors.size()));
+    for (uint32_t rgb : colors) {
+        u32(0x555555ffu), u32((rgb << 8) | 0xffu), u32(0x888888ffu), u32(0x000000ffu);
+        f32(0.9f), f32(0.0f);
+    }
+    for (size_t i = 0; i < colors.size(); ++i) u32(0), u32(0), u32(0);
+    return b;
+}
+
+std::string appearanceFile(size_t i) { return "ShapeAppearance" + (i == 0 ? std::string() : std::to_string(i)); }
 
 std::string guiDocumentXml(const std::vector<Object>& objects) {
     std::string x = "<?xml version='1.0' encoding='utf-8'?>\n";
     x += "<Document SchemaVersion=\"1\">\n";
     x += "    <ViewProviderData Count=\"" + std::to_string(objects.size()) + "\">\n";
+    size_t colored = 0;
     for (const auto& o : objects) {
         x += "        <ViewProvider name=\"" + attr(o.name) + "\">\n";
-        x += "            <Properties Count=\"1\" TransientCount=\"0\">\n";
+        const int count = 1 + (o.colors.empty() ? 0 : 1) + (o.linkColor ? 2 : 0);
+        x += "            <Properties Count=\"" + std::to_string(count) + "\" TransientCount=\"0\">\n";
+        if (o.linkColor) {
+            x += "                <Property name=\"OverrideMaterial\" type=\"App::PropertyBool\">\n";
+            x += "                    <Bool value=\"true\"/>\n";
+            x += "                </Property>\n";
+            x += "                <Property name=\"ShapeMaterial\" type=\"App::PropertyMaterial\">\n";
+            x += "                    <PropertyMaterial ambientColor=\"" + std::to_string(0x555555ffu) + "\" diffuseColor=\"" +
+                 std::to_string((*o.linkColor << 8) | 0xffu) + "\" specularColor=\"" + std::to_string(0x888888ffu) +
+                 "\" emissiveColor=\"" + std::to_string(0x000000ffu) +
+                 "\" shininess=\"0.9000000000000000\" transparency=\"0.0000000000000000\" image=\"\" imagePath=\"\" uuid=\"\"/>\n";
+            x += "                </Property>\n";
+        }
+        if (!o.colors.empty()) {
+            x += "                <Property name=\"ShapeAppearance\" type=\"App::PropertyMaterialList\">\n";
+            x += "                    <MaterialList file=\"" + appearanceFile(colored++) + "\" version=\"3\"/>\n";
+            x += "                </Property>\n";
+        }
         x += "                <Property name=\"Visibility\" type=\"App::PropertyBool\">\n";
         x += std::string("                    <Bool value=\"") + (o.visible ? "true" : "false") + "\"/>\n";
         x += "                </Property>\n";
@@ -275,8 +353,6 @@ std::string container(const std::vector<Object>& objects, const std::string& lab
     std::vector<std::pair<std::string, std::string>> list;
     list.push_back({"Document.xml", documentXml(label, objects)});
     list.push_back({"GuiDocument.xml", guiDocumentXml(objects)});
-    // FreeCAD reads the shape files in one pass over the zip in the order Document.xml refers to them: a part placed
-    // before an earlier reference is never read (observed with FreeCAD 1.1, spec/fcstd.md §12а.1).
     std::set<std::string> done;
     for (const auto& o : objects)
         for (const auto& p : o.props)
@@ -287,7 +363,10 @@ std::string container(const std::vector<Object>& objects, const std::string& lab
                 if (it == parts.end() || !done.insert(file).second) continue;
                 list.push_back({file, it->second});
             }
-    return io::zipStored(list);
+    size_t colored = 0;
+    for (const auto& o : objects)
+        if (!o.colors.empty()) list.push_back({appearanceFile(colored++), materialListBytes(o.colors)});
+    return exchange::zipStored(list);
 }
 
-}  // namespace construe::fcstd::write
+}

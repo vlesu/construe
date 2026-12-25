@@ -1,0 +1,60 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-r-iso-8746.pin",
+  "title": "Штифт насечённый с полукруглой головкой",
+  "description": "Упрощённая модель: стержень диаметром d1 длиной l под плоскостью «Сверху» и полукруглая головка — сферический сегмент с основанием dk и высотой k над ней (центр сферы на оси); насечки и фаска конца не моделируются. Опорная поверхность головки — плоскость «Сверху».",
+  "section": [
+    "Крепёж",
+    "Штифты"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ Р ИСО 8746",
+      "year": 1993
+    },
+    {
+      "code": "ISO 8746",
+      "year": 1986,
+      "designation": "Grooved pin ISO 8746 - {d} × {L} - St"
+    },
+    {
+      "code": "DIN EN ISO 8746",
+      "designation": "Halbrundkerbnagel ISO 8746 - {d} × {L} - St"
+    },
+    {
+      "code": "BS EN ISO 8746",
+      "designation": "Grooved pin ISO 8746 - {d} × {L} - St"
+    }
+  ],
+  "keyVariables": [
+    "d",
+    "L"
+  ],
+  "defaultSize": "6×20",
+  "designation": "Штифт {d}×{L} ГОСТ Р ИСО 8746-93",
+  "kind": "headPin",
+  "source": [
+    {
+      "standard": "ГОСТ Р ИСО 8746-93",
+      "table": "Таблица 1, приложение А",
+      "note": "dk, k — наибольшие (номинальные) значения таблицы 1; сочетания d1 × l — между ступенчатыми линиями таблицы 1 (сверены с приложением А); исполнение A; d1 и l — переменные d и L шаблона"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

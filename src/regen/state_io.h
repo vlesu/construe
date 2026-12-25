@@ -1,20 +1,12 @@
-// Serializing evaluator cache entries to bytes and back — the disk cache (spec/regen.md §5.4, S4-CACHE-001).
-#pragma once
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
 
-#include "regen/regen.h"
+#pragma once
 
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
-
-namespace construe::regen {
-
-using CacheEntries = std::vector<std::pair<uint64_t, EvalPtr>>;
-
-// Entry bytes: shapes — kernel.shapesToBlob, shared objects (shapes, states) — once.
-Result<std::string> writeCacheEntries(const kernel::Kernel& k, const CacheEntries& entries);
-// Reverse reading; invalid bytes — REGEN_CACHE_INVALID (detail), no partial result.
-Result<CacheEntries> readCacheEntries(const kernel::Kernel& k, std::string_view bytes);
-
-}  // namespace construe::regen
+#include "regen/rebuild.h"
+#include "regen/state.h"

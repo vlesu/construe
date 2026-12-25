@@ -1,0 +1,441 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 15,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 26,
+    "entity": 31,
+    "constraint": 40,
+    "variable": 11
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "0602-0251", "comment": "Обозначение по стандарту"},
+    {"id": "v2", "name": "L", "expr": "160 mm", "comment": "Длина плит-заготовок"},
+    {"id": "v3", "name": "B", "expr": "125 mm", "comment": "Ширина плит-заготовок"},
+    {"id": "v4", "name": "L1", "expr": "200 mm", "comment": "Длина"},
+    {"id": "v5", "name": "B1", "expr": "220 mm", "comment": "Ширина"},
+    {"id": "v6", "name": "H", "expr": "25 mm", "comment": "Толщина"},
+    {"id": "v7", "name": "A", "expr": "125 mm", "comment": "Межосевое расстояние отверстий по длине"},
+    {"id": "v8", "name": "A1", "expr": "95 mm", "comment": "Межосевое расстояние отверстий по ширине"},
+    {"id": "v9", "name": "d", "expr": "20 mm", "comment": "Диаметр отверстия"},
+    {"id": "v10", "name": "d1", "expr": "26 mm", "comment": "Диаметр цековки"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Плита",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": -100, "y": 0},
+            {"id": "e2", "type": "point", "x": 100, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 100, "y": 0},
+            {"id": "e5", "type": "point", "x": 100, "y": 25},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 100, "y": 25},
+            {"id": "e8", "type": "point", "x": -100, "y": 25},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": -100, "y": 25},
+            {"id": "e11", "type": "point", "x": -100, "y": 0},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "-(L1)/2", "driving": true},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "(L1)/2", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "(L1)/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "H", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "-(L1)/2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "H", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c11", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c12", "type": "coincident", "refs": ["e11", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "symmetric",
+            "depth": "B1"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e13", "type": "point", "x": 62.5, "y": 47.5},
+            {"id": "e14", "type": "circle", "center": "e13", "r": 10}
+          ],
+          "constraints": [
+            {"id": "c13", "type": "diameter", "refs": ["e14"], "value": "d", "driving": true},
+            {"id": "c14", "type": "distanceX", "refs": ["origin", "e13"], "value": "A/2", "driving": true},
+            {"id": "c15", "type": "distanceY", "refs": ["origin", "e13"], "value": "A1/2", "driving": true}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "extrude",
+          "name": "Вырез1",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "H - 8.5 mm"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f5",
+          "type": "sketch",
+          "name": "Эскиз3",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e15", "type": "point", "x": -62.5, "y": 47.5},
+            {"id": "e16", "type": "circle", "center": "e15", "r": 10}
+          ],
+          "constraints": [
+            {"id": "c16", "type": "diameter", "refs": ["e16"], "value": "d", "driving": true},
+            {"id": "c17", "type": "distanceX", "refs": ["origin", "e15"], "value": "-A/2", "driving": true},
+            {"id": "c18", "type": "distanceY", "refs": ["origin", "e15"], "value": "A1/2", "driving": true}
+          ]
+        },
+        {
+          "id": "f6",
+          "type": "extrude",
+          "name": "Вырез2",
+          "suppressed": false,
+          "sketch": "f5",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "H - 8.5 mm"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f7",
+          "type": "sketch",
+          "name": "Эскиз4",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e17", "type": "point", "x": -62.5, "y": -47.5},
+            {"id": "e18", "type": "circle", "center": "e17", "r": 10}
+          ],
+          "constraints": [
+            {"id": "c19", "type": "diameter", "refs": ["e18"], "value": "d", "driving": true},
+            {"id": "c20", "type": "distanceX", "refs": ["origin", "e17"], "value": "-A/2", "driving": true},
+            {"id": "c21", "type": "distanceY", "refs": ["origin", "e17"], "value": "-A1/2", "driving": true}
+          ]
+        },
+        {
+          "id": "f8",
+          "type": "extrude",
+          "name": "Вырез3",
+          "suppressed": false,
+          "sketch": "f7",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "H - 8.5 mm"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f9",
+          "type": "sketch",
+          "name": "Эскиз5",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e19", "type": "point", "x": 62.5, "y": -47.5},
+            {"id": "e20", "type": "circle", "center": "e19", "r": 10}
+          ],
+          "constraints": [
+            {"id": "c22", "type": "diameter", "refs": ["e20"], "value": "d", "driving": true},
+            {"id": "c23", "type": "distanceX", "refs": ["origin", "e19"], "value": "A/2", "driving": true},
+            {"id": "c24", "type": "distanceY", "refs": ["origin", "e19"], "value": "-A1/2", "driving": true}
+          ]
+        },
+        {
+          "id": "f10",
+          "type": "extrude",
+          "name": "Вырез4",
+          "suppressed": false,
+          "sketch": "f9",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "H - 8.5 mm"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f11",
+          "type": "plane",
+          "name": "Плоскость1",
+          "suppressed": false,
+          "mode": "offset",
+          "ref": {
+            "datum": "plane:top"
+          },
+          "distance": "H - 8.5 mm"
+        },
+        {
+          "id": "f12",
+          "type": "sketch",
+          "name": "Эскиз6",
+          "suppressed": false,
+          "plane": {
+            "feature": "f11"
+          },
+          "entities": [
+            {"id": "e21", "type": "point", "x": 62.5, "y": 47.5},
+            {"id": "e22", "type": "circle", "center": "e21", "r": 13}
+          ],
+          "constraints": [
+            {"id": "c25", "type": "diameter", "refs": ["e22"], "value": "d1", "driving": true},
+            {"id": "c26", "type": "distanceX", "refs": ["origin", "e21"], "value": "A/2", "driving": true},
+            {"id": "c27", "type": "distanceY", "refs": ["origin", "e21"], "value": "A1/2", "driving": true}
+          ]
+        },
+        {
+          "id": "f13",
+          "type": "extrude",
+          "name": "Вырез5",
+          "suppressed": false,
+          "sketch": "f12",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "8.5 mm"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f14",
+          "type": "plane",
+          "name": "Плоскость2",
+          "suppressed": false,
+          "mode": "offset",
+          "ref": {
+            "datum": "plane:top"
+          },
+          "distance": "H - 8.5 mm"
+        },
+        {
+          "id": "f15",
+          "type": "sketch",
+          "name": "Эскиз7",
+          "suppressed": false,
+          "plane": {
+            "feature": "f14"
+          },
+          "entities": [
+            {"id": "e23", "type": "point", "x": -62.5, "y": 47.5},
+            {"id": "e24", "type": "circle", "center": "e23", "r": 13}
+          ],
+          "constraints": [
+            {"id": "c28", "type": "diameter", "refs": ["e24"], "value": "d1", "driving": true},
+            {"id": "c29", "type": "distanceX", "refs": ["origin", "e23"], "value": "-A/2", "driving": true},
+            {"id": "c30", "type": "distanceY", "refs": ["origin", "e23"], "value": "A1/2", "driving": true}
+          ]
+        },
+        {
+          "id": "f16",
+          "type": "extrude",
+          "name": "Вырез6",
+          "suppressed": false,
+          "sketch": "f15",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "8.5 mm"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f17",
+          "type": "plane",
+          "name": "Плоскость3",
+          "suppressed": false,
+          "mode": "offset",
+          "ref": {
+            "datum": "plane:top"
+          },
+          "distance": "H - 8.5 mm"
+        },
+        {
+          "id": "f18",
+          "type": "sketch",
+          "name": "Эскиз8",
+          "suppressed": false,
+          "plane": {
+            "feature": "f17"
+          },
+          "entities": [
+            {"id": "e25", "type": "point", "x": -62.5, "y": -47.5},
+            {"id": "e26", "type": "circle", "center": "e25", "r": 13}
+          ],
+          "constraints": [
+            {"id": "c31", "type": "diameter", "refs": ["e26"], "value": "d1", "driving": true},
+            {"id": "c32", "type": "distanceX", "refs": ["origin", "e25"], "value": "-A/2", "driving": true},
+            {"id": "c33", "type": "distanceY", "refs": ["origin", "e25"], "value": "-A1/2", "driving": true}
+          ]
+        },
+        {
+          "id": "f19",
+          "type": "extrude",
+          "name": "Вырез7",
+          "suppressed": false,
+          "sketch": "f18",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "8.5 mm"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f20",
+          "type": "plane",
+          "name": "Плоскость4",
+          "suppressed": false,
+          "mode": "offset",
+          "ref": {
+            "datum": "plane:top"
+          },
+          "distance": "H - 8.5 mm"
+        },
+        {
+          "id": "f21",
+          "type": "sketch",
+          "name": "Эскиз9",
+          "suppressed": false,
+          "plane": {
+            "feature": "f20"
+          },
+          "entities": [
+            {"id": "e27", "type": "point", "x": 62.5, "y": -47.5},
+            {"id": "e28", "type": "circle", "center": "e27", "r": 13}
+          ],
+          "constraints": [
+            {"id": "c34", "type": "diameter", "refs": ["e28"], "value": "d1", "driving": true},
+            {"id": "c35", "type": "distanceX", "refs": ["origin", "e27"], "value": "A/2", "driving": true},
+            {"id": "c36", "type": "distanceY", "refs": ["origin", "e27"], "value": "-A1/2", "driving": true}
+          ]
+        },
+        {
+          "id": "f22",
+          "type": "extrude",
+          "name": "Вырез8",
+          "suppressed": false,
+          "sketch": "f21",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "8.5 mm"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f23",
+          "type": "plane",
+          "name": "Плоскость5",
+          "suppressed": false,
+          "mode": "offset",
+          "ref": {
+            "datum": "plane:top"
+          },
+          "distance": "H - 5 mm"
+        },
+        {
+          "id": "f24",
+          "type": "sketch",
+          "name": "Эскиз10",
+          "suppressed": false,
+          "plane": {
+            "feature": "f23"
+          },
+          "entities": [
+            {"id": "e29", "type": "point", "x": 0, "y": 0},
+            {"id": "e30", "type": "circle", "center": "e29", "r": 62.5}
+          ],
+          "constraints": [
+            {"id": "c37", "type": "diameter", "refs": ["e30"], "value": "125 mm", "driving": true},
+            {"id": "c38", "type": "vertical", "refs": ["origin", "e29"]},
+            {"id": "c39", "type": "horizontal", "refs": ["origin", "e29"]}
+          ]
+        },
+        {
+          "id": "f25",
+          "type": "extrude",
+          "name": "Вырез9",
+          "suppressed": false,
+          "sketch": "f24",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "5 mm"
+          },
+          "operation": "cut",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

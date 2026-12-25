@@ -1,0 +1,655 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 3,
+  "id": "grinding-groove-plane-gb",
+  "title": "Канавка для выхода шлифовального круга у ребра (GB)",
+  "description": "Канавка для выхода шлифовального круга GB/T 6403.5-2008 вдоль ребра входящего угла плоских граней: плоское шлифование (табл. 2), V-образные (табл. 3), «ласточкин хвост» (табл. 4) и прямоугольные (табл. 5) направляющие; строка табл. 4, 5 — по высоте направляющей или выбранная (solutions.md §12.4).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "standards": [
+    "GB/T 6403.5-2008"
+  ],
+  "inputs": [
+    {
+      "id": "edge",
+      "type": "edge",
+      "title": "Ребро"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Шлифуемая грань"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "edge": "edge"
+  },
+  "choices": [
+    {
+      "id": "form",
+      "title": "Канавка",
+      "type": "list",
+      "options": [
+        "plane",
+        "vguide",
+        "dovetail",
+        "rect"
+      ],
+      "labels": [
+        "Плоское шлифование (табл. 2)",
+        "V-образная направляющая (табл. 3)",
+        "Направляющая «ласточкин хвост» (табл. 4)",
+        "Прямоугольная направляющая (табл. 5)"
+      ],
+      "default": "plane"
+    },
+    {
+      "id": "b",
+      "title": "Ширина b (табл. 2, 3), мм",
+      "type": "value",
+      "from": {
+        "table": "plane",
+        "column": "b"
+      },
+      "label": "{value}",
+      "default": "3 mm"
+    },
+    {
+      "id": "H",
+      "title": "Глубина H (табл. 2), 0,5…1,0 мм",
+      "type": "length",
+      "default": "0.5 mm"
+    },
+    {
+      "id": "auto",
+      "title": "Размер по высоте направляющей (табл. 4, 5)",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "size4",
+      "title": "Канавка b = h (табл. 4), мм",
+      "type": "value",
+      "from": {
+        "table": "dovetail",
+        "column": "b"
+      },
+      "label": "{value}",
+      "default": "4 mm",
+      "auto": {
+        "choice": "auto",
+        "row": "g4"
+      }
+    },
+    {
+      "id": "size5",
+      "title": "Канавка b (табл. 5), мм",
+      "type": "value",
+      "from": {
+        "table": "rect",
+        "column": "b"
+      },
+      "label": "{value}",
+      "default": "3 mm",
+      "auto": {
+        "choice": "auto",
+        "row": "g5"
+      }
+    }
+  ],
+  "tables": [
+    {
+      "id": "plane",
+      "title": "GB/T 6403.5, табл. 2: плоское шлифование",
+      "file": "plane-6403-5.csv"
+    },
+    {
+      "id": "vguide",
+      "title": "GB/T 6403.5, табл. 3: V-образные направляющие",
+      "file": "vguide-6403-5.csv"
+    },
+    {
+      "id": "dovetail",
+      "title": "GB/T 6403.5, табл. 4: направляющие «ласточкин хвост»",
+      "file": "dovetail-6403-5.csv"
+    },
+    {
+      "id": "rect",
+      "title": "GB/T 6403.5, табл. 5: прямоугольные направляющие",
+      "file": "rect-6403-5.csv"
+    }
+  ],
+  "rules": [
+    {
+      "check": "range",
+      "value": "edge.angle",
+      "min": "90 deg",
+      "max": "90 deg",
+      "when": [
+        [
+          "form",
+          "=",
+          "plane"
+        ]
+      ]
+    },
+    {
+      "check": "range",
+      "value": "edge.angle",
+      "min": "90 deg",
+      "max": "90 deg",
+      "when": [
+        [
+          "form",
+          "=",
+          "rect"
+        ]
+      ]
+    },
+    {
+      "check": "range",
+      "value": "edge.angle",
+      "min": "30 deg",
+      "max": "60 deg",
+      "when": [
+        [
+          "form",
+          "=",
+          "dovetail"
+        ]
+      ]
+    },
+    {
+      "check": "range",
+      "value": "H",
+      "min": "0.5 mm",
+      "max": "1 mm",
+      "when": [
+        [
+          "form",
+          "=",
+          "plane"
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "plane",
+      "where": [
+        [
+          "b",
+          "=",
+          "b"
+        ]
+      ],
+      "when": [
+        [
+          "form",
+          "=",
+          "plane"
+        ]
+      ]
+    },
+    {
+      "select": "v",
+      "table": "vguide",
+      "where": [
+        [
+          "b",
+          "=",
+          "b"
+        ]
+      ],
+      "when": [
+        [
+          "form",
+          "=",
+          "vguide"
+        ]
+      ]
+    },
+    {
+      "select": "last4",
+      "table": "dovetail",
+      "order": [
+        "H",
+        "desc"
+      ],
+      "when": [
+        [
+          "form",
+          "=",
+          "dovetail"
+        ]
+      ]
+    },
+    {
+      "select": "g4",
+      "table": "dovetail",
+      "where": [
+        [
+          "H",
+          ">=",
+          "min(edge.height, last4.H)"
+        ]
+      ],
+      "when": [
+        [
+          "auto",
+          "=",
+          true
+        ],
+        [
+          "form",
+          "=",
+          "dovetail"
+        ]
+      ]
+    },
+    {
+      "select": "g4",
+      "table": "dovetail",
+      "where": [
+        [
+          "b",
+          "=",
+          "size4"
+        ]
+      ],
+      "when": [
+        [
+          "auto",
+          "=",
+          false
+        ],
+        [
+          "form",
+          "=",
+          "dovetail"
+        ]
+      ]
+    },
+    {
+      "select": "last5",
+      "table": "rect",
+      "order": [
+        "H",
+        "desc"
+      ],
+      "when": [
+        [
+          "form",
+          "=",
+          "rect"
+        ]
+      ]
+    },
+    {
+      "select": "g5",
+      "table": "rect",
+      "where": [
+        [
+          "H",
+          ">=",
+          "min(edge.height, last5.H)"
+        ]
+      ],
+      "when": [
+        [
+          "auto",
+          "=",
+          true
+        ],
+        [
+          "form",
+          "=",
+          "rect"
+        ]
+      ]
+    },
+    {
+      "select": "g5",
+      "table": "rect",
+      "where": [
+        [
+          "b",
+          "=",
+          "size5"
+        ]
+      ],
+      "when": [
+        [
+          "auto",
+          "=",
+          false
+        ],
+        [
+          "form",
+          "=",
+          "rect"
+        ]
+      ]
+    },
+    {
+      "let": "half",
+      "expr": "edge.angle / 2"
+    },
+    {
+      "let": "ca",
+      "expr": "cos(half)"
+    },
+    {
+      "let": "sa",
+      "expr": "sin(half)"
+    },
+    {
+      "let": "s2",
+      "expr": "sqrt(0.5)"
+    },
+    {
+      "let": "rp",
+      "expr": "p.r",
+      "when": [
+        [
+          "form",
+          "=",
+          "plane"
+        ]
+      ]
+    },
+    {
+      "let": "bp",
+      "expr": "p.b",
+      "when": [
+        [
+          "form",
+          "=",
+          "plane"
+        ]
+      ]
+    },
+    {
+      "let": "w",
+      "expr": "v.b",
+      "when": [
+        [
+          "form",
+          "=",
+          "vguide"
+        ]
+      ]
+    },
+    {
+      "let": "xe",
+      "expr": "-(w / 2) * ca / sa",
+      "when": [
+        [
+          "form",
+          "=",
+          "vguide"
+        ]
+      ]
+    },
+    {
+      "let": "xb",
+      "expr": "xe + v.h",
+      "when": [
+        [
+          "form",
+          "=",
+          "vguide"
+        ]
+      ]
+    },
+    {
+      "let": "rs",
+      "expr": "v.r",
+      "when": [
+        [
+          "form",
+          "=",
+          "vguide"
+        ]
+      ]
+    },
+    {
+      "let": "w",
+      "expr": "g4.b",
+      "when": [
+        [
+          "form",
+          "=",
+          "dovetail"
+        ]
+      ]
+    },
+    {
+      "let": "xe",
+      "expr": "-(w / 2) * ca / sa",
+      "when": [
+        [
+          "form",
+          "=",
+          "dovetail"
+        ]
+      ]
+    },
+    {
+      "let": "xb",
+      "expr": "g4.h",
+      "when": [
+        [
+          "form",
+          "=",
+          "dovetail"
+        ]
+      ]
+    },
+    {
+      "let": "rs",
+      "expr": "g4.r",
+      "when": [
+        [
+          "form",
+          "=",
+          "dovetail"
+        ]
+      ]
+    },
+    {
+      "let": "w",
+      "expr": "g5.b",
+      "when": [
+        [
+          "form",
+          "=",
+          "rect"
+        ]
+      ]
+    },
+    {
+      "let": "xe",
+      "expr": "-(w / 2) * ca / sa",
+      "when": [
+        [
+          "form",
+          "=",
+          "rect"
+        ]
+      ]
+    },
+    {
+      "let": "xb",
+      "expr": "g5.h",
+      "when": [
+        [
+          "form",
+          "=",
+          "rect"
+        ]
+      ]
+    },
+    {
+      "let": "rs",
+      "expr": "g5.r",
+      "when": [
+        [
+          "form",
+          "=",
+          "rect"
+        ]
+      ]
+    },
+    {
+      "let": "hw",
+      "expr": "w / 2",
+      "when": [
+        [
+          "form",
+          "!=",
+          "plane"
+        ]
+      ]
+    },
+    {
+      "let": "rr",
+      "expr": "min(rs, hw - 0.005 mm)",
+      "when": [
+        [
+          "form",
+          "!=",
+          "plane"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "plane",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "face",
+      "when": [
+        [
+          "form",
+          "=",
+          "plane"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "-(0 mm) * ca + (-1 mm) * sa",
+              "(0 mm) * sa + (-1 mm) * ca"
+            ],
+            [
+              "-(0 mm) * ca + (H - rp) * sa",
+              "(0 mm) * sa + (H - rp) * ca"
+            ],
+            {
+              "to": [
+                "-(rp) * ca + (H) * sa",
+                "(rp) * sa + (H) * ca"
+              ],
+              "through": [
+                "-(rp - rp * s2) * ca + (H - rp + rp * s2) * sa",
+                "(rp - rp * s2) * sa + (H - rp + rp * s2) * ca"
+              ]
+            },
+            [
+              "-(bp - rp) * ca + (H) * sa",
+              "(bp - rp) * sa + (H) * ca"
+            ],
+            {
+              "to": [
+                "-(bp) * ca + (H - rp) * sa",
+                "(bp) * sa + (H - rp) * ca"
+              ],
+              "through": [
+                "-(bp - rp + rp * s2) * ca + (H - rp + rp * s2) * sa",
+                "(bp - rp + rp * s2) * sa + (H - rp + rp * s2) * ca"
+              ]
+            },
+            [
+              "-(bp) * ca + (-1 mm) * sa",
+              "(bp) * sa + (-1 mm) * ca"
+            ]
+          ],
+          "z": [
+            "-1 mm",
+            "edge.length + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "slot",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "face",
+      "when": [
+        [
+          "form",
+          "!=",
+          "plane"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xe - 1 mm",
+              "hw"
+            ],
+            [
+              "xb - rr",
+              "hw"
+            ],
+            {
+              "to": [
+                "xb",
+                "hw - rr"
+              ],
+              "through": [
+                "xb - rr + rr * s2",
+                "hw - rr + rr * s2"
+              ]
+            },
+            [
+              "xb",
+              "-(hw - rr)"
+            ],
+            {
+              "to": [
+                "xb - rr",
+                "-(hw)"
+              ],
+              "through": [
+                "xb - rr + rr * s2",
+                "-(hw - rr + rr * s2)"
+              ]
+            },
+            [
+              "xe - 1 mm",
+              "-(hw)"
+            ]
+          ],
+          "z": [
+            "-1 mm",
+            "edge.length + 1 mm"
+          ]
+        }
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "GB/T 6403.5-2008",
+      "table": "Таблицы 2–5 (канавки для выхода шлифовального круга при плоском шлифовании, у V-образных, «ласточкин хвост» и прямоугольных направляющих) — plane-6403-5.csv, vguide-6403-5.csv, dovetail-6403-5.csv, rect-6403-5.csv",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из своих таблиц"
+    }
+  ]
+}

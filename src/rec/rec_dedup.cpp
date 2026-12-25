@@ -1,6 +1,15 @@
-// Identical bodies up to a proper rigid motion: fast signature, rotation candidates (principal axes, point pairs),
-// point correspondence, Kabsch refinement and the §6 match check (spec/reconstruction.md §5.7; FX7-IO-001).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "rec/recognize.h"
+#include "kernel/algorithms.h"
+#include "kernel/kernel_build.h"
+#include "kernel/kernel_fwd.h"
+#include "kernel/kernel_geometry.h"
+#include "kernel/kernel_mass.h"
+#include "kernel/kernel_measure.h"
+#include "kernel/kernel_topology.h"
 
 #include <Eigen/Dense>
 
@@ -15,16 +24,16 @@ namespace {
 struct Signature {
     double volume = 0, area = 0;
     Point3 centroid = Point3::Zero();
-    Vec3 moments = Vec3::Zero();               // λ₁ ≤ λ₂ ≤ λ₃
-    Eigen::Matrix3d axes = Eigen::Matrix3d::Identity();  // e₁, e₂, e₃ as columns, right-handed
-    std::array<int, 4> counts{};               // solids, faces, logical edges, principal vertices
-    std::array<int, 6> kinds{};                // faces per surface kind
-    std::vector<Point3> points;                // P(S): principal vertices, or face points if there are none
+    Vec3 moments = Vec3::Zero();
+    Eigen::Matrix3d axes = Eigen::Matrix3d::Identity();
+    std::array<int, 4> counts{};
+    std::array<int, 6> kinds{};
+    std::vector<Point3> points;
 };
 
 Signature signatureOf(const kernel::Kernel& k, const kernel::Shape& s) {
     Signature g;
-    const auto mp = k.massProperties(s);
+    const auto mp = kernel::mass(k).massProperties(s);
     g.volume = mp.volume;
     g.area = mp.area;
     g.centroid = mp.centroid;
@@ -33,16 +42,15 @@ Signature signatureOf(const kernel::Kernel& k, const kernel::Shape& s) {
     g.axes = es.eigenvectors();
     if (g.axes.determinant() < 0) g.axes.col(2) = -g.axes.col(2);
     const auto ct = kernel::canonicalTopology(k, s);
-    const auto c = k.counts(s);
+    const auto c = kernel::topology(k).counts(s);
     g.counts = {c.solids, c.faces, int(ct.logicalEdges.size()), int(ct.essentialVertices.size())};
-    for (int f = 0; f < c.faces; ++f) g.kinds[size_t(k.faceSurface(s, f).kind)]++;
-    for (int v : ct.essentialVertices) g.points.push_back(k.vertexPoint(s, v));
+    for (int f = 0; f < c.faces; ++f) g.kinds[size_t(kernel::geometry(k).faceSurface(s, f).kind)]++;
+    for (int v : ct.essentialVertices) g.points.push_back(kernel::measure(k).vertexPoint(s, v));
     if (g.points.empty())
-        for (int f = 0; f < c.faces; ++f) g.points.push_back(k.closestPointOnFace(s, f, k.faceCentroid(s, f)));
+        for (int f = 0; f < c.faces; ++f) g.points.push_back(kernel::geometry(k).closestPointOnFace(s, f, kernel::measure(k).faceCentroid(s, f)));
     return g;
 }
 
-// §5.7 item 1.
 bool similar(const Signature& a, const Signature& b) {
     if (a.counts != b.counts || a.kinds != b.kinds || a.points.size() != b.points.size()) return false;
     if (std::abs(a.volume - b.volume) > REC_DUP_REL * std::abs(a.volume)) return false;
@@ -53,7 +61,6 @@ bool similar(const Signature& a, const Signature& b) {
     return true;
 }
 
-// F(u, v): right-handed orthonormal basis [û, ŵ, û×ŵ] (§5.7 item 2б).
 Eigen::Matrix3d frame(const Vec3& u, const Vec3& v) {
     const Vec3 e1 = u.normalized();
     const Vec3 e2 = (v - v.dot(e1) * e1).normalized();
@@ -64,10 +71,9 @@ Eigen::Matrix3d frame(const Vec3& u, const Vec3& v) {
     return f;
 }
 
-// §5.7 item 2: rotation candidates, at most REC_DUP_MAX_CAND.
 std::vector<Eigen::Matrix3d> candidates(const Signature& A, const Signature& B) {
     std::vector<Eigen::Matrix3d> out;
-    for (const Vec3 s : {Vec3(1, 1, 1), Vec3(1, -1, -1), Vec3(-1, 1, -1), Vec3(-1, -1, 1)})
+    for (const Vec3& s : {Vec3(1, 1, 1), Vec3(1, -1, -1), Vec3(-1, 1, -1), Vec3(-1, -1, 1)})
         out.push_back(B.axes * s.asDiagonal() * A.axes.transpose());
     std::vector<Vec3> a, b;
     for (const auto& p : A.points) a.push_back(p - A.centroid);
@@ -120,7 +126,6 @@ std::optional<kernel::Motion> match(const kernel::Kernel& k, const kernel::Shape
     for (const auto& R0 : candidates(A, B)) {
         Eigen::Matrix3d R = R0;
         Vec3 t = B.centroid - R * A.centroid;
-        // §5.7 item 3: one-to-one point correspondence.
         std::vector<int> pair(A.points.size(), -1);
         std::vector<bool> used(B.points.size(), false);
         bool ok = true;
@@ -136,7 +141,6 @@ std::optional<kernel::Motion> match(const kernel::Kernel& k, const kernel::Shape
             else pair[i] = best, used[size_t(best)] = true;
         }
         if (!ok) continue;
-        // §5.7 item 4: Kabsch refinement over the correspondence (proper rotation only).
         if (A.points.size() >= 3) {
             Point3 ca = Point3::Zero(), cb = Point3::Zero();
             for (size_t i = 0; i < A.points.size(); ++i) ca += A.points[i], cb += B.points[size_t(pair[i])];
@@ -146,22 +150,21 @@ std::optional<kernel::Motion> match(const kernel::Kernel& k, const kernel::Shape
             for (size_t i = 0; i < A.points.size(); ++i) H += (A.points[i] - ca) * (B.points[size_t(pair[i])] - cb).transpose();
             Eigen::JacobiSVD<Eigen::Matrix3d> svd(H, Eigen::ComputeFullU | Eigen::ComputeFullV);
             const Vec3 sv = svd.singularValues();
-            if (sv(1) > REC_DUP_DIST * REC_DUP_DIST * sv(0)) {  // not collinear
+            if (sv(1) > REC_DUP_DIST * REC_DUP_DIST * sv(0)) {
                 Eigen::Matrix3d V = svd.matrixV();
                 if ((V * svd.matrixU().transpose()).determinant() < 0) V.col(2) = -V.col(2);
                 R = V * svd.matrixU().transpose();
                 t = cb - R * ca;
             }
         }
-        // §5.7 item 5: the §6 match check of the moved copy.
         const kernel::Motion m = toMotion(R, t);
-        auto moved = k.transform(a, m);
+        auto moved = kernel::build(k).transform(a, m);
         if (moved && bodiesMatch(k, moved->shape, b)) return m;
     }
     return std::nullopt;
 }
 
-}  // namespace
+}
 
 std::optional<kernel::Motion> congruentMotion(const kernel::Kernel& k, const kernel::Shape& a, const kernel::Shape& b) {
     if (a.null() || b.null()) return std::nullopt;
@@ -187,4 +190,4 @@ std::vector<CongruenceEntry> groupCongruent(const kernel::Kernel& k, const std::
     return out;
 }
 
-}  // namespace construe::rec
+}

@@ -1,6 +1,6 @@
 {
   "format": "construe-document",
-  "schemaVersion": 3,
+  "schemaVersion": 6,
   "units": {
     "length": "mm",
     "angle": "deg"
@@ -96,6 +96,50 @@
           "type": "chamfer",
           "name": "Фаска1",
           "suppressed": false,
+          "refHints": {
+            "E{f2.cap(end)|f2.side(e2)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                40,
+                0
+              ],
+              "measure": 31.415926536,
+              "origin": [
+                0,
+                40,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 5
+            },
+            "E{f4.cap(end)|f4.side(e4)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                -20,
+                0
+              ],
+              "measure": 31.415926536,
+              "origin": [
+                0,
+                -20,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 5
+            }
+          },
           "edges": [
             "E{f2.cap(end)|f2.side(e2)}",
             "E{f4.cap(end)|f4.side(e4)}"
@@ -107,6 +151,29 @@
           "type": "thread",
           "name": "Резьба1",
           "suppressed": false,
+          "refHints": {
+            "f2.side(e2)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                19.25,
+                0
+              ],
+              "measure": 1209.513171632,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 5
+            }
+          },
           "face": "f2.side(e2)",
           "diameter": "d",
           "length": "b - P"
@@ -116,6 +183,29 @@
           "type": "thread",
           "name": "Резьба2",
           "suppressed": false,
+          "refHints": {
+            "f4.side(e4)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                -9.25,
+                0
+              ],
+              "measure": 581.194640914,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 5
+            }
+          },
           "face": "f4.side(e4)",
           "diameter": "d",
           "reverse": true

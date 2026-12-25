@@ -1,0 +1,110 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 1,
+  "id": "felt-ring",
+  "title": "Войлочное кольцо в канавке крышки",
+  "description": "Трапецеидальная канавка в отверстии крышки и сальниковое кольцо из грубошерстного войлока ГОСТ 6418-81 по диаметру вала (размеры колец и канавок — по справочнику Анурьева, т. III, табл. 25); канавка — на заданном расстоянии от торца крышки, кольцо — посередине канавки (solutions.md §12.12).",
+  "section": [
+    "Уплотнения"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец крышки"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "offset",
+      "title": "Расстояние от торца крышки до канавки",
+      "type": "length",
+      "default": "3 mm"
+    }
+  ],
+  "tables": [
+    {
+      "id": "felt",
+      "title": "Кольцо войлочное ГОСТ 6418",
+      "library": "gost-6418.seal"
+    }
+  ],
+  "rules": [
+    {
+      "select": "f",
+      "table": "felt",
+      "where": [
+        [
+          "dv",
+          "=",
+          "shaft.diameter"
+        ]
+      ]
+    },
+    {
+      "let": "zc",
+      "expr": "offset + f.b2 / 2"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "groove",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "face",
+      "tool": {
+        "revolve": [
+          [
+            "shaft.diameter / 2",
+            "zc - f.b2 / 2"
+          ],
+          [
+            "f.d1 / 2",
+            "zc - f.b2 / 2"
+          ],
+          [
+            "f.D1 / 2",
+            "zc - f.b1 / 2"
+          ],
+          [
+            "f.D1 / 2",
+            "zc + f.b1 / 2"
+          ],
+          [
+            "f.d1 / 2",
+            "zc + f.b2 / 2"
+          ],
+          [
+            "shaft.diameter / 2",
+            "zc + f.b2 / 2"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ring",
+      "type": "part",
+      "title": "Кольцо",
+      "table": "felt",
+      "row": "f",
+      "z": "zc - f.b / 2",
+      "direction": "in"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 6418-81",
+      "table": "Справочник, т. III, табл. 25 (кольца и канавки)",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из пакетов библиотеки"
+    }
+  ]
+}

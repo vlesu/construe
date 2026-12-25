@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-936.nut",
+  "title": "Гайка шестигранная низкая",
+  "description": "Модель: шестигранная призма (размер под ключ s, высота h — m стандарта) на плоскости «Сверху» с гладким отверстием номинального диаметра d; резьба и фаски не моделируются (крупный шаг P).",
+  "section": [
+    "Крепёж",
+    "Гайки"
+  ],
+  "standards": [
+    {
+      "code": "DIN 936",
+      "year": 1985
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M10",
+  "designation": "Sechskantmutter DIN 936 - M{d}",
+  "kind": "nut",
+  "source": [
+    {
+      "standard": "DIN 936:1985-02",
+      "table": "Таблица (крупная резьба)",
+      "note": "стандарт отменён; крупная резьба M8…M52; s — номинальный, h — m наибольшая; строка M6 (по UNI 5589) не включена; e не включён (у M22, M45, M52 — один пересказ, у M27, M33, M39 пересказы расходятся); источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или шпилька",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

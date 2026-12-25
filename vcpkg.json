@@ -4,9 +4,11 @@
   "version-string": "0.1.0-alpha",
   "builtin-baseline": "e456309491fd875487bf02b8a0dca76c1b1b00cc",
   "dependencies": [
+    "clipper2",
     "eigen3",
     "gtest",
     "nlohmann-json",
+    "openh264",
     {
       "name": "opencascade",
       "default-features": false

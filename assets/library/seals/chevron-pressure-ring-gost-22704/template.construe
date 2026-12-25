@@ -1,0 +1,94 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 16,
+    "constraint": 16,
+    "variable": 9
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "180 mm", "comment": "Диаметр штока"},
+    {"id": "v2", "name": "D", "expr": "200 mm", "comment": "Диаметр цилиндра"},
+    {"id": "v3", "name": "d1", "expr": "180.8 mm", "comment": "Внутренний диаметр кольца"},
+    {"id": "v4", "name": "D1", "expr": "199.2 mm", "comment": "Наружный диаметр кольца (для справок)"},
+    {"id": "v5", "name": "b2", "expr": "9.2 mm", "comment": "Ширина паза"},
+    {"id": "v6", "name": "h3", "expr": "10 mm", "comment": "Высота кольца"},
+    {"id": "v7", "name": "h4", "expr": "6.8 mm", "comment": "Высота под пазом"},
+    {"id": "v8", "name": "grp", "type": "string", "expr": "2", "comment": "Группа резины (для обозначения)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Кольцо",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 90.4, "y": 0},
+            {"id": "e2", "type": "point", "x": 99.6, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 99.6, "y": 0},
+            {"id": "e5", "type": "point", "x": 99.6, "y": 10},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 99.6, "y": 10},
+            {"id": "e8", "type": "point", "x": 95, "y": 6.8},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 95, "y": 6.8},
+            {"id": "e11", "type": "point", "x": 90.4, "y": 10},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"},
+            {"id": "e13", "type": "point", "x": 90.4, "y": 10},
+            {"id": "e14", "type": "point", "x": 90.4, "y": 0},
+            {"id": "e15", "type": "line", "p1": "e13", "p2": "e14"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "d1/2", "driving": true},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "D1/2", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "D1/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "h3", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "(d1 + D1)/4", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "h4", "driving": true},
+            {"id": "c9", "type": "distanceX", "refs": ["origin", "e13"], "value": "d1/2", "driving": true},
+            {"id": "c10", "type": "distanceY", "refs": ["origin", "e13"], "value": "h3", "driving": true},
+            {"id": "c11", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c12", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c13", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c14", "type": "coincident", "refs": ["e11", "e13"]},
+            {"id": "c15", "type": "coincident", "refs": ["e14", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

@@ -1,21 +1,22 @@
 {
   "format": "construe-document",
-  "schemaVersion": 3,
+  "schemaVersion": 8,
   "units": {
     "length": "mm",
     "angle": "deg"
   },
   "counters": {
     "element": 2,
-    "feature": 3,
+    "feature": 4,
     "entity": 13,
     "constraint": 12,
-    "variable": 4
+    "variable": 5
   },
   "variables": [
     {"id": "v1", "name": "b", "expr": "10 mm", "comment": "Ширина шпонки"},
     {"id": "v2", "name": "h", "expr": "9 mm", "comment": "Высота шпонки"},
-    {"id": "v3", "name": "l", "expr": "40 mm", "comment": "Длина шпонки"}
+    {"id": "v3", "name": "l", "expr": "40 mm", "comment": "Длина шпонки"},
+    {"id": "v4", "name": "s", "expr": "0.6 mm", "comment": "Фаска шпонки (наибольшая)"}
   ],
   "elements": [
     {
@@ -74,6 +75,101 @@
           },
           "operation": "add",
           "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "chamfer",
+          "name": "Фаска1",
+          "suppressed": false,
+          "refHints": {
+            "E{f2.side(e12)|f2.side(e9)}": {
+              "kind": "edge",
+              "type": "line",
+              "point": [
+                0,
+                20,
+                0
+              ],
+              "measure": 40,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ]
+            },
+            "E{f2.side(e10)|f2.side(e9)}": {
+              "kind": "edge",
+              "type": "line",
+              "point": [
+                9,
+                20,
+                0
+              ],
+              "measure": 40,
+              "origin": [
+                9,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ]
+            },
+            "E{f2.side(e10)|f2.side(e11)}": {
+              "kind": "edge",
+              "type": "line",
+              "point": [
+                9,
+                20,
+                -10
+              ],
+              "measure": 40,
+              "origin": [
+                9,
+                0,
+                -10
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ]
+            },
+            "E{f2.side(e11)|f2.side(e12)}": {
+              "kind": "edge",
+              "type": "line",
+              "point": [
+                0,
+                20,
+                -10
+              ],
+              "measure": 40,
+              "origin": [
+                0,
+                0,
+                -10
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "edges": [
+            "E{f2.side(e12)|f2.side(e9)}",
+            "E{f2.side(e10)|f2.side(e9)}",
+            "E{f2.side(e10)|f2.side(e11)}",
+            "E{f2.side(e11)|f2.side(e12)}"
+          ],
+          "distance": "s"
         }
       ]
     }

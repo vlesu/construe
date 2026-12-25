@@ -1,9 +1,12 @@
-// Library folders with priority (spec/library.md §4) and catalog search (§5).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "library/library.h"
 
-#include "base/files.h"
-#include "base/program_dir.h"
-#include "base/strings.h"
+#include "base_util/files.h"
+#include "base_util/program_dir.h"
+#include "base_util/strings.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -38,10 +41,9 @@ void walk(const fs::path& dir, const std::string& folder, Catalog& out) {
         out.items.push_back(std::move(it));
         return;
     }
-    for (const auto& [name, p] : sortedSubdirs(dir)) walk(p, folder, out);  // by name, bytewise UTF-8
+    for (const auto& [name, p] : sortedSubdirs(dir)) walk(p, folder, out);
 }
 
-// UTF-8 decoding and encoding of one code point.
 std::vector<char32_t> decode(const std::string& s) {
     std::vector<char32_t> out;
     for (size_t i = 0; i < s.size();) {
@@ -53,24 +55,6 @@ std::vector<char32_t> decode(const std::string& s) {
         i += size_t(n);
     }
     return out;
-}
-
-void encode(char32_t cp, std::string& out) {
-    if (cp < 0x80) {
-        out += static_cast<char>(cp);
-    } else if (cp < 0x800) {
-        out += static_cast<char>(0xC0 | (cp >> 6));
-        out += static_cast<char>(0x80 | (cp & 0x3F));
-    } else if (cp < 0x10000) {
-        out += static_cast<char>(0xE0 | (cp >> 12));
-        out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
-        out += static_cast<char>(0x80 | (cp & 0x3F));
-    } else {
-        out += static_cast<char>(0xF0 | (cp >> 18));
-        out += static_cast<char>(0x80 | ((cp >> 12) & 0x3F));
-        out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
-        out += static_cast<char>(0x80 | (cp & 0x3F));
-    }
 }
 
 std::vector<std::string> words(const std::string& q) {
@@ -87,29 +71,17 @@ std::vector<std::string> words(const std::string& q) {
     return out;
 }
 
-}  // namespace
+}
 
 std::vector<std::string> defaultLibraryDirectories() {
     std::vector<std::string> d;
     if (const char* env = std::getenv("CONSTRUE_LIBRARY_DIR")) {
-        const std::string s = env;
-        size_t p = 0;
-        while (p <= s.size()) {
-            const size_t q = s.find(';', p);
-            const std::string part = s.substr(p, q == std::string::npos ? std::string::npos : q - p);
-            if (!part.empty()) d.push_back(part);
-            if (q == std::string::npos) break;
-            p = q + 1;
-        }
+        d = splitPathList(env);
     }
-#ifdef CONSTRUE_LIBRARY_DIR_DEFAULT
-    // CONSTRUE_LIBRARY_NO_DEFAULT=1 — without the program's assets/library (tests isolated from the shipped packages, §4).
     const char* noDefault = std::getenv("CONSTRUE_LIBRARY_NO_DEFAULT");
-    // Next to the executable for an installed program, otherwise the repository directory (spec/base.md §7a).
     if (!noDefault || std::string(noDefault) != "1")
-        d.push_back(assetDirectory(executableDirectory(), "assets/library", CONSTRUE_LIBRARY_DIR_DEFAULT));
-#endif
-    std::erase_if(d, [](const std::string& x) {  // only existing folders (§4)
+        d.push_back(assetDirectory(executableDirectory(), "assets/library", ""));
+    std::erase_if(d, [](const std::string& x) {
         std::error_code ec;
         return !fs::is_directory(fs::u8path(x), ec);
     });
@@ -135,7 +107,7 @@ Catalog scan(const std::vector<std::string>& folders) {
         }
         walk(fs::u8path(f), f, out);
     }
-    std::map<std::string, std::string> effective;  // id → dir of the effective package
+    std::map<std::string, std::string> effective;
     for (auto& it : out.items) {
         const auto [pos, inserted] = effective.emplace(it.package.description.id, it.package.dir);
         if (!inserted) it.shadowedBy = pos->second;
@@ -147,10 +119,10 @@ std::string normalizeSearch(const std::string& s) {
     std::string out;
     for (char32_t c : decode(s)) {
         if (c >= U'A' && c <= U'Z') c = c - U'A' + U'a';
-        else if (c >= 0x0410 && c <= 0x042F) c += 0x20;  // А–Я
-        else if (c == 0x0401) c = 0x0451;               // Ё
-        if (c == 0x0451) c = 0x0435;                    // ё → е
-        switch (c) {  // Cyrillic letters looking like Latin ones
+        else if (c >= 0x0410 && c <= 0x042F) c += 0x20;
+        else if (c == 0x0401) c = 0x0451;
+        if (c == 0x0451) c = 0x0435;
+        switch (c) {
             case 0x0430: c = U'a'; break;
             case 0x0432: c = U'b'; break;
             case 0x0435: c = U'e'; break;
@@ -163,17 +135,18 @@ std::string normalizeSearch(const std::string& s) {
             case 0x0442: c = U't'; break;
             case 0x0443: c = U'y'; break;
             case 0x0445: c = U'x'; break;
-            case 0x00D7: c = U'x'; break;  // ×
+            case 0x00D7: c = U'x'; break;
             case U'*': c = U'x'; break;
             default: break;
         }
         if (c == U' ' || c == U'\t' || c == U'\n' || c == U'\r' || c == 0x00A0 || c == U'-' || c == 0x2013 || c == U'.' ||
             c == U'_' || c == U'/')
             continue;
-        encode(c, out);
+        appendUtf8(out, c);
     }
-    // Two shields written by manufacturers: zz → 2z (6205ZZ = 6205-2Z), left to right without overlaps.
     for (size_t p = out.find("zz"); p != std::string::npos; p = out.find("zz", p + 2)) out[p] = '2';
+    for (const char* x : {"gbt", "gbz", "jbt", "hgt"})
+        for (size_t p = out.find(x); p != std::string::npos; p = out.find(x, p + 2)) out.erase(p + 2, 1);
     return out;
 }
 
@@ -186,13 +159,20 @@ std::vector<std::string> searchWords(const std::string& query) {
     return ws;
 }
 
-// ISO designation of the row with index r (§2.2a): the trimmed cell of the column iso; empty — none.
 std::string isoOfRow(const Package& p, int column, size_t r) {
     if (column < 0) return {};
     return trim(p.sizes.rows[r].values[size_t(column)], " \t");
 }
 
-// Every word is a substring of at least one of the normalized texts.
+std::string wholeQuery(const std::string& query) { return normalizeSearch(query); }
+
+bool containsAny(const std::string& w, const std::vector<std::string>& texts) {
+    if (w.empty()) return false;
+    for (const auto& t : texts)
+        if (t.find(w) != std::string::npos) return true;
+    return false;
+}
+
 bool matchesAll(const std::vector<std::string>& ws, const std::vector<std::string>& texts) {
     for (const auto& w : ws) {
         bool any = false;
@@ -202,22 +182,26 @@ bool matchesAll(const std::vector<std::string>& ws, const std::vector<std::strin
     return true;
 }
 
-}  // namespace
+}
 
 std::vector<size_t> search(const Catalog& catalog, const std::string& query, const Translations* tr) {
     const bool translated = tr && !tr->language.empty() && tr->language != "ru";
     const std::vector<std::string> ws = searchWords(query);
+    const std::string whole = wholeQuery(query);
     std::vector<size_t> out;
     for (size_t i = 0; i < catalog.items.size(); ++i) {
         const CatalogItem& it = catalog.items[i];
         const Description& d = it.package.description;
         std::vector<std::string> texts{d.title, d.id};
-        for (const auto& s : d.section) texts.push_back(s);
+        for (const auto& s : d.section) {
+            texts.push_back(s);
+            for (auto& n : defaultSectionNames(s)) texts.push_back(std::move(n));
+        }
         for (const auto* list : {&d.standards, &d.equivalents})
             for (const auto& s : *list) texts.push_back(s.code), texts.push_back(s.full());
         for (const auto& r : it.package.sizes.rows) texts.push_back(r.name);
         for (const auto& x : it.designations) texts.push_back(x);
-        if (translated) {  // §17.2: the translated title and sections, the shown standard codes
+        if (translated) {
             texts.push_back(translate(*tr, d.title));
             for (const auto& s : d.section) texts.push_back(translate(*tr, s));
             for (const auto* list : {&d.standards, &d.equivalents})
@@ -228,7 +212,7 @@ std::vector<size_t> search(const Catalog& catalog, const std::string& query, con
         for (size_t r = 0; isoColumn >= 0 && r < it.package.sizes.rows.size(); ++r)
             if (auto iso = isoOfRow(it.package, isoColumn, r); !iso.empty()) texts.push_back(iso);
         for (auto& t : texts) t = normalizeSearch(t);
-        if (matchesAll(ws, texts)) out.push_back(i);
+        if (matchesAll(ws, texts) || (ws.size() > 1 && containsAny(whole, texts))) out.push_back(i);
     }
     return out;
 }
@@ -243,7 +227,6 @@ std::optional<std::string> searchRow(const CatalogItem& item, const std::string&
         if (r < item.designations.size()) texts.push_back(normalizeSearch(item.designations[r]));
         return matchesAll(ws, texts);
     };
-    // The default row when it matches (a query matching every row keeps it), otherwise the first matching row.
     const std::string& def = item.package.description.defaultSize;
     for (size_t r = 0; r < rows.size(); ++r)
         if ((def.empty() ? r == 0 : rows[r].name == def) && matches(r)) return rows[r].name;
@@ -252,4 +235,13 @@ std::optional<std::string> searchRow(const CatalogItem& item, const std::string&
     return std::nullopt;
 }
 
-}  // namespace construe::library
+std::optional<StandardRef> searchEquivalent(const CatalogItem& item, const std::string& query) {
+    const std::string whole = wholeQuery(query);
+    if (whole.empty() || std::none_of(query.begin(), query.end(), [](char c) { return c >= '0' && c <= '9'; })) return std::nullopt;
+    for (const auto& e : item.package.description.equivalents)
+        if (normalizeSearch(e.code).find(whole) != std::string::npos || normalizeSearch(e.full()).find(whole) != std::string::npos)
+            return e;
+    return std::nullopt;
+}
+
+}

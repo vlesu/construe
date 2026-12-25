@@ -1,4 +1,7 @@
-// Dragging: prioritized least-squares problem (spec/solver.md §4.13).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "solver/algo.h"
 
 #include <algorithm>
@@ -14,11 +17,11 @@ struct DragContext {
     const Problem& p;
     const Model& m;
     const Substitution& s;
-    std::vector<int> unknowns;  // active unknowns
-    std::vector<int> eqs;       // active equations
+    std::vector<int> unknowns;
+    std::vector<int> eqs;
     std::vector<double> xStart;
     std::vector<DragTarget> targets;
-    std::vector<double> rhoT;   // for Radius targets: target radius computed at the start of the frame
+    std::vector<double> rhoT;
 
     std::vector<double> apply(const Eigen::VectorXd& zt) const {
         std::vector<double> x = xStart;
@@ -31,7 +34,6 @@ struct DragContext {
         evalSystem(m, s, eqs, unknowns, apply(zt), r, &J);
     }
 
-    // Soft residuals s̃ and their Jacobian w.r.t. z̃.
     void soft(const Eigen::VectorXd& zt, Eigen::VectorXd& sv, Eigen::MatrixXd& S) const {
         const std::vector<double> x = apply(zt);
         std::vector<int> rows;
@@ -62,7 +64,6 @@ struct DragContext {
         }
     }
 
-    // Corrector: z ← z + minNormStep, with guards. true — converged.
     bool correct(Eigen::VectorXd& z, int maxSteps, int& iterations) const {
         Eigen::VectorXd r;
         Eigen::MatrixXd J;
@@ -78,10 +79,43 @@ struct DragContext {
     }
 };
 
-}  // namespace
+}
+
+double dragLength(const Problem& p, const std::vector<DragTarget>& targets) {
+    double L = computeL(p);
+    double minx = std::numeric_limits<double>::infinity(), miny = minx, maxx = -minx, maxy = -minx;
+    auto add = [&](double x, double y) {
+        minx = std::min(minx, x), maxx = std::max(maxx, x);
+        miny = std::min(miny, y), maxy = std::max(maxy, y);
+    };
+    const auto& ents = p.entities();
+    for (const auto& [id, e] : ents) {
+        if (e.kind == EntityKind::Point) add(e.x, e.y);
+        if (e.kind == EntityKind::Circle) {
+            const auto& c = ents.at(e.center);
+            add(c.x + e.r, c.y), add(c.x - e.r, c.y), add(c.x, c.y + e.r), add(c.x, c.y - e.r);
+        }
+        if (isEllipseKind(e.kind)) {
+            const auto& c = ents.at(e.center);
+            const double mr = std::max(std::hypot(e.ux, e.uy), e.b);
+            add(c.x + mr, c.y), add(c.x - mr, c.y), add(c.x, c.y + mr), add(c.x, c.y - mr);
+        }
+    }
+    for (const DragTarget& t : targets) {
+        if (t.kind == DragTarget::Kind::Point) {
+            add(t.x, t.y);
+        } else {
+            const auto& circle = ents.at(t.entity);
+            const auto& c = ents.at(circle.center);
+            const double rho = std::hypot(t.x - c.x, t.y - c.y);
+            add(c.x + rho, c.y), add(c.x - rho, c.y), add(c.x, c.y + rho), add(c.x, c.y - rho);
+        }
+    }
+    if (minx <= maxx) L = std::max(L, std::hypot(maxx - minx, maxy - miny));
+    return L;
+}
 
 Result<DragResult> Problem::drag(const std::vector<DragTarget>& targets, const CancelToken* cancel) {
-    // Checks (§3.6).
     if (targets.empty()) return Error("SOLVER_INVALID_VALUE").with("name", std::string("targets"));
     std::set<EntityId> seen;
     for (const DragTarget& t : targets) {
@@ -100,34 +134,13 @@ Result<DragResult> Problem::drag(const std::vector<DragTarget>& targets, const C
             return Error("SOLVER_WRONG_KIND").with("id", static_cast<double>(t.entity)).with("expected", std::string("Circle"));
     }
 
-    // L for drag: the bounding size includes the drag targets (§4.1); set before building the equations.
-    double dragL = computeL(*this);
-    {
-        double minx = std::numeric_limits<double>::infinity(), miny = minx, maxx = -minx, maxy = -minx;
-        auto add = [&](double x, double y) {
-            minx = std::min(minx, x), maxx = std::max(maxx, x);
-            miny = std::min(miny, y), maxy = std::max(maxy, y);
-        };
-        for (const auto& [id, e] : entities_) {
-            if (e.kind == EntityKind::Point) add(e.x, e.y);
-            if (e.kind == EntityKind::Circle) {
-                const auto& c = entities_.at(e.center);
-                add(c.x + e.r, c.y), add(c.x - e.r, c.y), add(c.x, c.y + e.r), add(c.x, c.y - e.r);
-            }
-        }
-        for (const DragTarget& t : targets) {
-            if (t.kind == DragTarget::Kind::Point) {
-                add(t.x, t.y);
-            } else {
-                const auto& circle = entities_.at(t.entity);
-                const auto& c = entities_.at(circle.center);
-                const double rho = std::hypot(t.x - c.x, t.y - c.y);
-                add(c.x + rho, c.y), add(c.x - rho, c.y), add(c.x, c.y + rho), add(c.x, c.y - rho);
-            }
-        }
-        if (minx <= maxx) dragL = std::max(dragL, std::hypot(maxx - minx, maxy - miny));
-    }
-    const Model m = buildModel(*this, nullptr, dragL);
+    const double dragL = dragLength(*this, targets);
+    const Model mAll = buildModel(*this, nullptr, dragL);
+    const bool ineq = hasInequality(mAll);
+    std::vector<int> equal;
+    for (size_t i = 0; i < mAll.equations.size(); ++i)
+        if (!mAll.equations[i].ineq) equal.push_back(static_cast<int>(i));
+    const Model m = ineq ? subsetModel(mAll, equal) : mAll;
     std::vector<int> E(m.equations.size());
     for (size_t i = 0; i < E.size(); ++i) E[i] = static_cast<int>(i);
 
@@ -144,7 +157,6 @@ Result<DragResult> Problem::drag(const std::vector<DragTarget>& targets, const C
     const Substitution s = substitute(m, E, m.x0, dragParams);
     const std::vector<Component> comps = components(m, s);
 
-    // Active part (§4.13.2).
     std::set<int> targetUnk;
     for (int p : dragParams)
         if (s.unk[p] >= 0) targetUnk.insert(s.unk[p]);
@@ -157,7 +169,7 @@ Result<DragResult> Problem::drag(const std::vector<DragTarget>& targets, const C
         activeUnk.insert(c.unknowns.begin(), c.unknowns.end());
         activeEqs.insert(activeEqs.end(), c.eqs.begin(), c.eqs.end());
     }
-    activeUnk.insert(targetUnk.begin(), targetUnk.end());  // isolated unknowns of the targets
+    activeUnk.insert(targetUnk.begin(), targetUnk.end());
     std::sort(activeEqs.begin(), activeEqs.end());
 
     DragContext ctx{*this, m, s, std::vector<int>(activeUnk.begin(), activeUnk.end()), activeEqs, m.x0, targets, {}};
@@ -174,7 +186,6 @@ Result<DragResult> Problem::drag(const std::vector<DragTarget>& targets, const C
     Eigen::VectorXd z(n);
     for (Eigen::Index c = 0; c < n; ++c) z[c] = s.z0[ctx.unknowns[static_cast<size_t>(c)]] / m.L;
 
-    // 0. Corrector from the initial state.
     if (!ctx.correct(z, DRAG_INIT_CORR, res.iterations)) {
         res.status = DragStatus::Failed;
         res.maxResidual = maxResidual(m, E, m.x0);
@@ -196,7 +207,7 @@ Result<DragResult> Problem::drag(const std::vector<DragTarget>& targets, const C
         if (r.size() > 0) {
             hp = minNormStep(J, r);
             const OrrqrResult q = orrqr(J.transpose());
-            N = q.Q.rightCols(n - q.rank);
+            N = q.Z;
         }
         Eigen::VectorXd h = hp;
         if (N.cols() > 0) {
@@ -208,7 +219,6 @@ Result<DragResult> Problem::drag(const std::vector<DragTarget>& targets, const C
         if (slope >= 0) break;
         bool accepted = false;
         double t = 1.0, tAccepted = 0.0;
-        // Candidate step t: guards, corrector, Armijo condition; ‖s̃‖² via out.
         auto candidate = [&](double tt, Eigen::VectorXd& zc, double& err) {
             zc = z + tt * h;
             if (!guardsAccept(m, *this, ctx.apply(z), ctx.apply(zc))) return false;
@@ -245,7 +255,27 @@ Result<DragResult> Problem::drag(const std::vector<DragTarget>& targets, const C
     res.targetDistance = sv.size() ? sv.lpNorm<Eigen::Infinity>() : 0.0;
     res.status = res.targetDistance <= TOL_REACH ? DragStatus::Reached : DragStatus::Constrained;
     res.maxResidual = maxResidual(m, E, x);
+    if (ineq) {
+        bool violated = false;
+        for (const Equation& q : mAll.equations) violated = violated || (q.ineq && q.residual(x, mAll.L) < -INEQ_TOL);
+        if (violated) {
+            const Model mb = buildModel(*this, nullptr, dragL);
+            std::vector<int> all(mb.equations.size());
+            for (size_t i = 0; i < all.size(); ++i) all[i] = static_cast<int>(i);
+            const ActiveResult ar = solveActive(*this, mb, all, mb.x0, cancel);
+            if (ar.core.cancelled) {
+                for (size_t p = 0; p < m.keys.size(); ++p) setParamValue(m.keys[p], m.x0[p]);
+                res.status = DragStatus::Cancelled;
+                return res;
+            }
+            if (ar.core.converged) {
+                for (size_t p = 0; p < mb.keys.size(); ++p) setParamValue(mb.keys[p], ar.core.x1[p]);
+                res.status = DragStatus::Constrained;
+                res.maxResidual = maxResidual(mb, ar.active, ar.core.x1);
+            }
+        }
+    }
     return res;
 }
 
-}  // namespace construe::solver
+}

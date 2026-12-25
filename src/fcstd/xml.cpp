@@ -1,5 +1,10 @@
-// Minimal XML reader (spec/fcstd.md §4.1).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "fcstd/xml.h"
+
+#include "base_util/strings.h"
 
 #include <cstdint>
 
@@ -24,7 +29,7 @@ const Element* Element::child(const std::string& n) const {
 
 namespace {
 
-constexpr int XML_MAX_DEPTH = 256;  // nesting limit (spec/fcstd.md §12)
+constexpr int XML_MAX_DEPTH = 256;
 
 struct Parser {
     const std::string& s;
@@ -47,7 +52,6 @@ struct Parser {
     void skipSpace() {
         while (!eof() && (s[i] == ' ' || s[i] == '\t' || s[i] == '\r' || s[i] == '\n')) advance();
     }
-    // Skips up to and including the terminator; false — not found.
     bool skipPast(const char* term) {
         const size_t p = s.find(term, i);
         if (p == std::string::npos) return false;
@@ -64,14 +68,6 @@ struct Parser {
         if (i == b) return fail("name expected");
         out = s.substr(b, i - b);
         return true;
-    }
-    static void appendUtf8(std::string& out, uint32_t cp) {
-        if (cp < 0x80) out += char(cp);
-        else if (cp < 0x800) out += char(0xC0 | (cp >> 6)), out += char(0x80 | (cp & 0x3F));
-        else if (cp < 0x10000) out += char(0xE0 | (cp >> 12)), out += char(0x80 | ((cp >> 6) & 0x3F)), out += char(0x80 | (cp & 0x3F));
-        else
-            out += char(0xF0 | (cp >> 18)), out += char(0x80 | ((cp >> 12) & 0x3F)), out += char(0x80 | ((cp >> 6) & 0x3F)),
-                out += char(0x80 | (cp & 0x3F));
     }
     bool decode(const std::string& raw, std::string& out) {
         out.clear();
@@ -109,7 +105,6 @@ struct Parser {
         }
         return true;
     }
-    // Skips the prolog, comments, processing instructions, DOCTYPE and character data before the next tag.
     bool skipMisc() {
         for (;;) {
             while (!eof() && s[i] != '<') advance();
@@ -130,7 +125,7 @@ struct Parser {
     bool element(Element& el, int depth) {
         if (depth > XML_MAX_DEPTH) return fail("depth");
         el.line = line;
-        advance();  // '<'
+        advance();
         if (!readName(el.name)) return false;
         for (;;) {
             skipSpace();
@@ -178,7 +173,7 @@ struct Parser {
     }
 };
 
-}  // namespace
+}
 
 Result<Element> parse(const std::string& text) {
     Parser p(text);
@@ -197,4 +192,4 @@ Result<Element> parse(const std::string& text) {
     return root;
 }
 
-}  // namespace construe::fcstd::xml
+}

@@ -1,7 +1,11 @@
-// Interior point and triangulation of a region (spec/sketch.md §3.5).
-#include "sketch/region_internal.h"
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
 
-#include "base/geom2.h"
+#include "sketch/region_internal.h"
+#include "sketch/loop_polyline.h"
+
+#include "base_geom/geom2.h"
 
 #include <algorithm>
 #include <cmath>
@@ -16,7 +20,6 @@ using geom2::cross2;
 
 double sweepOf(const Segment& s) { return geom2::arcSweep(s.center, s.start, s.end); }
 
-// Point X strictly on the arc (angle from start in (0, α)).
 bool onArcStrict(const Segment& s, const Point2& X) { return geom2::arcSweep(s.center, s.start, X) < sweepOf(s); }
 
 std::vector<const Segment*> allSegments(const Region& r) {
@@ -27,14 +30,12 @@ std::vector<const Segment*> allSegments(const Region& r) {
     return v;
 }
 
-// Ellipse point at parameter t (§3.5.2, S4-SKT-004).
 Point2 ellipseAt(const Segment& s, double t) {
     const double c = std::cos(s.angle), sn = std::sin(s.angle);
     const double x = s.radius * std::cos(t), y = s.minorRadius * std::sin(t);
     return s.center + Point2(x * c - y * sn, x * sn + y * c);
 }
 
-// Ellipse arc (S4-SKT-007): parameter of a point, sweep from start to end in (0, 2π], point on the arc.
 double ellipseParam(const Segment& s, const Point2& X) {
     const double c = std::cos(s.angle), sn = std::sin(s.angle);
     const Point2 w = X - s.center;
@@ -77,7 +78,7 @@ std::vector<Point2> loopPolygon(const Loop& loop, double chordTol) {
                 }
                 break;
             }
-            case Segment::Kind::EllipseArc: {  // like an arc by the parameter (§3.5.2, S4-SKT-007)
+            case Segment::Kind::EllipseArc: {
                 const double R = std::pow(std::max(s.radius, s.minorRadius), 2) / std::min(s.radius, s.minorRadius);
                 const double alpha = ellipseSweep(s), t0 = ellipseParam(s, s.start);
                 const int n = arcSegments(alpha, R, chordTol);
@@ -90,7 +91,7 @@ std::vector<Point2> loopPolygon(const Loop& loop, double chordTol) {
                 }
                 break;
             }
-            case Segment::Kind::Spline: {  // flattening §2.7.6 with chordTol (S4A-SPL-003)
+            case Segment::Kind::Spline: {
                 const spline::Flat f = spline::expand(s.curve);
                 const std::vector<double> ts = spline::flattenParams(f, chordTol);
                 if (!s.reversed)
@@ -101,7 +102,6 @@ std::vector<Point2> loopPolygon(const Loop& loop, double chordTol) {
             }
             case Segment::Kind::Circle:
             case Segment::Kind::Ellipse: {
-                // Ellipse — by parameter t with the largest radius of curvature max(rx, ry)²/min(rx, ry) (§3.5.2).
                 const bool el = s.kind == Segment::Kind::Ellipse;
                 const double R = el ? std::pow(std::max(s.radius, s.minorRadius), 2) / std::min(s.radius, s.minorRadius) : s.radius;
                 const int n = arcSegments(2 * PI, R, chordTol);
@@ -118,7 +118,6 @@ std::vector<Point2> loopPolygon(const Loop& loop, double chordTol) {
             }
         }
     }
-    // Merging adjacent close points (including the last and the first).
     std::vector<Point2> out;
     for (const Point2& p : pts)
         if (out.empty() || (p - out.back()).norm() > TOL) out.push_back(p);
@@ -133,12 +132,13 @@ bool pointInTriangle(const Point2& p, const Point2& a, const Point2& b, const Po
     return !(hasNeg && hasPos);
 }
 
-}  // namespace
+}
+
+std::vector<Point2> loopPolyline(const Loop& loop, double chordTol) { return loopPolygon(loop, chordTol); }
 
 RegionTriangles triangulateRegion(const Region& region, double chordTol) {
     RegionTriangles out;
     chordTol = std::clamp(chordTol, REGION_MIN_CHORD, REGION_MAX_CHORD);
-    // 1. Polygons.
     std::vector<int> P;
     for (const Point2& p : loopPolygon(region.outer, chordTol)) {
         P.push_back(static_cast<int>(out.vertices.size()));
@@ -165,7 +165,6 @@ RegionTriangles triangulateRegion(const Region& region, double chordTol) {
     };
     std::stable_sort(holes.begin(), holes.end(), [&](const Hole& a, const Hole& b) { return maxX(a) > maxX(b); });
 
-    // 2. Bridges to holes (Eberly).
     for (const Hole& H : holes) {
         size_t mi = 0;
         for (size_t i = 1; i < H.idx.size(); ++i) {
@@ -186,7 +185,7 @@ RegionTriangles triangulateRegion(const Region& region, double chordTol) {
                 bestEdge = i;
             }
         }
-        if (bestEdge < 0) continue;  // numerical degeneracy: the hole is skipped
+        if (bestEdge < 0) continue;
         const Point2 I(bestX, M.y());
         int vPos = -1;
         for (int i = 0; i < n; ++i)
@@ -203,7 +202,7 @@ RegionTriangles triangulateRegion(const Region& region, double chordTol) {
             for (int i = 0; i < n; ++i) {
                 if (i == qPos) continue;
                 const Point2 &u = V[P[(i + n - 1) % n]], &v = V[P[i]], &w = V[P[(i + 1) % n]];
-                if (cross2(v - u, w - v) > 0) continue;  // not concave
+                if (cross2(v - u, w - v) > 0) continue;
                 if (!pointInTriangle(v, M, I, Q)) continue;
                 const double ang = std::abs(std::atan2(v.y() - M.y(), v.x() - M.x()));
                 const double dist = (v - M).norm();
@@ -223,7 +222,6 @@ RegionTriangles triangulateRegion(const Region& region, double chordTol) {
         P = std::move(merged);
     }
 
-    // 3. Ear clipping.
     size_t cursor = 0;
     while (P.size() > 3) {
         const size_t n = P.size();
@@ -241,12 +239,11 @@ RegionTriangles triangulateRegion(const Region& region, double chordTol) {
             if (!empty) continue;
             out.triangles.push_back({u, v, w});
             P.erase(P.begin() + static_cast<long>(iv));
-            cursor = iv % P.size();  // cursor at w
+            cursor = iv % P.size();
             clipped = true;
             break;
         }
         if (clipped) continue;
-        // Fallback branches.
         bool removed = false;
         for (size_t step = 0; step < n && !removed; ++step) {
             const size_t iv = (cursor + step) % n;
@@ -279,7 +276,6 @@ RegionTriangles triangulateRegion(const Region& region, double chordTol) {
 
 Point2 computeInteriorPoint(const Region& region) {
     const auto segs = allSegments(region);
-    // 1. y range of the outer loop.
     double ymin = 1e300, ymax = -1e300;
     auto addY = [&](double y) {
         ymin = std::min(ymin, y);
@@ -311,14 +307,14 @@ Point2 computeInteriorPoint(const Region& region) {
                 addY(s.center.y() + hy);
                 break;
             }
-            case Segment::Kind::Spline: {  // ends and the extrema of y (roots of y'(t)) (S4A-SPL-003)
+            case Segment::Kind::Spline: {
                 const spline::Flat f = spline::expand(s.curve);
                 addY(spline::eval(f, f.a).y());
                 addY(spline::eval(f, f.b).y());
                 for (double t : spline::flattenParams(f, REGION_MIN_CHORD)) addY(spline::eval(f, t).y());
                 break;
             }
-            case Segment::Kind::EllipseArc: {  // ends and the extreme points of the ellipse lying on the arc (S4-SKT-007)
+            case Segment::Kind::EllipseArc: {
                 addY(s.start.y());
                 addY(s.end.y());
                 const double ts = std::atan2(s.minorRadius * std::cos(s.angle), s.radius * std::sin(s.angle));
@@ -328,7 +324,6 @@ Point2 computeInteriorPoint(const Region& region) {
             }
         }
     }
-    // 2–4. Candidate rows.
     for (int d = 1; d <= REGION_ROW_DEPTH; ++d) {
         const int den = 1 << d;
         for (int num = 1; num < den; num += 2) {
@@ -347,7 +342,6 @@ Point2 computeInteriorPoint(const Region& region) {
                     continue;
                 }
                 if (s->kind == Segment::Kind::Spline) {
-                    // Roots of y(t) − y (§2.7.5); a row through an end or tangent to the curve is invalid (S4A-SPL-003).
                     const spline::Flat f = spline::expand(s->curve);
                     const Point2 e0 = spline::eval(f, f.a), e1 = spline::eval(f, f.b);
                     if (std::abs(e0.y() - y) <= TOL || std::abs(e1.y() - y) <= TOL) {
@@ -364,8 +358,6 @@ Point2 computeInteriorPoint(const Region& region) {
                     continue;
                 }
                 if (s->kind == Segment::Kind::Ellipse || s->kind == Segment::Kind::EllipseArc) {
-                    // Intersection of a row with an ellipse: quadratic equation in dx (§3.5.1, S4-SKT-004); an ellipse
-                    // arc — roots lying on the arc, rows through its ends are invalid (S4-SKT-007).
                     const double cs = std::cos(s->angle), sn = std::sin(s->angle);
                     const double hy = std::hypot(s->radius * sn, s->minorRadius * cs);
                     const double dy = y - s->center.y();
@@ -416,7 +408,6 @@ Point2 computeInteriorPoint(const Region& region) {
             return {bestMid, y};
         }
     }
-    // 5. Fallback: centroid of the largest triangle.
     const RegionTriangles t = triangulateRegion(region, REGION_MIN_CHORD);
     double bestA = -1;
     Point2 best = Point2::Zero();
@@ -431,4 +422,4 @@ Point2 computeInteriorPoint(const Region& region) {
     return best;
 }
 
-}  // namespace construe::sketch
+}

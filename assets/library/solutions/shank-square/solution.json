@@ -1,0 +1,88 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 3,
+  "id": "shank-square",
+  "title": "Квадрат хвостовика",
+  "description": "Квадрат a длиной l на конце цилиндрического хвостовика инструмента ГОСТ 9523 (основная серия, таблица 1); размер — по интервалу диаметра хвостовика (solutions.md §12.9).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "inputs": [
+    {
+      "id": "shank",
+      "type": "cylinder",
+      "title": "Хвостовик"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "shank"
+  },
+  "tables": [
+    {
+      "id": "squares",
+      "title": "ГОСТ 9523, таблица 1",
+      "file": "squares-9523.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "q",
+      "table": "squares",
+      "where": [
+        [
+          "dmin",
+          "<",
+          "shank.diameter"
+        ],
+        [
+          "dmax",
+          ">=",
+          "shank.diameter"
+        ]
+      ]
+    },
+    {
+      "let": "R",
+      "expr": "shank.diameter / 2"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "flats",
+      "type": "cut",
+      "title": "Грани квадрата",
+      "parts": "shank",
+      "tool": {
+        "box": {
+          "x": [
+            "q.a / 2",
+            "R + 1 mm"
+          ],
+          "y": [
+            "-R - 1 mm",
+            "R + 1 mm"
+          ],
+          "z": [
+            "-1 mm",
+            "q.l"
+          ]
+        },
+        "pattern": {
+          "count": "4"
+        }
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 9523-84",
+      "table": "Таблица 1 (основная серия) — squares-9523.csv"
+    }
+  ]
+}

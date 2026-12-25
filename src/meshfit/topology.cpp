@@ -1,7 +1,12 @@
-// Solid topology from segmentation, and edge and vertex geometry (spec/mesh-fit.md §4.6–4.8).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "meshfit/meshfit_internal.h"
 
-#include "base/constants.h"
+#include "base_geom/constants.h"
+#include "kernel/algorithms.h"
+#include "kernel/kernel_fwd.h"
 
 #include <Eigen/SVD>
 
@@ -9,6 +14,7 @@
 #include <cmath>
 #include <limits>
 #include <map>
+#include <numbers>
 #include <optional>
 #include <set>
 
@@ -16,14 +22,26 @@ namespace construe::meshfit {
 
 namespace {
 
-Error topoError(const std::string& detail) { return Error("MESHFIT_TOPOLOGY").with("detail", detail); }
+std::optional<double> creaseColumn(const SurfaceSpec& A, const SurfaceSpec& B) {
+    if (A.kind != Kind::Other || B.kind != Kind::Other) return std::nullopt;
+    const auto &a = A.spline, &b = B.spline;
+    if (a.nv != b.nv || a.P.size() != size_t(a.nu) * size_t(a.nv) || b.P.size() != size_t(b.nu) * size_t(b.nv) || a.Uv != b.Uv) return std::nullopt;
+    auto column = [](const kernel::BSplineSurfaceSpec& s, int i, const kernel::BSplineSurfaceSpec& o, int k) {
+        for (int j = 0; j < s.nv; ++j)
+            if (s.P[size_t(i) * size_t(s.nv) + size_t(j)] != o.P[size_t(k) * size_t(o.nv) + size_t(j)]) return false;
+        return true;
+    };
+    if (column(a, a.nu - 1, b, 0)) return a.Uu.back();
+    if (column(a, 0, b, b.nu - 1)) return a.Uu.front();
+    return std::nullopt;
+}
 
-// ---------------------------------------------------------------- intersection curve of two surfaces (§4.7)
+Error topoError(const std::string& detail) { return Error("MESHFIT_TOPOLOGY").with("detail", detail); }
 
 struct Curve {
     enum class Kind { Line, Circle, General } kind = Kind::General;
-    Point3 p = Point3::Zero();  // Line: point; Circle: center
-    Vec3 d = Vec3::UnitZ();     // Line: direction; Circle: axis
+    Point3 p = Point3::Zero();
+    Vec3 d = Vec3::UnitZ();
     double r = 0;
 };
 
@@ -47,7 +65,6 @@ Point3 projectToCurve(const Curve& c, const Point3& x) {
     return c.p + c.r * rr.normalized();
 }
 
-// Rotation axis shared by two surfaces (§4.7 item 2).
 struct AxisOpt {
     Point3 o;
     Vec3 a;
@@ -76,7 +93,6 @@ std::optional<AxisOpt> commonAxis(const SurfaceSpec& A, const SurfaceSpec& B, do
     return std::nullopt;
 }
 
-// Meridian in the half-plane (ρ, h): a line (point, direction; for a cone, the ray λ ≥ 0) or a circle.
 struct Meridian {
     bool circle = false;
     Point2 p = Point2::Zero();
@@ -147,7 +163,6 @@ std::vector<Point2> meridianIntersections(const Meridian& A, const Meridian& B, 
     } else {
         lineCircle(A, B);
     }
-    // Cone rays: only λ ≥ 0.
     std::vector<Point2> f;
     for (const auto& q : out) {
         bool ok = q.x() > tol;
@@ -166,7 +181,6 @@ Curve analyticCurve(const SurfaceSpec& A, const SurfaceSpec& B, const std::vecto
         for (const auto& p : hint) e = std::max(e, curveDistance(c, p));
         if (e < bestErr) bestErr = e, best = c;
     };
-    // 1. Plane and plane.
     if (A.kind == Kind::Plane && B.kind == Kind::Plane) {
         const Vec3 d = A.dir.cross(B.dir);
         if (d.norm() > 1e-9) {
@@ -181,12 +195,10 @@ Curve analyticCurve(const SurfaceSpec& A, const SurfaceSpec& B, const std::vecto
             consider({Curve::Kind::Line, M.colPivHouseholderQr().solve(rhs), d.normalized(), 0});
         }
     }
-    // 2. Shared rotation axis: circles.
     if (auto ax = commonAxis(A, B, tol)) {
         for (const auto& q : meridianIntersections(meridianOf(A, *ax), meridianOf(B, *ax), tol))
             consider({Curve::Kind::Circle, ax->o + q.y() * ax->a, ax->a, q.x()});
     }
-    // 3. A plane parallel to the cylinder axis, and cylinders with parallel axes: lines.
     auto planeCyl = [&](const SurfaceSpec& P, const SurfaceSpec& C) {
         if (std::abs(P.dir.dot(C.dir)) > 1e-9) return;
         const double delta = P.dir.dot(C.point - P.point);
@@ -222,12 +234,10 @@ Curve analyticCurve(const SurfaceSpec& A, const SurfaceSpec& B, const std::vecto
         }
         for (const auto& q : pts) consider({Curve::Kind::Line, q.x() * e1 + q.y() * e2 + A.point.dot(a) * a, a, 0});
     }
-    // Valid if it passes through the chain points (mesh vertices on the edge) within tolerance.
     if (best.kind != Curve::Kind::General && bestErr <= MESHFIT_CHECK_DIST * tol) return best;
     return {};
 }
 
-// Projection of a point onto the intersection of two surfaces (Newton with pseudo-inverse, §4.7 item 4).
 Point3 projectToIntersection(const SurfaceSpec& A, const SurfaceSpec& B, const Point3& x0) {
     Point3 x = x0;
     for (int it = 0; it < 60; ++it) {
@@ -245,7 +255,39 @@ Point3 projectToIntersection(const SurfaceSpec& A, const SurfaceSpec& B, const P
     return x;
 }
 
-// ---------------------------------------------------------------- vertices (§4.8)
+std::optional<Point3> seamPointOnIntersection(const SurfaceSpec& A, const SurfaceSpec& B, const std::vector<Point3>& chain) {
+    for (const SurfaceSpec* S : {&A, &B}) {
+        if (S->kind == Kind::Plane || (S->kind == Kind::Other && !splineRing(S->spline)) || S->dir.squaredNorm() == 0 || chain.size() < 3) continue;
+        const Vec3 ax = S->dir.normalized(), X = kernel::seamDirection(ax), Y = ax.cross(X);
+        double turn = 0;
+        for (size_t i = 0; i < chain.size(); ++i) {
+            const Vec3 a = chain[i] - S->point, b = chain[(i + 1) % chain.size()] - S->point;
+            turn += std::atan2(a.cross(b).dot(ax), a.dot(b) - a.dot(ax) * b.dot(ax));
+        }
+        if (std::abs(std::abs(turn) - 2 * std::numbers::pi) > 0.5) continue;
+        const Vec3 w = chain.front() - S->point;
+        const Vec3 perp = w - w.dot(ax) * ax;
+        Point3 x = S->point + w.dot(ax) * ax + perp.norm() * X;
+        bool ok = false;
+        for (int it = 0; it < 60; ++it) {
+            const Eigen::Vector3d f(signedDistance(A, x), signedDistance(B, x), (x - S->point).dot(Y));
+            if (f.cwiseAbs().maxCoeff() < 1e-13 * std::max(1.0, x.norm())) {
+                ok = true;
+                break;
+            }
+            Eigen::Matrix3d J;
+            J.row(0) = surfaceNormal(A, x);
+            J.row(1) = surfaceNormal(B, x);
+            J.row(2) = Y;
+            const Eigen::FullPivLU<Eigen::Matrix3d> lu(J);
+            if (!lu.isInvertible()) break;
+            x -= lu.solve(f);
+            if (!x.allFinite()) break;
+        }
+        if (ok && (x - S->point).dot(X) > 0) return x;
+    }
+    return std::nullopt;
+}
 
 struct Constraint {
     const SurfaceSpec* surface = nullptr;
@@ -292,9 +334,6 @@ Point3 solveVertex(const std::vector<Constraint>& cs, const Point3& x0, double* 
         Eigen::JacobiSVD<Eigen::MatrixXd, Eigen::ComputeThinU | Eigen::ComputeThinV> svd(J);
         svd.setThreshold(1e-7);
         Vec3 dx = svd.solve(f);
-        // Backtracking step (§4.8): for tangent surfaces and curves (adjacent loop arcs meeting tangentially)
-        // the system is nearly singular and a full step leads away from the solution; the step is halved until the sum of
-        // squares decreases; if it has not decreased after 30 halvings, stop.
         const double f0 = f.squaredNorm();
         Eigen::VectorXd f1;
         Eigen::MatrixXd J1;
@@ -314,12 +353,12 @@ Point3 solveVertex(const std::vector<Constraint>& cs, const Point3& x0, double* 
 }
 
 struct Chain {
-    std::vector<int> verts;  // mesh vertices in chain direction (for a closed chain, without repeating the first)
+    std::vector<int> verts;
     int left = -1, right = -1;
     bool closed = false;
 };
 
-}  // namespace
+}
 
 Result<kernel::SolidSpec> buildSolidSpec(const FitContext& c, const std::vector<Seg>& regions) {
     const Topo& t = *c.topo;
@@ -328,9 +367,8 @@ Result<kernel::SolidSpec> buildSolidSpec(const FitContext& c, const std::vector<
     std::vector<int> regionOf(size_t(nt), -1);
     for (size_t r = 0; r < regions.size(); ++r)
         for (int i : regions[r].tris) regionOf[size_t(i)] = int(r);
-    // 1. Boundary edges, vertex degrees, corners (§4.6 item 1).
-    std::map<std::pair<int, int>, std::pair<int, int>> half;  // (a, b) → (triangle, k): a → b is edge k of the triangle
-    std::vector<std::vector<int>> bnb(m.vertices.size());     // vertex neighbors along boundary edges
+    std::map<std::pair<int, int>, std::pair<int, int>> half;
+    std::vector<std::vector<int>> bnb(m.vertices.size());
     for (int i = 0; i < nt; ++i)
         for (int k = 0; k < 3; ++k) {
             const int nb = t.nbr[size_t(i)][size_t(k)];
@@ -348,10 +386,9 @@ Result<kernel::SolidSpec> buildSolidSpec(const FitContext& c, const std::vector<
     for (int i = 0; i < nt; ++i)
         for (uint32_t q : m.triangles[size_t(i)]) vertTris[q].push_back(i);
     auto isCorner = [&](int v) { return bnb[size_t(v)].size() >= 3; };
-    // 2. Chains (§4.6 item 2): from corners along boundary edges to a corner; the rest are closed.
     std::vector<Chain> chains;
     std::set<std::pair<int, int>> used;
-    std::map<std::pair<int, int>, std::pair<int, bool>> chainOfHalf;  // half-edge → (chain, along chain direction)
+    std::map<std::pair<int, int>, std::pair<int, bool>> chainOfHalf;
     auto walk = [&](int start, int next) {
         Chain ch;
         ch.verts = {start};
@@ -395,20 +432,15 @@ Result<kernel::SolidSpec> buildSolidSpec(const FitContext& c, const std::vector<
     for (int v = 0; v < int(m.vertices.size()); ++v)
         for (int w : bnb[size_t(v)])
             if (!used.count({std::min(v, w), std::max(v, w)})) {
-                // Closed chain without corners: start at the smallest vertex, direction such that the region of the
-                // triangle of half-edge v → w is on the left.
                 walk(v, w);
             }
     for (const auto& ch : chains)
         if (ch.left < 0 || ch.right < 0 || ch.left == ch.right || ch.verts.size() < 2) return topoError("chain");
 
-    // 3. Chain curves (§4.7).
     std::vector<Curve> curves(chains.size());
     for (size_t i = 0; i < chains.size(); ++i) {
         std::vector<Point3> hint;
         for (int v : chains[i].verts) hint.push_back(m.vertices[size_t(v)]);
-        // Between two mesh faces — their common mesh edge (S4-MESH-002): adjacent triangles of a free-form part may be
-        // nearly coplanar, and the intersection of their planes is ill-conditioned.
         if (regions[size_t(chains[i].left)].mesh && regions[size_t(chains[i].right)].mesh && hint.size() == 2 && (hint[1] - hint[0]).norm() > 0) {
             curves[i] = Curve{Curve::Kind::Line, hint[0], (hint[1] - hint[0]).normalized(), 0};
             continue;
@@ -416,10 +448,9 @@ Result<kernel::SolidSpec> buildSolidSpec(const FitContext& c, const std::vector<
         curves[i] = analyticCurve(regions[size_t(chains[i].left)].surface, regions[size_t(chains[i].right)].surface, hint, c.eps);
     }
 
-    // 4. Vertices (§4.8): corners and starts of closed chains.
     kernel::SolidSpec spec;
     spec.tolerance = MESHFIT_SEW_TOL;
-    std::map<int, int> vertexOf;  // mesh vertex → solid vertex
+    std::map<int, int> vertexOf;
     for (size_t ci = 0; ci < chains.size(); ++ci) {
         const auto& ch = chains[ci];
         for (int v : {ch.verts.front(), ch.verts.back()}) {
@@ -428,14 +459,16 @@ Result<kernel::SolidSpec> buildSolidSpec(const FitContext& c, const std::vector<
             double res = 0;
             if (ch.closed) {
                 const Curve& k = curves[ci];
-                // Circle: vertex at the parameter origin of surfaces of revolution (kernel-interface §3.22: the X direction
-                // of the axis), so that seams of coaxial faces pass through the vertices of their circles.
                 if (k.kind == Curve::Kind::Circle) x = k.p + k.r * kernel::seamDirection(k.d);
-                else if (k.kind == Curve::Kind::General)
-                    x = projectToIntersection(regions[size_t(ch.left)].surface, regions[size_t(ch.right)].surface, m.vertices[size_t(v)]);
+                else if (k.kind == Curve::Kind::General) {
+                    const SurfaceSpec &A = regions[size_t(ch.left)].surface, &B = regions[size_t(ch.right)].surface;
+                    x = projectToIntersection(A, B, m.vertices[size_t(v)]);
+                    std::vector<Point3> pts;
+                    for (int q : ch.verts) pts.push_back(m.vertices[size_t(q)]);
+                    if (auto sp = seamPointOnIntersection(A, B, pts)) x = *sp;
+                }
                 else x = projectToCurve(k, m.vertices[size_t(v)]);
             } else {
-                // Region surfaces around the vertex and analytic curves of its chains.
                 std::set<int> regs;
                 for (int i : vertTris[size_t(v)]) regs.insert(regionOf[size_t(i)]);
                 std::vector<Constraint> cs;
@@ -452,7 +485,6 @@ Result<kernel::SolidSpec> buildSolidSpec(const FitContext& c, const std::vector<
         }
     }
 
-    // 5. Edges (§4.7 items 3–4).
     for (size_t ci = 0; ci < chains.size(); ++ci) {
         const auto& ch = chains[ci];
         kernel::EdgeSpec e;
@@ -469,7 +501,6 @@ Result<kernel::SolidSpec> buildSolidSpec(const FitContext& c, const std::vector<
             e.curve.center = k.p;
             e.curve.radius = k.r;
             Vec3 a = k.d;
-            // Traversal direction from a chain point: the midpoint (second point if closed) is on the counterclockwise arc.
             const Vec3 x = (p1 - k.p).normalized();
             auto angle = [&](const Point3& q, const Vec3& ax) {
                 const Vec3 w = q - k.p;
@@ -477,7 +508,6 @@ Result<kernel::SolidSpec> buildSolidSpec(const FitContext& c, const std::vector<
                 return th < 0 ? th + 2 * PI : th;
             };
             if (ch.closed) {
-                // Closed: the chain's traversal direction from its first two mesh vertices.
                 const Vec3 w0 = m.vertices[size_t(ch.verts[0])] - k.p, w1 = m.vertices[size_t(ch.verts[1])] - k.p;
                 if (w0.cross(w1).dot(a) < 0) a = -a;
             } else {
@@ -485,12 +515,50 @@ Result<kernel::SolidSpec> buildSolidSpec(const FitContext& c, const std::vector<
                 if (angle(mid, a) > angle(p2, a)) a = -a;
             }
             e.curve.axis = a;
+        } else if (const auto uc = !ch.closed ? creaseColumn(A, B) : std::nullopt) {
+            e.curve.kind = kernel::CurveSpec::Kind::Interp;
+            auto onCrease = [&](const Point3& x) {
+                double u = 0, v = 0;
+                splineClosest(A, x, &u, &v);
+                return splinePoint(A.spline, *uc, v);
+            };
+            std::vector<Point3> pts{p1};
+            for (size_t i = 1; i + 1 < ch.verts.size(); ++i) pts.push_back(onCrease(m.vertices[size_t(ch.verts[i])]));
+            pts.push_back(p2);
+            for (int pass = 0; pass < MESHFIT_CREASE_PASSES; ++pass) {
+                std::vector<Point3> dense{pts.front()};
+                for (size_t i = 0; i + 1 < pts.size(); ++i) {
+                    const Point3 mid = onCrease((pts[i] + pts[i + 1]) / 2);
+                    if ((mid - (pts[i] + pts[i + 1]) / 2).norm() > MESHFIT_SEW_TOL) dense.push_back(mid);
+                    dense.push_back(pts[i + 1]);
+                }
+                if (dense.size() == pts.size()) break;
+                pts = std::move(dense);
+            }
+            e.curve.points = std::move(pts);
         } else {
             e.curve.kind = kernel::CurveSpec::Kind::Interp;
             std::vector<Point3> pts{p1};
-            for (size_t i = 1; i < ch.verts.size(); ++i) pts.push_back(projectToIntersection(A, B, m.vertices[size_t(ch.verts[i])]));
-            if (!ch.closed) pts.back() = p2;
-            // Densification: chord midpoint projected onto the intersection, if it is off the chord by more than tolerance.
+            if (ch.closed) {
+                std::vector<Point3> q;
+                for (int v : ch.verts) q.push_back(projectToIntersection(A, B, m.vertices[size_t(v)]));
+                size_t at = 0;
+                double bestD = std::numeric_limits<double>::infinity();
+                for (size_t i = 0; i < q.size(); ++i) {
+                    const Point3 &a = q[i], &b = q[(i + 1) % q.size()];
+                    const Vec3 ab = b - a;
+                    const double tt = ab.squaredNorm() > 0 ? std::clamp((p1 - a).dot(ab) / ab.squaredNorm(), 0.0, 1.0) : 0.0;
+                    const double d = (a + tt * ab - p1).norm();
+                    if (d < bestD) bestD = d, at = i;
+                }
+                for (size_t k = 1; k <= q.size(); ++k) {
+                    const Point3& x = q[(at + k) % q.size()];
+                    if ((x - p1).norm() > MESHFIT_SEW_TOL) pts.push_back(x);
+                }
+            } else {
+                for (size_t i = 1; i < ch.verts.size(); ++i) pts.push_back(projectToIntersection(A, B, m.vertices[size_t(ch.verts[i])]));
+                pts.back() = p2;
+            }
             for (int pass = 0; pass < 3; ++pass) {
                 std::vector<Point3> dense{pts.front()};
                 const size_t segs = pts.size() - (ch.closed ? 0 : 1);
@@ -511,19 +579,18 @@ Result<kernel::SolidSpec> buildSolidSpec(const FitContext& c, const std::vector<
         spec.edges.push_back(std::move(e));
     }
 
-    // 6. Face loops (§4.6 item 3): region boundary half-edges; the next one by turning around the end inside the region.
     for (size_t r = 0; r < regions.size(); ++r) {
         kernel::FaceSpec f;
         f.surface = int(r);
         spec.surfaces.push_back(regions[r].surface);
-        std::vector<std::pair<int, int>> halves;  // (triangle, k) of region boundary half-edges
+        std::vector<std::pair<int, int>> halves;
         for (int i : regions[r].tris)
             for (int k = 0; k < 3; ++k)
                 if (regionOf[size_t(t.nbr[size_t(i)][size_t(k)])] != int(r)) halves.push_back({i, k});
         std::set<std::pair<int, int>> visited;
         auto vtx = [&](int tri, int k) { return int(m.triangles[size_t(tri)][size_t(k)]); };
         auto nextHalf = [&](std::pair<int, int> h) {
-            int ct = h.first, ck = (h.second + 1) % 3;  // edge b → c of the same triangle
+            int ct = h.first, ck = (h.second + 1) % 3;
             for (int guard = 0; guard < 4096; ++guard) {
                 const int nb = t.nbr[size_t(ct)][size_t(ck)];
                 if (regionOf[size_t(nb)] != int(r)) return std::make_pair(ct, ck);
@@ -546,7 +613,6 @@ Result<kernel::SolidSpec> buildSolidSpec(const FitContext& c, const std::vector<
                 h = nextHalf(h);
             }
             if (h != h0) return topoError("loop");
-            // Splitting a cycle into chains: start at a half-edge leaving a corner (a cycle without corners is one chain).
             size_t s0 = 0;
             bool any = false;
             for (size_t i = 0; i < cyc.size(); ++i)
@@ -572,13 +638,9 @@ Result<kernel::SolidSpec> buildSolidSpec(const FitContext& c, const std::vector<
             f.loops.push_back(std::move(loop));
         }
         if (f.loops.empty()) return topoError("no loops");
-        // Inside point: the triangle center farthest from the region boundary (among MESHFIT_INSIDE_CANDIDATES
-        // largest triangles; with mesh chords the face edge runs differently than the region edge), projected onto the
-        // surface; the outward normal is that triangle's normal. On a surface of revolution the seam half-plane (the
-        // parameter origin, kernel-interface §3.22) counts as boundary too: a point on the seam is "on" the face boundary
-        // for the kernel's classifier (FX10-STL-001).
         const SurfaceSpec& rs = regions[r].surface;
-        const bool revolved = !regions[r].mesh && rs.kind != Kind::Plane && rs.dir.squaredNorm() > 0;
+        const bool ring = !regions[r].mesh && rs.kind == Kind::Other && splineRing(rs.spline);
+        const bool revolved = !regions[r].mesh && (ring || (rs.kind != Kind::Plane && rs.kind != Kind::Other)) && rs.dir.squaredNorm() > 0;
         const Vec3 ax = revolved ? Vec3(rs.dir.normalized()) : Vec3::UnitZ();
         const Vec3 sx = revolved ? kernel::seamDirection(ax) : Vec3::UnitX(), sy = ax.cross(sx);
         std::vector<int> byArea = regions[r].tris;
@@ -597,7 +659,6 @@ Result<kernel::SolidSpec> buildSolidSpec(const FitContext& c, const std::vector<
                 clear = std::min(clear, (q - (a + u * ab)).norm());
             }
             if (revolved) {
-                // Distance to the seam half-plane {axis + s·X, s ≥ 0}.
                 const Vec3 w = q - rs.point;
                 const Vec3 rp = w - w.dot(ax) * ax;
                 clear = std::min(clear, rp.dot(sx) >= 0 ? std::abs(rp.dot(sy)) : rp.norm());
@@ -611,4 +672,4 @@ Result<kernel::SolidSpec> buildSolidSpec(const FitContext& c, const std::vector<
     return spec;
 }
 
-}  // namespace construe::meshfit
+}

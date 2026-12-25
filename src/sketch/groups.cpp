@@ -1,5 +1,9 @@
-// Linked sketch groups (spec/sketch.md §2.6).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "sketch/groups.h"
+#include "sketch/formula_curve.h"
 
 #include <array>
 #include <cmath>
@@ -13,12 +17,12 @@ std::vector<std::string> ownedPoints(const Entity& e) {
     switch (e.type) {
         case EntityType::Line: return {e.p1, e.p2};
         case EntityType::Circle: return {e.center};
-        case EntityType::Ellipse: return {e.center};  // S4-SKT-004
-        case EntityType::EllipseArc: return {e.center, e.start, e.end};  // S4-SKT-007
+        case EntityType::Ellipse: return {e.center};
+        case EntityType::EllipseArc: return {e.center, e.start, e.end};
         case EntityType::Arc: return {e.center, e.start, e.end};
         case EntityType::Text: return {e.center};
         case EntityType::Bezier:
-        case EntityType::BSpline: return e.poles;  // S4A-SPL-001
+        case EntityType::BSpline: return e.poles;
         default: return {};
     }
 }
@@ -32,11 +36,11 @@ namespace {
 
 struct Xform {
     bool rotate = false;
-    std::string from;  // translate: the relation starts from the copy of instance `from` instead of the source (FX12-FEAT-001)
-    double vx = 0, vy = 0;           // translate
-    std::string line;                // translate along an axis segment: vector in its frame (S4-SKT-006)
-    double ux = 1, uy = 0;           // unit direction of the axis segment
-    double cx = 0, cy = 0, phi = 0;  // rotate
+    std::string from;
+    double vx = 0, vy = 0;
+    std::string line;
+    double ux = 1, uy = 0;
+    double cx = 0, cy = 0, phi = 0;
     std::string center;
     void apply(double x, double y, double& ox, double& oy) const {
         if (!rotate) {
@@ -49,7 +53,6 @@ struct Xform {
     }
 };
 
-// Copies of the sources for one instance (§2.6.3 "Generated elements").
 void copyInstance(const SketchData& s, const std::vector<std::string>& sources, const std::string& key, const Xform& t,
                   std::vector<GroupItem>& out) {
     auto role = [&](const std::string& id) { return key + "/" + id; };
@@ -72,7 +75,17 @@ void copyInstance(const SketchData& s, const std::vector<std::string>& sources, 
             for (auto* ref : {&c.p1, &c.p2, &c.center, &c.start, &c.end})
                 if (!ref->empty()) *ref = "@" + role(*ref);
             for (auto& q : c.poles) q = "@" + role(q);
-            if (t.rotate && c.type == EntityType::Ellipse) c.angle += t.phi;  // the axis turns with the copy (FX7-SK-012)
+            if (t.rotate && isEllipseType(c.type)) c.angle += t.phi;
+            if (isFormulaCurve(c)) {
+                std::array<double, 6> m = {1, 0, 0, 1, t.vx, t.vy};
+                if (t.rotate) {
+                    const double cs = std::cos(t.phi), sn = std::sin(t.phi);
+                    m = {cs, -sn, sn, cs, t.cx - cs * t.cx + sn * t.cy, t.cy - sn * t.cx - cs * t.cy};
+                }
+                c.formula->transform = composeTransform(m, e->formula->transform);
+                out.push_back({role(e->id), c, std::nullopt});
+                continue;
+            }
             out.push_back({role(e->id), c, std::nullopt});
         }
         Constraint rel;
@@ -85,7 +98,7 @@ void copyInstance(const SketchData& s, const std::vector<std::string>& sources, 
             rel.type = "translate";
             rel.refs = {t.from.empty() ? e->id : "@" + t.from + "/" + e->id, "@" + role(e->id)};
             rel.vector = std::array<double, 2>{t.vx, t.vy};
-            if (!t.line.empty()) {  // offset in the segment frame: along û and v̂ = rot90(û) (§2.2, S4-SKT-006)
+            if (!t.line.empty()) {
                 rel.refs.push_back(t.line);
                 rel.vector = std::array<double, 2>{t.vx * t.ux + t.vy * t.uy, -t.vx * t.uy + t.vy * t.ux};
             }
@@ -94,24 +107,41 @@ void copyInstance(const SketchData& s, const std::vector<std::string>& sources, 
     }
 }
 
-}  // namespace
+}
+
+std::optional<std::pair<Point2, Point2>> patternAxisSegment(const SketchData& s, const std::string& id) {
+    const Entity* l = s.findEntity(id);
+    if (!l) return std::nullopt;
+    if (l->type == EntityType::Line) {
+        const Entity* a = s.findEntity(l->p1);
+        const Entity* b = s.findEntity(l->p2);
+        if (!a || !b) return std::nullopt;
+        return std::pair{Point2(a->x, a->y), Point2(b->x, b->y)};
+    }
+    if (l->type != EntityType::Projected) return std::nullopt;
+    const auto it = s.projections.find(id);
+    if (it == s.projections.end() || it->second.kind != Projection::Kind::Line) return std::nullopt;
+    return std::pair{Point2(it->second.x1, it->second.y1), Point2(it->second.x2, it->second.y2)};
+}
+
+std::optional<Point2> patternCenterPoint(const SketchData& s, const std::string& id) {
+    const Entity* c = s.findEntity(id);
+    if (!c) return std::nullopt;
+    if (c->type == EntityType::Point) return Point2(c->x, c->y);
+    if (c->type != EntityType::Projected) return std::nullopt;
+    const auto it = s.projections.find(id);
+    if (it == s.projections.end() || it->second.kind != Projection::Kind::Point) return std::nullopt;
+    return Point2(it->second.px, it->second.py);
+}
 
 std::vector<GroupItem> linearPatternItems(const SketchData& s, const std::vector<std::string>& sources, const LinearPattern& p) {
     std::vector<GroupItem> out;
-    // Axis directions: from the x axis, or from the direction of the axis segment by current coordinates (S4-SKT-006).
     double base = 0, ux = 1, uy = 0;
-    if (const Entity* l = p.line.empty() ? nullptr : s.findEntity(p.line)) {
-        const Entity* a = s.findEntity(l->p1);
-        const Entity* b = s.findEntity(l->p2);
-        if (a && b) base = std::atan2(b->y - a->y, b->x - a->x), ux = std::cos(base), uy = std::sin(base);
-    }
-    // The second axis by its own segment (FX12-FEAT-001): angle2 from its direction.
+    if (const auto l = p.line.empty() ? std::nullopt : patternAxisSegment(s, p.line))
+        base = std::atan2(l->second.y() - l->first.y(), l->second.x() - l->first.x()), ux = std::cos(base), uy = std::sin(base);
     double base2 = base, u2dx = ux, u2dy = uy;
-    if (const Entity* l = p.line2.empty() ? nullptr : s.findEntity(p.line2)) {
-        const Entity* a = s.findEntity(l->p1);
-        const Entity* b = s.findEntity(l->p2);
-        if (a && b) base2 = std::atan2(b->y - a->y, b->x - a->x), u2dx = std::cos(base2), u2dy = std::sin(base2);
-    }
+    if (const auto l = p.line2.empty() ? std::nullopt : patternAxisSegment(s, p.line2))
+        base2 = std::atan2(l->second.y() - l->first.y(), l->second.x() - l->first.x()), u2dx = std::cos(base2), u2dy = std::sin(base2);
     const double u1x = p.step1 * std::cos(base + p.angle1), u1y = p.step1 * std::sin(base + p.angle1);
     const double u2x = p.step2 * std::cos(base2 + p.angle2), u2y = p.step2 * std::sin(base2 + p.angle2);
     auto key = [](int i, int j) { return std::to_string(i) + "." + std::to_string(j); };
@@ -126,13 +156,9 @@ std::vector<GroupItem> linearPatternItems(const SketchData& s, const std::vector
                 copyInstance(s, sources, key(i, j), t, out);
                 continue;
             }
-            // Along the second segment: the relation from the copy (i, 0) (the source for i = 0) by j·u₂ in the frame of
-            // that segment, so the second axis follows its turn; the position — the full offset.
             Xform rel = t;
             rel.line = p.line2, rel.ux = u2dx, rel.uy = u2dy;
             if (i > 0) rel.from = key(i, 0);
-            // copyInstance places the copy by (vx, vy) and writes the relation vector from them: the relation must carry
-            // j·u₂ only, so the copy is placed by the full offset and the relation vector is set after.
             const size_t first = out.size();
             copyInstance(s, sources, key(i, j), rel, out);
             for (size_t k = first; k < out.size(); ++k)
@@ -150,7 +176,7 @@ std::vector<GroupItem> circularPatternItems(const SketchData& s, const std::vect
     t.rotate = true;
     t.center = p.center;
     if (p.center != "origin")
-        if (const Entity* c = s.findEntity(p.center)) t.cx = c->x, t.cy = c->y;
+        if (const auto c = patternCenterPoint(s, p.center)) t.cx = c->x(), t.cy = c->y();
     const double step = p.step();
     for (int k = 1; k < p.count; ++k) {
         t.phi = k * step;
@@ -167,8 +193,7 @@ SketchData applyGroupItems(SketchData s, Group group, const std::vector<GroupIte
         oldByRole[m.role] = m.id;
         oldIds.insert(m.id);
     }
-    // IDs by role (item 2): a previous member of the same kind, or a new one.
-    std::map<std::string, std::string> idOf;  // "@role" → ID
+    std::map<std::string, std::string> idOf;
     std::vector<GroupMember> members;
     for (const auto& it : items) {
         std::string id;
@@ -189,7 +214,6 @@ SketchData applyGroupItems(SketchData s, Group group, const std::vector<GroupIte
     std::set<std::string> vanished;
     for (const auto& id : oldIds)
         if (!kept.count(id) && s.findEntity(id)) vanished.insert(id);
-    // item 3: previous members — from the arrays; constraints on vanished entities — too.
     std::erase_if(s.entities, [&](const Entity& e) { return oldIds.count(e.id) > 0; });
     std::erase_if(s.constraints, [&](const Constraint& c) {
         if (oldIds.count(c.id)) return true;
@@ -197,7 +221,6 @@ SketchData applyGroupItems(SketchData s, Group group, const std::vector<GroupIte
             if (vanished.count(r)) return true;
         return false;
     });
-    // item 4: generated ones — at the end.
     auto resolve = [&](const std::string& r) {
         auto it = idOf.find(r);
         return it == idOf.end() ? r : it->second;
@@ -247,4 +270,4 @@ SketchData removeGroup(SketchData s, const std::string& groupId, bool keepMember
     return s;
 }
 
-}  // namespace construe::sketch
+}

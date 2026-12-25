@@ -1,0 +1,99 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 16,
+    "constraint": 16,
+    "variable": 14
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "32 mm", "comment": "Диаметр штока"},
+    {"id": "v2", "name": "d1", "expr": "30.5 mm", "comment": "Диаметр кромки"},
+    {"id": "v3", "name": "d2", "expr": "47.5 mm", "comment": "Наружный диаметр (для справок)"},
+    {"id": "v4", "name": "b", "expr": "8.5 mm", "comment": "Ширина"},
+    {"id": "v5", "name": "a", "expr": "1.5 mm", "comment": "Ширина вершины кромки"},
+    {"id": "v6", "name": "H", "expr": "6 mm", "comment": "Высота"},
+    {"id": "v7", "name": "h", "expr": "3 mm", "comment": "Толщина пятки"},
+    {"id": "v8", "name": "h1", "expr": "2.3 mm", "comment": "Высота уступа пятки"},
+    {"id": "v9", "name": "Ds", "expr": "38 mm", "comment": "Диаметр отверстия фланца (место)"},
+    {"id": "v10", "name": "D1s", "expr": "49.5 mm", "comment": "Диаметр гнезда пятки (место)"},
+    {"id": "v11", "name": "D2s", "expr": "32.4 mm", "comment": "Диаметр выточки под кромку, исполнение 2 (место)"},
+    {"id": "v12", "name": "hs", "expr": "2.85 mm", "comment": "Глубина гнезда пятки (место)"},
+    {"id": "v13", "name": "h1s", "expr": "7 mm", "comment": "Глубина выточки под кромку, исполнение 2 (место)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Грязесъёмник",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 15.25, "y": 0},
+            {"id": "e2", "type": "point", "x": 23.75, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 23.75, "y": 0},
+            {"id": "e5", "type": "point", "x": 23.75, "y": 3},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 23.75, "y": 3},
+            {"id": "e8", "type": "point", "x": 16.75, "y": 6},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 16.75, "y": 6},
+            {"id": "e11", "type": "point", "x": 15.25, "y": 6},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"},
+            {"id": "e13", "type": "point", "x": 15.25, "y": 6},
+            {"id": "e14", "type": "point", "x": 15.25, "y": 0},
+            {"id": "e15", "type": "line", "p1": "e13", "p2": "e14"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "d1/2", "driving": true},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "d2/2", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "d2/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "h", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "d1/2 + a", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "H", "driving": true},
+            {"id": "c9", "type": "distanceX", "refs": ["origin", "e13"], "value": "d1/2", "driving": true},
+            {"id": "c10", "type": "distanceY", "refs": ["origin", "e13"], "value": "H", "driving": true},
+            {"id": "c11", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c12", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c13", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c14", "type": "coincident", "refs": ["e11", "e13"]},
+            {"id": "c15", "type": "coincident", "refs": ["e14", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

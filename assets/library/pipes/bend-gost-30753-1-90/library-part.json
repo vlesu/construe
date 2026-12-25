@@ -1,0 +1,64 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-30753.bend-1-90",
+  "title": "Отвод крутоизогнутый типа 2D 90°, исполнение 1",
+  "description": "Модель: сегмент тора — кольцо D × T, повёрнутое на угол 90° вокруг оси гиба на расстоянии R (F = R) от оси трубы. Разделка кромок под сварку не моделируется. Начальный торец — плоскость «Сверху», ось трубы у него — Y; отвод идёт вверх (+Y). Типоразмер — D × T.",
+  "section": [
+    "Трубопроводы",
+    "Детали приварные"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 30753",
+      "year": 2001
+    }
+  ],
+  "keyVariables": [
+    "D",
+    "T"
+  ],
+  "defaultSize": "168,3×11",
+  "designation": "Отвод 90-1-{code} ГОСТ 30753-2001",
+  "source": [
+    {
+      "standard": "ГОСТ 30753-2001",
+      "table": "Таблица 1",
+      "note": "DN, D, T, F (= R) и масса — по таблице 1 (отводы исполнения 1); строки DN 450…600 без толщины стенки T не включены; масса справочная; переиздание 2009 г."
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Труба",
+      "matchDiameter": true,
+      "diameterKey": "D"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Торец трубы",
+      "optional": true
+    },
+    {
+      "name": "axis2",
+      "kind": "axis",
+      "ref": "E{f2.cap(end)|f2.side(e2)}",
+      "label": "Труба",
+      "optional": true,
+      "matchDiameter": true,
+      "diameterKey": "D"
+    },
+    {
+      "name": "face2",
+      "kind": "plane",
+      "ref": "f2.cap(end)",
+      "label": "Торец трубы",
+      "optional": true
+    }
+  ]
+}

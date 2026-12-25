@@ -1,0 +1,73 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 10,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 3,
+    "constraint": 3,
+    "variable": 4
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "20 mm", "comment": "Диаметр"},
+    {"id": "v2", "name": "A", "expr": "3.142", "comment": "Площадь поперечного сечения, см² (по таблице стандарта)"},
+    {"id": "v3", "name": "m1", "expr": "2.466", "comment": "Масса 1 м, кг (по таблице стандарта)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Круг",
+      "material": {
+        "id": "st3",
+        "name": "Сталь Ст3",
+        "density": 7850,
+        "youngModulus": 200000,
+        "poisson": 0.3,
+        "yieldStrength": 245,
+        "tensileStrength": 370,
+        "color": "#8C8F93",
+        "hatch": "metal"
+      },
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 10}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "coincident", "refs": ["e1", "origin"]},
+            {"id": "c2", "type": "diameter", "refs": ["e2"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "1000 mm"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

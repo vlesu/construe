@@ -1,0 +1,1592 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "splines-6033",
+  "title": "Шлицы эвольвентные",
+  "description": "Шлицы эвольвентные ГОСТ 6033 на валу или во втулке: модуль, номинальный диаметр D (по диаметру вершин вала или отверстию втулки или вручную), центрирование по боковым сторонам или по наружному диаметру, посадка; впадины — по эвольвенте с исходным контуром ГОСТ 6033 (solutions.md §12.4).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "standards": [
+    "ГОСТ 6033-80"
+  ],
+  "inputs": [
+    {
+      "id": "spline",
+      "type": "cylinder",
+      "title": "Вершины зубьев вала или отверстие втулки"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "spline"
+  },
+  "choices": [
+    {
+      "id": "part",
+      "title": "Деталь",
+      "type": "list",
+      "options": [
+        "shaft",
+        "hub"
+      ],
+      "labels": [
+        "Вал",
+        "Втулка"
+      ],
+      "default": "shaft"
+    },
+    {
+      "id": "module",
+      "title": "Модуль",
+      "type": "value",
+      "from": {
+        "table": "splines",
+        "column": "m"
+      },
+      "label": "{value}",
+      "default": "2 mm"
+    },
+    {
+      "id": "autoD",
+      "title": "Номинальный диаметр по цилиндру",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "nominal",
+      "title": "Номинальный диаметр D",
+      "type": "value",
+      "from": {
+        "table": "splines",
+        "column": "D"
+      },
+      "label": "{value}",
+      "default": "30 mm",
+      "auto": {
+        "choice": "autoD",
+        "row": "r"
+      }
+    },
+    {
+      "id": "centering",
+      "title": "Центрирование",
+      "type": "list",
+      "options": [
+        "flank",
+        "diameter"
+      ],
+      "labels": [
+        "По боковым сторонам зубьев",
+        "По наружному диаметру"
+      ],
+      "default": "flank"
+    },
+    {
+      "id": "fit",
+      "title": "Посадка",
+      "type": "list",
+      "options": [
+        "9H/9g",
+        "9H/9h",
+        "H7/g6",
+        "H7/h6"
+      ],
+      "labels": [
+        "9H/9g",
+        "9H/9h",
+        "H7/g6 (по D)",
+        "H7/h6 (по D)"
+      ],
+      "default": "9H/9g"
+    },
+    {
+      "id": "length",
+      "title": "Длина шлицев",
+      "type": "length",
+      "default": "30 mm"
+    }
+  ],
+  "tables": [
+    {
+      "id": "splines",
+      "title": "ГОСТ 6033, таблица 2",
+      "file": "splines-6033.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "r",
+      "table": "splines",
+      "where": [
+        [
+          "m",
+          "=",
+          "module"
+        ],
+        [
+          "D",
+          "=",
+          "spline.diameter + 0.2 * module"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoD",
+          "=",
+          true
+        ],
+        [
+          "part",
+          "=",
+          "shaft"
+        ],
+        [
+          "centering",
+          "=",
+          "flank"
+        ]
+      ]
+    },
+    {
+      "select": "r",
+      "table": "splines",
+      "where": [
+        [
+          "m",
+          "=",
+          "module"
+        ],
+        [
+          "D",
+          "=",
+          "spline.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoD",
+          "=",
+          true
+        ],
+        [
+          "part",
+          "=",
+          "shaft"
+        ],
+        [
+          "centering",
+          "=",
+          "diameter"
+        ]
+      ]
+    },
+    {
+      "select": "r",
+      "table": "splines",
+      "where": [
+        [
+          "m",
+          "=",
+          "module"
+        ],
+        [
+          "D",
+          "=",
+          "spline.diameter + 2 * module"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoD",
+          "=",
+          true
+        ],
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "select": "r",
+      "table": "splines",
+      "where": [
+        [
+          "m",
+          "=",
+          "module"
+        ],
+        [
+          "D",
+          "=",
+          "nominal"
+        ]
+      ],
+      "when": [
+        [
+          "autoD",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "select": "fitOfCentering",
+      "table": "splines",
+      "where": [
+        [
+          "D",
+          "<",
+          "0 mm"
+        ]
+      ],
+      "when": [
+        [
+          "centering",
+          "=",
+          "flank"
+        ],
+        [
+          "fit",
+          "=",
+          "H7/g6"
+        ]
+      ]
+    },
+    {
+      "select": "fitOfCentering",
+      "table": "splines",
+      "where": [
+        [
+          "D",
+          "<",
+          "0 mm"
+        ]
+      ],
+      "when": [
+        [
+          "centering",
+          "=",
+          "flank"
+        ],
+        [
+          "fit",
+          "=",
+          "H7/h6"
+        ]
+      ]
+    },
+    {
+      "select": "fitOfCentering",
+      "table": "splines",
+      "where": [
+        [
+          "D",
+          "<",
+          "0 mm"
+        ]
+      ],
+      "when": [
+        [
+          "centering",
+          "=",
+          "diameter"
+        ],
+        [
+          "fit",
+          "=",
+          "9H/9g"
+        ]
+      ]
+    },
+    {
+      "select": "fitOfCentering",
+      "table": "splines",
+      "where": [
+        [
+          "D",
+          "<",
+          "0 mm"
+        ]
+      ],
+      "when": [
+        [
+          "centering",
+          "=",
+          "diameter"
+        ],
+        [
+          "fit",
+          "=",
+          "9H/9h"
+        ]
+      ]
+    },
+    {
+      "let": "z",
+      "expr": "r.z"
+    },
+    {
+      "let": "x",
+      "expr": "(r.D - r.m * z - 1.1 * r.m) / (2 * r.m)"
+    },
+    {
+      "let": "alpha",
+      "expr": "30 deg"
+    },
+    {
+      "let": "K",
+      "expr": "180 deg / pi"
+    },
+    {
+      "let": "inva",
+      "expr": "tan(alpha) - alpha / (1 rad)"
+    },
+    {
+      "let": "rb",
+      "expr": "r.m * z / 2 * cos(alpha)"
+    },
+    {
+      "let": "sw",
+      "expr": "pi * r.m / 2 + 2 * x * r.m * tan(alpha)"
+    },
+    {
+      "let": "t",
+      "expr": "360 deg / z"
+    },
+    {
+      "let": "half",
+      "expr": "(sw / (r.m * z) + inva) * K"
+    },
+    {
+      "let": "da",
+      "expr": "r.D - 0.2 * r.m",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ],
+        [
+          "centering",
+          "=",
+          "flank"
+        ]
+      ]
+    },
+    {
+      "let": "da",
+      "expr": "r.D",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ],
+        [
+          "centering",
+          "=",
+          "diameter"
+        ]
+      ]
+    },
+    {
+      "let": "df",
+      "expr": "r.D - 2.2 * r.m",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "let": "da",
+      "expr": "r.D - 2 * r.m",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "let": "df",
+      "expr": "r.D",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "let": "r0",
+      "expr": "df / 2"
+    },
+    {
+      "let": "ua",
+      "expr": "sqrt(max(0, (max(r0, rb) / rb) ^ 2 - 1))",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "let": "ub",
+      "expr": "sqrt(((r.D / 2 + 0.5 * r.m) / rb) ^ 2 - 1)",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "let": "ua",
+      "expr": "sqrt(max(0, ((r.D / 2 - 1.5 * r.m) / rb) ^ 2 - 1))",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "let": "ub",
+      "expr": "sqrt((r0 / rb) ^ 2 - 1)",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "let": "u0",
+      "expr": "ua + 0 * (ub - ua) / 8"
+    },
+    {
+      "let": "q0",
+      "expr": "rb * sqrt(1 + u0 ^ 2)"
+    },
+    {
+      "let": "p0",
+      "expr": "t / 2 - half + (u0 - atan(u0) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "let": "p0",
+      "expr": "half - (u0 - atan(u0) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "let": "u1",
+      "expr": "ua + 1 * (ub - ua) / 8"
+    },
+    {
+      "let": "q1",
+      "expr": "rb * sqrt(1 + u1 ^ 2)"
+    },
+    {
+      "let": "p1",
+      "expr": "t / 2 - half + (u1 - atan(u1) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "let": "p1",
+      "expr": "half - (u1 - atan(u1) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "let": "u2",
+      "expr": "ua + 2 * (ub - ua) / 8"
+    },
+    {
+      "let": "q2",
+      "expr": "rb * sqrt(1 + u2 ^ 2)"
+    },
+    {
+      "let": "p2",
+      "expr": "t / 2 - half + (u2 - atan(u2) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "let": "p2",
+      "expr": "half - (u2 - atan(u2) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "let": "u3",
+      "expr": "ua + 3 * (ub - ua) / 8"
+    },
+    {
+      "let": "q3",
+      "expr": "rb * sqrt(1 + u3 ^ 2)"
+    },
+    {
+      "let": "p3",
+      "expr": "t / 2 - half + (u3 - atan(u3) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "let": "p3",
+      "expr": "half - (u3 - atan(u3) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "let": "u4",
+      "expr": "ua + 4 * (ub - ua) / 8"
+    },
+    {
+      "let": "q4",
+      "expr": "rb * sqrt(1 + u4 ^ 2)"
+    },
+    {
+      "let": "p4",
+      "expr": "t / 2 - half + (u4 - atan(u4) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "let": "p4",
+      "expr": "half - (u4 - atan(u4) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "let": "u5",
+      "expr": "ua + 5 * (ub - ua) / 8"
+    },
+    {
+      "let": "q5",
+      "expr": "rb * sqrt(1 + u5 ^ 2)"
+    },
+    {
+      "let": "p5",
+      "expr": "t / 2 - half + (u5 - atan(u5) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "let": "p5",
+      "expr": "half - (u5 - atan(u5) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "let": "u6",
+      "expr": "ua + 6 * (ub - ua) / 8"
+    },
+    {
+      "let": "q6",
+      "expr": "rb * sqrt(1 + u6 ^ 2)"
+    },
+    {
+      "let": "p6",
+      "expr": "t / 2 - half + (u6 - atan(u6) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "let": "p6",
+      "expr": "half - (u6 - atan(u6) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "let": "u7",
+      "expr": "ua + 7 * (ub - ua) / 8"
+    },
+    {
+      "let": "q7",
+      "expr": "rb * sqrt(1 + u7 ^ 2)"
+    },
+    {
+      "let": "p7",
+      "expr": "t / 2 - half + (u7 - atan(u7) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "let": "p7",
+      "expr": "half - (u7 - atan(u7) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "let": "u8",
+      "expr": "ua + 8 * (ub - ua) / 8"
+    },
+    {
+      "let": "q8",
+      "expr": "rb * sqrt(1 + u8 ^ 2)"
+    },
+    {
+      "let": "p8",
+      "expr": "t / 2 - half + (u8 - atan(u8) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "let": "p8",
+      "expr": "half - (u8 - atan(u8) / (1 rad)) * K",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "spaces9g",
+      "type": "cut",
+      "title": "Впадины зубьев вала",
+      "parts": "spline",
+      "fit": "9g",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ],
+        [
+          "fit",
+          "=",
+          "9H/9g"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "q8 * cos(t / 2 - p8)",
+              "q8 * sin(t / 2 - p8)"
+            ],
+            {
+              "to": [
+                "q6 * cos(t / 2 - p6)",
+                "q6 * sin(t / 2 - p6)"
+              ],
+              "through": [
+                "q7 * cos(t / 2 - p7)",
+                "q7 * sin(t / 2 - p7)"
+              ]
+            },
+            {
+              "to": [
+                "q4 * cos(t / 2 - p4)",
+                "q4 * sin(t / 2 - p4)"
+              ],
+              "through": [
+                "q5 * cos(t / 2 - p5)",
+                "q5 * sin(t / 2 - p5)"
+              ]
+            },
+            {
+              "to": [
+                "q2 * cos(t / 2 - p2)",
+                "q2 * sin(t / 2 - p2)"
+              ],
+              "through": [
+                "q3 * cos(t / 2 - p3)",
+                "q3 * sin(t / 2 - p3)"
+              ]
+            },
+            {
+              "to": [
+                "r0 * cos(t / 2 - p0)",
+                "r0 * sin(t / 2 - p0)"
+              ],
+              "through": [
+                "q1 * cos(t / 2 - p1)",
+                "q1 * sin(t / 2 - p1)"
+              ]
+            },
+            {
+              "to": [
+                "r0 * cos(t / 2 + p0)",
+                "r0 * sin(t / 2 + p0)"
+              ],
+              "through": [
+                "r0 * cos(t / 2)",
+                "r0 * sin(t / 2)"
+              ]
+            },
+            {
+              "to": [
+                "q2 * cos(t / 2 + p2)",
+                "q2 * sin(t / 2 + p2)"
+              ],
+              "through": [
+                "q1 * cos(t / 2 + p1)",
+                "q1 * sin(t / 2 + p1)"
+              ]
+            },
+            {
+              "to": [
+                "q4 * cos(t / 2 + p4)",
+                "q4 * sin(t / 2 + p4)"
+              ],
+              "through": [
+                "q3 * cos(t / 2 + p3)",
+                "q3 * sin(t / 2 + p3)"
+              ]
+            },
+            {
+              "to": [
+                "q6 * cos(t / 2 + p6)",
+                "q6 * sin(t / 2 + p6)"
+              ],
+              "through": [
+                "q5 * cos(t / 2 + p5)",
+                "q5 * sin(t / 2 + p5)"
+              ]
+            },
+            {
+              "to": [
+                "q8 * cos(t / 2 + p8)",
+                "q8 * sin(t / 2 + p8)"
+              ],
+              "through": [
+                "q7 * cos(t / 2 + p7)",
+                "q7 * sin(t / 2 + p7)"
+              ]
+            },
+            [
+              "(r.D / 2 + r.m) * cos(t / 2 + p8)",
+              "(r.D / 2 + r.m) * sin(t / 2 + p8)"
+            ],
+            {
+              "to": [
+                "(r.D / 2 + r.m) * cos(t / 2 - p8)",
+                "(r.D / 2 + r.m) * sin(t / 2 - p8)"
+              ],
+              "through": [
+                "(r.D / 2 + r.m) * cos(t / 2)",
+                "(r.D / 2 + r.m) * sin(t / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "length"
+          ]
+        },
+        "pattern": {
+          "count": "z"
+        }
+      }
+    },
+    {
+      "id": "spaces9h",
+      "type": "cut",
+      "title": "Впадины зубьев вала",
+      "parts": "spline",
+      "fit": "9h",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ],
+        [
+          "fit",
+          "=",
+          "9H/9h"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "q8 * cos(t / 2 - p8)",
+              "q8 * sin(t / 2 - p8)"
+            ],
+            {
+              "to": [
+                "q6 * cos(t / 2 - p6)",
+                "q6 * sin(t / 2 - p6)"
+              ],
+              "through": [
+                "q7 * cos(t / 2 - p7)",
+                "q7 * sin(t / 2 - p7)"
+              ]
+            },
+            {
+              "to": [
+                "q4 * cos(t / 2 - p4)",
+                "q4 * sin(t / 2 - p4)"
+              ],
+              "through": [
+                "q5 * cos(t / 2 - p5)",
+                "q5 * sin(t / 2 - p5)"
+              ]
+            },
+            {
+              "to": [
+                "q2 * cos(t / 2 - p2)",
+                "q2 * sin(t / 2 - p2)"
+              ],
+              "through": [
+                "q3 * cos(t / 2 - p3)",
+                "q3 * sin(t / 2 - p3)"
+              ]
+            },
+            {
+              "to": [
+                "r0 * cos(t / 2 - p0)",
+                "r0 * sin(t / 2 - p0)"
+              ],
+              "through": [
+                "q1 * cos(t / 2 - p1)",
+                "q1 * sin(t / 2 - p1)"
+              ]
+            },
+            {
+              "to": [
+                "r0 * cos(t / 2 + p0)",
+                "r0 * sin(t / 2 + p0)"
+              ],
+              "through": [
+                "r0 * cos(t / 2)",
+                "r0 * sin(t / 2)"
+              ]
+            },
+            {
+              "to": [
+                "q2 * cos(t / 2 + p2)",
+                "q2 * sin(t / 2 + p2)"
+              ],
+              "through": [
+                "q1 * cos(t / 2 + p1)",
+                "q1 * sin(t / 2 + p1)"
+              ]
+            },
+            {
+              "to": [
+                "q4 * cos(t / 2 + p4)",
+                "q4 * sin(t / 2 + p4)"
+              ],
+              "through": [
+                "q3 * cos(t / 2 + p3)",
+                "q3 * sin(t / 2 + p3)"
+              ]
+            },
+            {
+              "to": [
+                "q6 * cos(t / 2 + p6)",
+                "q6 * sin(t / 2 + p6)"
+              ],
+              "through": [
+                "q5 * cos(t / 2 + p5)",
+                "q5 * sin(t / 2 + p5)"
+              ]
+            },
+            {
+              "to": [
+                "q8 * cos(t / 2 + p8)",
+                "q8 * sin(t / 2 + p8)"
+              ],
+              "through": [
+                "q7 * cos(t / 2 + p7)",
+                "q7 * sin(t / 2 + p7)"
+              ]
+            },
+            [
+              "(r.D / 2 + r.m) * cos(t / 2 + p8)",
+              "(r.D / 2 + r.m) * sin(t / 2 + p8)"
+            ],
+            {
+              "to": [
+                "(r.D / 2 + r.m) * cos(t / 2 - p8)",
+                "(r.D / 2 + r.m) * sin(t / 2 - p8)"
+              ],
+              "through": [
+                "(r.D / 2 + r.m) * cos(t / 2)",
+                "(r.D / 2 + r.m) * sin(t / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "length"
+          ]
+        },
+        "pattern": {
+          "count": "z"
+        }
+      }
+    },
+    {
+      "id": "spacesg6",
+      "type": "cut",
+      "title": "Впадины зубьев вала",
+      "parts": "spline",
+      "fit": "g6",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ],
+        [
+          "fit",
+          "=",
+          "H7/g6"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "q8 * cos(t / 2 - p8)",
+              "q8 * sin(t / 2 - p8)"
+            ],
+            {
+              "to": [
+                "q6 * cos(t / 2 - p6)",
+                "q6 * sin(t / 2 - p6)"
+              ],
+              "through": [
+                "q7 * cos(t / 2 - p7)",
+                "q7 * sin(t / 2 - p7)"
+              ]
+            },
+            {
+              "to": [
+                "q4 * cos(t / 2 - p4)",
+                "q4 * sin(t / 2 - p4)"
+              ],
+              "through": [
+                "q5 * cos(t / 2 - p5)",
+                "q5 * sin(t / 2 - p5)"
+              ]
+            },
+            {
+              "to": [
+                "q2 * cos(t / 2 - p2)",
+                "q2 * sin(t / 2 - p2)"
+              ],
+              "through": [
+                "q3 * cos(t / 2 - p3)",
+                "q3 * sin(t / 2 - p3)"
+              ]
+            },
+            {
+              "to": [
+                "r0 * cos(t / 2 - p0)",
+                "r0 * sin(t / 2 - p0)"
+              ],
+              "through": [
+                "q1 * cos(t / 2 - p1)",
+                "q1 * sin(t / 2 - p1)"
+              ]
+            },
+            {
+              "to": [
+                "r0 * cos(t / 2 + p0)",
+                "r0 * sin(t / 2 + p0)"
+              ],
+              "through": [
+                "r0 * cos(t / 2)",
+                "r0 * sin(t / 2)"
+              ]
+            },
+            {
+              "to": [
+                "q2 * cos(t / 2 + p2)",
+                "q2 * sin(t / 2 + p2)"
+              ],
+              "through": [
+                "q1 * cos(t / 2 + p1)",
+                "q1 * sin(t / 2 + p1)"
+              ]
+            },
+            {
+              "to": [
+                "q4 * cos(t / 2 + p4)",
+                "q4 * sin(t / 2 + p4)"
+              ],
+              "through": [
+                "q3 * cos(t / 2 + p3)",
+                "q3 * sin(t / 2 + p3)"
+              ]
+            },
+            {
+              "to": [
+                "q6 * cos(t / 2 + p6)",
+                "q6 * sin(t / 2 + p6)"
+              ],
+              "through": [
+                "q5 * cos(t / 2 + p5)",
+                "q5 * sin(t / 2 + p5)"
+              ]
+            },
+            {
+              "to": [
+                "q8 * cos(t / 2 + p8)",
+                "q8 * sin(t / 2 + p8)"
+              ],
+              "through": [
+                "q7 * cos(t / 2 + p7)",
+                "q7 * sin(t / 2 + p7)"
+              ]
+            },
+            [
+              "(r.D / 2 + r.m) * cos(t / 2 + p8)",
+              "(r.D / 2 + r.m) * sin(t / 2 + p8)"
+            ],
+            {
+              "to": [
+                "(r.D / 2 + r.m) * cos(t / 2 - p8)",
+                "(r.D / 2 + r.m) * sin(t / 2 - p8)"
+              ],
+              "through": [
+                "(r.D / 2 + r.m) * cos(t / 2)",
+                "(r.D / 2 + r.m) * sin(t / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "length"
+          ]
+        },
+        "pattern": {
+          "count": "z"
+        }
+      }
+    },
+    {
+      "id": "spacesh6",
+      "type": "cut",
+      "title": "Впадины зубьев вала",
+      "parts": "spline",
+      "fit": "h6",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ],
+        [
+          "fit",
+          "=",
+          "H7/h6"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "q8 * cos(t / 2 - p8)",
+              "q8 * sin(t / 2 - p8)"
+            ],
+            {
+              "to": [
+                "q6 * cos(t / 2 - p6)",
+                "q6 * sin(t / 2 - p6)"
+              ],
+              "through": [
+                "q7 * cos(t / 2 - p7)",
+                "q7 * sin(t / 2 - p7)"
+              ]
+            },
+            {
+              "to": [
+                "q4 * cos(t / 2 - p4)",
+                "q4 * sin(t / 2 - p4)"
+              ],
+              "through": [
+                "q5 * cos(t / 2 - p5)",
+                "q5 * sin(t / 2 - p5)"
+              ]
+            },
+            {
+              "to": [
+                "q2 * cos(t / 2 - p2)",
+                "q2 * sin(t / 2 - p2)"
+              ],
+              "through": [
+                "q3 * cos(t / 2 - p3)",
+                "q3 * sin(t / 2 - p3)"
+              ]
+            },
+            {
+              "to": [
+                "r0 * cos(t / 2 - p0)",
+                "r0 * sin(t / 2 - p0)"
+              ],
+              "through": [
+                "q1 * cos(t / 2 - p1)",
+                "q1 * sin(t / 2 - p1)"
+              ]
+            },
+            {
+              "to": [
+                "r0 * cos(t / 2 + p0)",
+                "r0 * sin(t / 2 + p0)"
+              ],
+              "through": [
+                "r0 * cos(t / 2)",
+                "r0 * sin(t / 2)"
+              ]
+            },
+            {
+              "to": [
+                "q2 * cos(t / 2 + p2)",
+                "q2 * sin(t / 2 + p2)"
+              ],
+              "through": [
+                "q1 * cos(t / 2 + p1)",
+                "q1 * sin(t / 2 + p1)"
+              ]
+            },
+            {
+              "to": [
+                "q4 * cos(t / 2 + p4)",
+                "q4 * sin(t / 2 + p4)"
+              ],
+              "through": [
+                "q3 * cos(t / 2 + p3)",
+                "q3 * sin(t / 2 + p3)"
+              ]
+            },
+            {
+              "to": [
+                "q6 * cos(t / 2 + p6)",
+                "q6 * sin(t / 2 + p6)"
+              ],
+              "through": [
+                "q5 * cos(t / 2 + p5)",
+                "q5 * sin(t / 2 + p5)"
+              ]
+            },
+            {
+              "to": [
+                "q8 * cos(t / 2 + p8)",
+                "q8 * sin(t / 2 + p8)"
+              ],
+              "through": [
+                "q7 * cos(t / 2 + p7)",
+                "q7 * sin(t / 2 + p7)"
+              ]
+            },
+            [
+              "(r.D / 2 + r.m) * cos(t / 2 + p8)",
+              "(r.D / 2 + r.m) * sin(t / 2 + p8)"
+            ],
+            {
+              "to": [
+                "(r.D / 2 + r.m) * cos(t / 2 - p8)",
+                "(r.D / 2 + r.m) * sin(t / 2 - p8)"
+              ],
+              "through": [
+                "(r.D / 2 + r.m) * cos(t / 2)",
+                "(r.D / 2 + r.m) * sin(t / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "length"
+          ]
+        },
+        "pattern": {
+          "count": "z"
+        }
+      }
+    },
+    {
+      "id": "slots9H",
+      "type": "cut",
+      "title": "Впадины зубьев втулки",
+      "parts": "spline",
+      "fit": "9H",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ],
+        [
+          "centering",
+          "=",
+          "flank"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "(q0 - 0.5 * r.m) * cos(p0)",
+              "(q0 - 0.5 * r.m) * sin(p0)"
+            ],
+            [
+              "q0 * cos(p0)",
+              "q0 * sin(p0)"
+            ],
+            {
+              "to": [
+                "q2 * cos(p2)",
+                "q2 * sin(p2)"
+              ],
+              "through": [
+                "q1 * cos(p1)",
+                "q1 * sin(p1)"
+              ]
+            },
+            {
+              "to": [
+                "q4 * cos(p4)",
+                "q4 * sin(p4)"
+              ],
+              "through": [
+                "q3 * cos(p3)",
+                "q3 * sin(p3)"
+              ]
+            },
+            {
+              "to": [
+                "q6 * cos(p6)",
+                "q6 * sin(p6)"
+              ],
+              "through": [
+                "q5 * cos(p5)",
+                "q5 * sin(p5)"
+              ]
+            },
+            {
+              "to": [
+                "q8 * cos(p8)",
+                "q8 * sin(p8)"
+              ],
+              "through": [
+                "q7 * cos(p7)",
+                "q7 * sin(p7)"
+              ]
+            },
+            {
+              "to": [
+                "q8 * cos(-p8)",
+                "q8 * sin(-p8)"
+              ],
+              "through": [
+                "q8 * cos(0 deg)",
+                "q8 * sin(0 deg)"
+              ]
+            },
+            {
+              "to": [
+                "q6 * cos(-p6)",
+                "q6 * sin(-p6)"
+              ],
+              "through": [
+                "q7 * cos(-p7)",
+                "q7 * sin(-p7)"
+              ]
+            },
+            {
+              "to": [
+                "q4 * cos(-p4)",
+                "q4 * sin(-p4)"
+              ],
+              "through": [
+                "q5 * cos(-p5)",
+                "q5 * sin(-p5)"
+              ]
+            },
+            {
+              "to": [
+                "q2 * cos(-p2)",
+                "q2 * sin(-p2)"
+              ],
+              "through": [
+                "q3 * cos(-p3)",
+                "q3 * sin(-p3)"
+              ]
+            },
+            {
+              "to": [
+                "q0 * cos(-p0)",
+                "q0 * sin(-p0)"
+              ],
+              "through": [
+                "q1 * cos(-p1)",
+                "q1 * sin(-p1)"
+              ]
+            },
+            [
+              "(q0 - 0.5 * r.m) * cos(-p0)",
+              "(q0 - 0.5 * r.m) * sin(-p0)"
+            ]
+          ],
+          "z": [
+            "-1 mm",
+            "length"
+          ]
+        },
+        "pattern": {
+          "count": "z"
+        }
+      }
+    },
+    {
+      "id": "slotsH7",
+      "type": "cut",
+      "title": "Впадины зубьев втулки",
+      "parts": "spline",
+      "fit": "H7",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ],
+        [
+          "centering",
+          "=",
+          "diameter"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "(q0 - 0.5 * r.m) * cos(p0)",
+              "(q0 - 0.5 * r.m) * sin(p0)"
+            ],
+            [
+              "q0 * cos(p0)",
+              "q0 * sin(p0)"
+            ],
+            {
+              "to": [
+                "q2 * cos(p2)",
+                "q2 * sin(p2)"
+              ],
+              "through": [
+                "q1 * cos(p1)",
+                "q1 * sin(p1)"
+              ]
+            },
+            {
+              "to": [
+                "q4 * cos(p4)",
+                "q4 * sin(p4)"
+              ],
+              "through": [
+                "q3 * cos(p3)",
+                "q3 * sin(p3)"
+              ]
+            },
+            {
+              "to": [
+                "q6 * cos(p6)",
+                "q6 * sin(p6)"
+              ],
+              "through": [
+                "q5 * cos(p5)",
+                "q5 * sin(p5)"
+              ]
+            },
+            {
+              "to": [
+                "q8 * cos(p8)",
+                "q8 * sin(p8)"
+              ],
+              "through": [
+                "q7 * cos(p7)",
+                "q7 * sin(p7)"
+              ]
+            },
+            {
+              "to": [
+                "q8 * cos(-p8)",
+                "q8 * sin(-p8)"
+              ],
+              "through": [
+                "q8 * cos(0 deg)",
+                "q8 * sin(0 deg)"
+              ]
+            },
+            {
+              "to": [
+                "q6 * cos(-p6)",
+                "q6 * sin(-p6)"
+              ],
+              "through": [
+                "q7 * cos(-p7)",
+                "q7 * sin(-p7)"
+              ]
+            },
+            {
+              "to": [
+                "q4 * cos(-p4)",
+                "q4 * sin(-p4)"
+              ],
+              "through": [
+                "q5 * cos(-p5)",
+                "q5 * sin(-p5)"
+              ]
+            },
+            {
+              "to": [
+                "q2 * cos(-p2)",
+                "q2 * sin(-p2)"
+              ],
+              "through": [
+                "q3 * cos(-p3)",
+                "q3 * sin(-p3)"
+              ]
+            },
+            {
+              "to": [
+                "q0 * cos(-p0)",
+                "q0 * sin(-p0)"
+              ],
+              "through": [
+                "q1 * cos(-p1)",
+                "q1 * sin(-p1)"
+              ]
+            },
+            [
+              "(q0 - 0.5 * r.m) * cos(-p0)",
+              "(q0 - 0.5 * r.m) * sin(-p0)"
+            ]
+          ],
+          "z": [
+            "-1 mm",
+            "length"
+          ]
+        },
+        "pattern": {
+          "count": "z"
+        }
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 6033-80",
+      "table": "Таблица 2 (номинальные диаметры, модули и числа зубьев) — splines-6033.csv",
+      "note": "исходный контур и формулы — черт. 1, табл. 1; размеры — только из своей таблицы"
+    }
+  ]
+}

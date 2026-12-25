@@ -1,25 +1,42 @@
-// The main window at first start inside the available area of its screen (spec/app-ux.md §2.1, FX14-UI-002): the
-// default size when it fits with the window frame, centred; a smaller screen — maximized, the normal geometry filling
-// the area, so that the status bar is never under the taskbar.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
 #include <QMargins>
 #include <QPoint>
 #include <QRect>
 #include <QSize>
+#include <QString>
+
+#include <optional>
+#include <vector>
 
 namespace construe::app {
 
 struct WindowPlacement {
-    QPoint pos;        // top-left of the frame (QWidget::move of a top-level window)
-    QSize size;        // client size (QWidget::resize)
-    QSize minimum;     // minimum client size: WINDOW_MIN_W × WINDOW_MIN_H, at most what fits
+    QPoint pos;
+    QSize size;
+    QSize minimum;
     bool maximized = false;
 };
 
-// available — QScreen::availableGeometry (without the taskbar); frame — the frame of the window around the client area
-// (before the window is shown — WINDOW_FRAME_ALLOWANCE).
 WindowPlacement initialWindowPlacement(const QRect& available, const QSize& defaultSize, const QSize& minimumSize,
                                        const QMargins& frame);
 
-}  // namespace construe::app
+struct SavedWindowGeometry {
+    QRect rect;
+    bool maximized = false;
+    bool operator==(const SavedWindowGeometry&) const = default;
+};
+
+QString windowGeometryText(const SavedWindowGeometry& g);
+std::optional<SavedWindowGeometry> parseWindowGeometry(const QString& text);
+
+WindowPlacement restoredWindowPlacement(const SavedWindowGeometry& saved, const std::vector<QRect>& screens, const QRect& primary,
+                                        const QSize& minimumSize, const QMargins& frame, const std::vector<QPoint>& occupied = {});
+
+std::vector<QRect> availableScreenAreas();
+
+}

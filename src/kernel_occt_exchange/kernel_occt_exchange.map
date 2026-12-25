@@ -1,0 +1,8 @@
+{
+  global:
+    extern "C++" {
+      construe::kernel_occt_exchange::*;
+    };
+  local:
+    *;
+};

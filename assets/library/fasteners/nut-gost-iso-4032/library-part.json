@@ -12,13 +12,22 @@
     {
       "code": "ГОСТ ISO 4032",
       "year": 2014
+    },
+    {
+      "code": "ISO 4032",
+      "year": 2012,
+      "designation": "Hexagon regular nut ISO 4032 - M{d} - {pc}"
+    },
+    {
+      "code": "DIN EN ISO 4032",
+      "designation": "Sechskantmutter ISO 4032 - M{d} - {pc}"
+    },
+    {
+      "code": "BS EN ISO 4032",
+      "designation": "Hexagon regular nut ISO 4032 - M{d} - {pc}"
     }
   ],
   "equivalents": [
-    {
-      "code": "ISO 4032",
-      "year": 2012
-    },
     {
       "code": "ГОСТ 5915",
       "year": 1970
@@ -26,6 +35,23 @@
     {
       "code": "ГОСТ 5927",
       "year": 1970
+    },
+    {
+      "code": "GB/T 6170",
+      "year": 2015,
+      "degree": "MOD"
+    },
+    {
+      "code": "JIS B 1181",
+      "degree": "MOD"
+    },
+    {
+      "code": "ASME B18.2.2",
+      "degree": "NEQ"
+    },
+    {
+      "code": "BS 4190",
+      "degree": "NEQ"
     }
   ],
   "keyVariables": [
@@ -33,11 +59,17 @@
   ],
   "defaultSize": "M10",
   "designation": "Гайка шестигранная нормальная ГОСТ ISO 4032 — M{d} — {pc}",
+  "kind": "nut",
   "source": [
     {
       "standard": "ГОСТ ISO 4032-2014",
       "table": "Таблица 1",
       "note": "высота h — наибольшая высота m (номинальная в стандарте не задана), s — номинальный; шаг P — крупный по ГОСТ 24705 (таблица резьб программы)"
+    },
+    {
+      "standard": "ГОСТ ISO 4032-2014",
+      "table": "Степени соответствия",
+      "note": "Степени эквивалентов — по сверке статусов (карточки организаций по стандартизации): GB/T 6170 — MOD (MOD ISO 4032, карточка openstd); JIS B 1181 — MOD (на основе ISO 4032…4036, 8673…8675, превью JSA); ASME B18.2.2 — NEQ (дюймовые гайки того же назначения, карточка ASME); BS 4190 — NEQ (черновые болты и гайки ISO metric, ред. 2014, карточка BSI)"
     }
   ],
   "attachments": [

@@ -1,0 +1,61 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-r-iso-8743.pin",
+  "title": "Штифт насечённый с насечками в средней части на половине длины",
+  "description": "Модель: цилиндр номинального диаметра d длиной l над плоскостью «Сверху»; насечки (выпуклость до диаметра d2) и фаски не моделируются.",
+  "section": [
+    "Крепёж",
+    "Штифты"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ Р ИСО 8743",
+      "year": 1993
+    },
+    {
+      "code": "ISO 8743",
+      "year": 1986,
+      "designation": "Grooved pin ISO 8743 - {d} × {l} - St"
+    },
+    {
+      "code": "DIN EN ISO 8743",
+      "designation": "Kerbstift ISO 8743 - {d} × {l} - St"
+    },
+    {
+      "code": "BS EN ISO 8743",
+      "designation": "Grooved pin ISO 8743 - {d} × {l} - St"
+    }
+  ],
+  "keyVariables": [
+    "d",
+    "l"
+  ],
+  "defaultSize": "6×50",
+  "designation": "Штифт {d}×{l} ГОСТ Р ИСО 8743-93",
+  "kind": "pin",
+  "source": [
+    {
+      "standard": "ГОСТ Р ИСО 8743-93",
+      "table": "Таблица 1",
+      "note": "номинальные d1 и длины l — между ступенчатыми линиями таблицы 1 (сверено с приложением А); насечки (диаметр описанной окружности d2) и фаски не моделируются"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Торец",
+      "optional": true
+    }
+  ]
+}

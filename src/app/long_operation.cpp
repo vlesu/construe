@@ -1,12 +1,16 @@
-// Long operations (app/long_operation.h, spec/app-ux.md §9.3, FX7-UI-006).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "app/long_operation.h"
 
-#include "app/messages.h"
-#include "app/theme.h"
+#include "app_widgets/messages.h"
+#include "app_widgets/theme.h"
 
-#include "base/thread.h"
+#include "base_util/thread.h"
 
 #include <QApplication>
+#include <QCloseEvent>
 #include <QDialog>
 #include <QElapsedTimer>
 #include <QEventLoop>
@@ -17,17 +21,35 @@
 #include <QVBoxLayout>
 
 #include <atomic>
+#include <functional>
 #include <memory>
 #include <thread>
 
 namespace construe::app {
 
 namespace {
+class AbortDialog : public QDialog {
+public:
+    using QDialog::QDialog;
+    std::function<void()> onAbort;
+    void reject() override {
+        if (onAbort) onAbort();
+    }
+
+protected:
+    void closeEvent(QCloseEvent* e) override {
+        e->ignore();
+        if (onAbort) onAbort();
+    }
+};
+}
+
+namespace {
 
 std::atomic<bool> g_hold{false};
 std::atomic<bool> g_release{false};
 
-}  // namespace
+}
 
 void LongOperation::setHoldForTest(bool hold) {
     g_hold = hold;
@@ -40,12 +62,11 @@ bool LongOperation::run(QWidget* parent, const QString& title, const std::functi
     auto cancel = std::make_shared<Cancel>();
     auto done = std::make_shared<std::atomic<bool>>(false);
     const bool hold = g_hold.load();
-    WorkerThread worker([cancel, done, hold, &work] {  // explicit stack size on macOS (base/thread.h)
+    WorkerThread worker([cancel, done, hold, &work] {
         while (hold && !g_release && !cancel->isRequested()) std::this_thread::sleep_for(std::chrono::milliseconds(LONG_OP_POLL_MS));
         if (!cancel->isRequested()) work(cancel.get());
         *done = true;
     });
-    // Until the window appears, the interface draws but takes no input (the command is in progress).
     QApplication::setOverrideCursor(Qt::WaitCursor);
     {
         QElapsedTimer t;
@@ -57,7 +78,7 @@ bool LongOperation::run(QWidget* parent, const QString& title, const std::functi
     }
     QApplication::restoreOverrideCursor();
     if (!*done) {
-        QDialog dlg(parent);
+        AbortDialog dlg(parent);
         dlg.setObjectName("longOperationDialog");
         dlg.setWindowTitle(text("ui.longOp.window"));
         dlg.setModal(true);
@@ -68,16 +89,18 @@ bool LongOperation::run(QWidget* parent, const QString& title, const std::functi
         v->addWidget(label);
         auto* bar = new QProgressBar;
         bar->setObjectName("longOperationProgress");
-        bar->setRange(0, 0);  // busy until the operation reports its steps
+        bar->setRange(0, 0);
         v->addWidget(bar);
         auto* abort = new QPushButton(text("ui.longOp.abort"));
         abort->setObjectName("longOperationAbort");
         v->addWidget(abort, 0, Qt::AlignRight);
-        QObject::connect(abort, &QPushButton::clicked, &dlg, [cancel, abort] {
+        auto requestAbort = [cancel, abort] {
             cancel->requested = true;
             abort->setEnabled(false);
             abort->setText(text("ui.longOp.aborting"));
-        });
+        };
+        QObject::connect(abort, &QPushButton::clicked, &dlg, requestAbort);
+        dlg.onAbort = requestAbort;
         QTimer poll;
         QObject::connect(&poll, &QTimer::timeout, &dlg, [&] {
             if (*done) return dlg.accept();
@@ -88,7 +111,7 @@ bool LongOperation::run(QWidget* parent, const QString& title, const std::functi
             }
         });
         poll.start(LONG_OP_POLL_MS);
-        dlg.exec();  // Esc and the window cross are aborts as well: the window closes only when the work has stopped
+        dlg.exec();
         while (!*done) {
             cancel->requested = true;
             QApplication::processEvents(QEventLoop::ExcludeUserInputEvents, LONG_OP_POLL_MS);
@@ -99,4 +122,4 @@ bool LongOperation::run(QWidget* parent, const QString& title, const std::functi
     return !cancel->isRequested();
 }
 
-}  // namespace construe::app
+}

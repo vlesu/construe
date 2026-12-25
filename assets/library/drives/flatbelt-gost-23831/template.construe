@@ -1,0 +1,90 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 15,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 13,
+    "constraint": 13,
+    "variable": 11
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "100-ТК-200-2", "comment": "Ширина и ткань"},
+    {"id": "v2", "name": "b", "expr": "100 mm", "comment": "Ширина ремня"},
+    {"id": "v3", "name": "strength", "expr": "200", "comment": "Номинальная прочность прокладки, Н/мм"},
+    {"id": "v4", "name": "fabric", "type": "string", "expr": "ТК-200-2", "comment": "Ткань прокладок"},
+    {"id": "v5", "name": "iMin", "expr": "3", "comment": "Наименьшее число прокладок"},
+    {"id": "v6", "name": "iMax", "expr": "4", "comment": "Наибольшее число прокладок"},
+    {"id": "v7", "name": "d0", "expr": "1.4 mm", "comment": "Толщина прокладки"},
+    {"id": "v8", "name": "i", "expr": "iMin", "comment": "Число прокладок"},
+    {"id": "v9", "name": "L", "expr": "if(b <= 90 mm, 8000 mm, if(b <= 250 mm, 20000 mm, 30000 mm))", "comment": "Длина ремня"},
+    {"id": "v10", "name": "delta", "expr": "i * d0", "comment": "Толщина ремня"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Ремень",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 3180.998861837907, "y": -50},
+            {"id": "e2", "type": "point", "x": 3185.198861837907, "y": -50},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 3185.198861837907, "y": -50},
+            {"id": "e5", "type": "point", "x": 3185.198861837907, "y": 50},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 3185.198861837907, "y": 50},
+            {"id": "e8", "type": "point", "x": 3180.998861837907, "y": 50},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 3180.998861837907, "y": 50},
+            {"id": "e11", "type": "point", "x": 3180.998861837907, "y": -50},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "L / (2 * pi) - delta / 2", "driving": true},
+            {"id": "c2", "type": "distanceY", "refs": ["origin", "e1"], "value": "-b/2", "driving": true},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "L / (2 * pi) + delta / 2", "driving": true},
+            {"id": "c4", "type": "distanceY", "refs": ["origin", "e4"], "value": "-b/2", "driving": true},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "L / (2 * pi) + delta / 2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "b/2", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "L / (2 * pi) - delta / 2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "b/2", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c11", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c12", "type": "coincident", "refs": ["e11", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

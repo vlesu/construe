@@ -1,0 +1,113 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 13,
+    "constraint": 13,
+    "variable": 34
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "180 mm", "comment": "Диаметр штока"},
+    {"id": "v2", "name": "D", "expr": "200 mm", "comment": "Диаметр цилиндра"},
+    {"id": "v3", "name": "H2", "expr": "24 mm", "comment": "Высота комплекта при числе манжет 2 (для справок)"},
+    {"id": "v4", "name": "H3", "expr": "28 mm", "comment": "Высота комплекта при числе манжет 3 (для справок)"},
+    {"id": "v5", "name": "H4", "expr": "33 mm", "comment": "Высота комплекта при числе манжет 4 (для справок)"},
+    {"id": "v6", "name": "H5", "expr": "38 mm", "comment": "Высота комплекта при числе манжет 5 (для справок)"},
+    {"id": "v7", "name": "H6", "expr": "43 mm", "comment": "Высота комплекта при числе манжет 6 (для справок)"},
+    {"id": "v8", "name": "H7", "expr": "48 mm", "comment": "Высота комплекта при числе манжет 7 (для справок)"},
+    {"id": "v9", "name": "H8", "expr": "52 mm", "comment": "Высота комплекта при числе манжет 8 (для справок)"},
+    {"id": "v10", "name": "H9", "expr": "57 mm", "comment": "Высота комплекта при числе манжет 9 (для справок)"},
+    {"id": "v11", "name": "H10", "expr": "62 mm", "comment": "Высота комплекта при числе манжет 10 (для справок)"},
+    {"id": "v12", "name": "c", "expr": "6 mm", "comment": "Заходная фаска в цилиндре (приложение 1, табл. 2)"},
+    {"id": "v13", "name": "K3", "expr": "10 mm", "comment": "Наименьший зазор K до затяжки при числе манжет 3 (приложение 1, табл. 3)"},
+    {"id": "v14", "name": "K4", "expr": "11 mm", "comment": "Наименьший зазор K до затяжки при числе манжет 4 (приложение 1, табл. 3)"},
+    {"id": "v15", "name": "K5", "expr": "12 mm", "comment": "Наименьший зазор K до затяжки при числе манжет 5 (приложение 1, табл. 3)"},
+    {"id": "v16", "name": "K6", "expr": "13 mm", "comment": "Наименьший зазор K до затяжки при числе манжет 6 (приложение 1, табл. 3)"},
+    {"id": "v17", "name": "K7", "expr": "14 mm", "comment": "Наименьший зазор K до затяжки при числе манжет 7 (приложение 1, табл. 3)"},
+    {"id": "v18", "name": "K8", "expr": "16 mm", "comment": "Наименьший зазор K до затяжки при числе манжет 8 (приложение 1, табл. 3)"},
+    {"id": "v19", "name": "K9", "expr": "17 mm", "comment": "Наименьший зазор K до затяжки при числе манжет 9 (приложение 1, табл. 3)"},
+    {"id": "v20", "name": "K10", "expr": "18 mm", "comment": "Наименьший зазор K до затяжки при числе манжет 10 (приложение 1, табл. 3)"},
+    {"id": "v21", "name": "eps3", "expr": "0.8 mm", "comment": "Начальное осевое сжатие ε при числе манжет 3 (приложение 1, табл. 3)"},
+    {"id": "v22", "name": "eps4", "expr": "0.9 mm", "comment": "Начальное осевое сжатие ε при числе манжет 4 (приложение 1, табл. 3)"},
+    {"id": "v23", "name": "eps5", "expr": "1.1 mm", "comment": "Начальное осевое сжатие ε при числе манжет 5 (приложение 1, табл. 3)"},
+    {"id": "v24", "name": "eps6", "expr": "1.3 mm", "comment": "Начальное осевое сжатие ε при числе манжет 6 (приложение 1, табл. 3)"},
+    {"id": "v25", "name": "eps7", "expr": "1.4 mm", "comment": "Начальное осевое сжатие ε при числе манжет 7 (приложение 1, табл. 3)"},
+    {"id": "v26", "name": "eps8", "expr": "1.6 mm", "comment": "Начальное осевое сжатие ε при числе манжет 8 (приложение 1, табл. 3)"},
+    {"id": "v27", "name": "eps9", "expr": "1.8 mm", "comment": "Начальное осевое сжатие ε при числе манжет 9 (приложение 1, табл. 3)"},
+    {"id": "v28", "name": "eps10", "expr": "1.9 mm", "comment": "Начальное осевое сжатие ε при числе манжет 10 (приложение 1, табл. 3)"},
+    {"id": "v29", "name": "n", "expr": "3", "comment": "Число шевронных манжет в комплекте (2…10)"},
+    {"id": "v30", "name": "H", "expr": "if(n == 2, H2, if(n == 3, H3, if(n == 4, H4, if(n == 5, H5, if(n == 6, H6, if(n == 7, H7, if(n == 8, H8, if(n == 9, H9, H10))))))))", "comment": "Высота комплекта"},
+    {"id": "v31", "name": "K", "expr": "if(n <= 3, K3, if(n == 4, K4, if(n == 5, K5, if(n == 6, K6, if(n == 7, K7, if(n == 8, K8, if(n == 9, K9, K10)))))))", "comment": "Наименьший зазор до затяжки при числе манжет n"},
+    {"id": "v32", "name": "eps", "expr": "if(n <= 3, eps3, if(n == 4, eps4, if(n == 5, eps5, if(n == 6, eps6, if(n == 7, eps7, if(n == 8, eps8, if(n == 9, eps9, eps10)))))))", "comment": "Начальное осевое сжатие при числе манжет n"},
+    {"id": "v33", "name": "grp", "type": "string", "expr": "2", "comment": "Группа резины (для обозначения)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Уплотнение",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 90, "y": 0},
+            {"id": "e2", "type": "point", "x": 100, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 100, "y": 0},
+            {"id": "e5", "type": "point", "x": 100, "y": 28},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 100, "y": 28},
+            {"id": "e8", "type": "point", "x": 90, "y": 28},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 90, "y": 28},
+            {"id": "e11", "type": "point", "x": 90, "y": 0},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "d/2", "driving": true},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "D/2", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "D/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "H", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "d/2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "H", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c11", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c12", "type": "coincident", "refs": ["e11", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

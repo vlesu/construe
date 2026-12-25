@@ -1,0 +1,195 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 1,
+  "id": "oring-groove",
+  "title": "Кольцо круглого сечения в канавке",
+  "description": "Канавка посадочного места по приложению ГОСТ 9833-73 и резиновое кольцо ГОСТ 9833-73 (обозначение по ГОСТ 18829-73) по диаметру вала (поршня) или отверстия корпуса; неподвижное или подвижное соединение; канавка — на заданном расстоянии от торца (solutions.md §12.5).",
+  "section": [
+    "Уплотнения"
+  ],
+  "inputs": [
+    {
+      "id": "cyl",
+      "type": "cylinder",
+      "title": "Вал (поршень) или отверстие корпуса"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "cyl"
+  },
+  "choices": [
+    {
+      "id": "side",
+      "title": "Канавка",
+      "type": "list",
+      "options": [
+        "shaft",
+        "bore"
+      ],
+      "labels": [
+        "На валу (поршне)",
+        "В отверстии корпуса"
+      ],
+      "default": "shaft"
+    },
+    {
+      "id": "joint",
+      "title": "Соединение",
+      "type": "table",
+      "options": [
+        "static",
+        "moving"
+      ],
+      "labels": [
+        "Неподвижное",
+        "Подвижное"
+      ],
+      "default": "static"
+    },
+    {
+      "id": "offset",
+      "title": "Расстояние от торца до канавки",
+      "type": "length",
+      "default": "5 mm"
+    }
+  ],
+  "tables": [
+    {
+      "id": "static",
+      "title": "Кольцо ГОСТ 9833, неподвижное соединение",
+      "library": "gost-9833.oring"
+    },
+    {
+      "id": "moving",
+      "title": "Кольцо ГОСТ 9833, подвижное соединение",
+      "library": "gost-9833-moving.oring"
+    }
+  ],
+  "rules": [
+    {
+      "select": "r",
+      "table": "$joint",
+      "where": [
+        [
+          "D",
+          "=",
+          "cyl.diameter"
+        ]
+      ],
+      "when": [
+        [
+          "side",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "select": "r",
+      "table": "$joint",
+      "where": [
+        [
+          "d",
+          "=",
+          "cyl.diameter"
+        ]
+      ],
+      "when": [
+        [
+          "side",
+          "=",
+          "bore"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "groove",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "cyl",
+      "when": [
+        [
+          "side",
+          "=",
+          "shaft"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "r.d3 / 2",
+            "offset"
+          ],
+          [
+            "cyl.diameter / 2 + 1 mm",
+            "offset"
+          ],
+          [
+            "cyl.diameter / 2 + 1 mm",
+            "offset + r.b"
+          ],
+          [
+            "r.d3 / 2",
+            "offset + r.b"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "grooveBore",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "cyl",
+      "when": [
+        [
+          "side",
+          "=",
+          "bore"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "cyl.diameter / 2 - 1 mm",
+            "offset"
+          ],
+          [
+            "r.D1 / 2",
+            "offset"
+          ],
+          [
+            "r.D1 / 2",
+            "offset + r.b"
+          ],
+          [
+            "cyl.diameter / 2 - 1 mm",
+            "offset + r.b"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ring",
+      "type": "part",
+      "title": "Кольцо",
+      "table": "$joint",
+      "row": "r",
+      "z": "offset + (r.b - r.d2) / 2",
+      "direction": "in"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 9833-73, ГОСТ 18829-73",
+      "note": "обозначения стандартов в названиях таблиц и вариантов; размеры — только из пакетов библиотеки"
+    }
+  ]
+}

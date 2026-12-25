@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+# Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 # Исходники сторонних проектов — только для изучения
 /refs/
 
@@ -8,6 +12,8 @@
 
 # Сборка
 /build/
+# Доска очереди — генерируется инструментом интегратора
+/status/
 # Пакет Windows и прочие выходные папки упаковки
 /dist/
 /out/
@@ -43,6 +49,14 @@ assets/fonts/*
 !assets/fonts/osifont-italic.LICENSE.txt
 !assets/fonts/osifont-lgpl3fe.ttf
 !assets/fonts/osifont-lgpl3fe.LICENSE.txt
+!assets/fonts/NotoSansSC-GB2312.ttf
+!assets/fonts/NotoSansSC-GB2312.LICENSE.txt
+!assets/fonts/NotoSansSC-Ext.ttf
+!assets/fonts/NotoSansSC-Ext.LICENSE.txt
+!assets/fonts/NotoSansJP-Kana.ttf
+!assets/fonts/NotoSansJP-Kana.LICENSE.txt
+!assets/fonts/NotoSansKR-Hangul.ttf
+!assets/fonts/NotoSansKR-Hangul.LICENSE.txt
 
 # Приватные документы (указание пользователя 2026-10-18): точные формулировки пользователя, непубликуемые материалы
 /docs/private/
@@ -50,3 +64,8 @@ assets/fonts/*
 __pycache__/
 # Ключи доступа (SSH к Mac и т. п.; указание пользователя 2026-11-03): только на компьютере пользователя, не в git
 /keys/
+# Пакет роли папки — пишут сборка пакета роли и хук старта сессии
+/.construe-role/
+
+# Local settings of a Claude Code session (approvals, MCP servers): per machine, never in git.
+/.claude/settings.local.json

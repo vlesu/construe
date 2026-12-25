@@ -12,6 +12,15 @@
     {
       "code": "ГОСТ 8328",
       "year": 1975
+    },
+    {
+      "code": "ISO 15",
+      "designation": "Подшипник {iso} ISO 15"
+    }
+  ],
+  "equivalents": [
+    {
+      "code": "GB/T 283"
     }
   ],
   "keyVariables": [

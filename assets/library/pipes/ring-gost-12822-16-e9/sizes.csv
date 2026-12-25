@@ -1,0 +1,25 @@
+name,DN,dn,dv,D2,b1,D5,D6,h2
+10,10,14 mm,15 mm,42 mm,12 mm,23 mm,35 mm,3 mm
+15,15,18 mm,19 mm,47 mm,12 mm,28 mm,40 mm,3 mm
+20,20,25 mm,26 mm,58 mm,14 mm,35 mm,51 mm,3 mm
+25,25,32 mm,33 mm,68 mm,14 mm,42 mm,58 mm,3 mm
+32,32,38 mm,39 mm,78 mm,16 mm,50 mm,66 mm,3 mm
+40,40,45 mm,46 mm,88 mm,16 mm,60 mm,76 mm,3 mm
+50,50,57 mm,59 mm,102 mm,16 mm,72 mm,88 mm,3 mm
+65,65,76 mm,78 mm,122 mm,18 mm,94 mm,110 mm,3 mm
+80,80,89 mm,91 mm,133 mm,18 mm,105 mm,121 mm,3 mm
+100А,100А,108 mm,110 mm,158 mm,20 mm,128 mm,150 mm,5 mm
+100Б,100Б,114 mm,116 mm,158 mm,20 mm,128 mm,150 mm,5 mm
+125А,125А,133 mm,135 mm,184 mm,20 mm,154 mm,176 mm,5 mm
+125Б,125Б,140 mm,142 mm,184 mm,20 mm,154 mm,176 mm,5 mm
+150А,150А,152 mm,154 mm,212 mm,22 mm,182 mm,204 mm,5 mm
+150Б,150Б,159 mm,161 mm,212 mm,22 mm,182 mm,204 mm,5 mm
+150В,150В,168 mm,170 mm,212 mm,22 mm,182 mm,204 mm,5 mm
+175,175,194 mm,196 mm,242 mm,22 mm,212 mm,234 mm,5 mm
+200,200,219 mm,222 mm,268 mm,22 mm,238 mm,260 mm,5 mm
+225,225,245 mm,245 mm,295 mm,24 mm,265 mm,287 mm,5 mm
+250,250,273 mm,273 mm,320 mm,24 mm,291 mm,313 mm,5 mm
+350,350,377 mm,377 mm,430 mm,26 mm,394 mm,422 mm,5 mm
+400,400,426 mm,426 mm,482 mm,28 mm,446 mm,474 mm,5 mm
+450,450,480 mm,480 mm,532 mm,28 mm,496 mm,524 mm,5 mm
+500,500,530 mm,530 mm,585 mm,30 mm,548 mm,576 mm,5 mm

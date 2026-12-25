@@ -1,28 +1,25 @@
-// Assembly cut and hole (spec/assembly.md §7г): the operation by parts of the virtual assembly state — each target
-// instance's part state is changed in part coordinates; part documents are not touched.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "regen/eval_common.h"
 
-#include "base/hash.h"
+#include "base_ids/hash.h"
+#include "kernel/kernel_build.h"
+#include "kernel/kernel_fwd.h"
+#include "kernel/kernel_measure.h"
+#include "regen/regen.h"
 
 namespace construe::regen {
 
 namespace {
 
-kernel::Motion kernelMotion(const Motion3& M) {
-    kernel::Motion km;
-    for (int i = 0; i < 9; ++i) km.r[size_t(i)] = M.R(i / 3, i % 3);
-    km.t = M.t;
-    return km;
-}
-
-Motion3 inverse(const Motion3& M) { return {M.R.transpose(), -(M.R.transpose() * M.t)}; }
-
-// Feature targets (§7г.1): instance paths; empty — "all".
 std::vector<std::string> featureTargets(const doc::Feature& f) {
-    if (const auto* x = f.extrude()) return x->targets;
+    if (const auto* x = f.extrude()) return x->targets();
+    if (const auto* r = f.revolve()) return r->targets();
     std::vector<std::string> out;
-    if (const auto* p = f.pattern(); p && p->def.contains("targets") && p->def["targets"].is_array())
-        for (const auto& t : p->def["targets"])
+    if (const auto* p = f.pattern(); p && p->def().contains("targets") && p->def()["targets"].is_array())
+        for (const auto& t : p->def()["targets"])
             if (t.is_string()) out.push_back(t.get<std::string>());
     return out;
 }
@@ -38,6 +35,43 @@ bool isTarget(const std::vector<std::string>& targets, const std::string& path) 
     return false;
 }
 
+struct FrameTarget {
+    std::string path;
+    FrameEntry* entry = nullptr;
+    size_t index = 0;
+    Json* record = nullptr;
+    Motion3 world;
+};
+
+std::vector<FrameTarget> frameTargets(const doc::Document& d, PartState& st) {
+    std::vector<FrameTarget> out;
+    if (st.frames.empty()) return out;
+    for (const auto& f : d.active().features()) {
+        auto it = st.frames.find(f->id());
+        if (it == st.frames.end()) continue;
+        FrameEntry& fe = it->second;
+        std::map<std::string, Json*> recs;
+        for (const char* key : {"members", "plates"})
+            if (fe.report.contains(key))
+                for (auto& m : fe.report[key])
+                    if (m.contains("id") && m.contains("world")) recs[m["id"].get<std::string>()] = &m;
+        for (size_t i = 0; i < fe.members.size(); ++i) {
+            auto r = recs.find(fe.members[i].first);
+            if (r == recs.end() || !fe.members[i].second) continue;
+            FrameTarget t;
+            t.path = f->id() + "/" + fe.members[i].first;
+            t.entry = &fe;
+            t.index = i;
+            t.record = r->second;
+            const auto& w = (*r->second)["world"];
+            for (int k = 0; k < 9; ++k) t.world.R(k / 3, k % 3) = w[size_t(k)].get<double>();
+            for (int k = 0; k < 3; ++k) t.world.t[k] = w[size_t(9 + k)].get<double>();
+            out.push_back(t);
+        }
+    }
+    return out;
+}
+
 bool separated(const BBox3& a, const BBox3& b) {
     if (a.isEmpty() || b.isEmpty()) return true;
     for (int k = 0; k < 3; ++k)
@@ -45,7 +79,7 @@ bool separated(const BBox3& a, const BBox3& b) {
     return false;
 }
 
-}  // namespace
+}
 
 void rebuildAssemblyState(const kernel::Kernel& k, PartState& v, const std::map<std::string, kernel::Shape>& world) {
     v.bodies.clear();
@@ -71,27 +105,39 @@ AssemblyPtr assemblyWithFeatures(const AssemblyPtr& a, const PartState& final, u
 
 namespace detail {
 
-// §7г.3 item 3: targets without a part — warnings (once per evaluation).
 void targetWarnings(Ctx& c, const PartState& st, const std::vector<std::string>& targets) {
     for (const auto& m : c.messages)
         if (m.e.code == "ASM_TARGET_NOT_FOUND") return;
+    auto off = [&](const std::string& t) {
+        for (const auto& in : c.d.active().instances())
+            if (in.suppressed() && covers(in.id(), t)) return true;
+        return false;
+    };
+    std::vector<std::string> members;
+    for (const auto& m : frameTargets(c.d, const_cast<PartState&>(st))) members.push_back(m.path);
     for (const auto& t : targets) {
         bool found = false;
         for (const auto& p : st.assemblyParts) found = found || covers(t, p.path);
-        if (!found) c.warning(Error("ASM_TARGET_NOT_FOUND").with("ref", t));
+        for (const auto& m : members) found = found || covers(t, m);
+        if (!found && !off(t)) c.warning(Error("ASM_TARGET_NOT_FOUND").with("ref", t));
     }
 }
 
 std::vector<kernel::Shape> operationBounds(Ctx& c, const PartState& st) {
     std::vector<kernel::Shape> out;
-    if (st.assemblyParts.empty()) {
+    if (st.assemblyParts.empty() && st.frames.empty()) {
         for (const auto& b : st.bodies) out.push_back(b.shape);
         return out;
     }
     const auto targets = featureTargets(c.f);
     targetWarnings(c, st, targets);
     for (const auto& b : st.bodies)
-        if (isTarget(targets, b.id.substr(0, b.id.rfind('/')))) out.push_back(b.shape);
+        if (isTarget(targets, refParent(b.id))) out.push_back(b.shape);
+    for (const auto& m : frameTargets(c.d, const_cast<PartState&>(st))) {
+        if (!isTarget(targets, m.path)) continue;
+        for (const auto& b : m.entry->members[m.index].second->bodies)
+            if (auto w = kernel::build(c.k).transform(b.shape, toKernel(m.world))) out.push_back(w->shape);
+    }
     return out;
 }
 
@@ -107,23 +153,31 @@ bool applyAssemblyOperation(Ctx& c, PartState& st, const std::string& operation,
 bool applyPartsOperation(Ctx& c, PartState& st, const std::string& operation, const ToolBuild& tool,
                          const std::function<bool(const std::string&)>& target, std::vector<std::string>& changedOut) {
     std::set<std::string> changed;
-    for (auto& part : st.assemblyParts) {
-        if (!target(part.path)) continue;
-        auto tl = c.k.transform(tool.shape, kernelMotion(inverse(part.world)));
+    auto cutLocal = [&](const Motion3& world, std::shared_ptr<const PartState>& partLocal) -> int {
+        auto tl = kernel::build(c.k).transform(tool.shape, toKernel(inverse(world)));
         if (!tl) {
             c.kernelError(tl.error());
-            return false;
+            return -1;
         }
         BBox3 box;
-        for (const auto& b : part.local->bodies) box.extend(c.k.bbox(b.shape));
-        if (separated(c.k.bbox(tl->shape), box)) continue;
-        // The part feature operation (regen.md §4.2 item 5) in part coordinates; "no effect" of a single part is not a message.
-        auto local = std::make_shared<PartState>(*part.local);
+        for (const auto& b : partLocal->bodies) box.extend(kernel::measure(c.k).bbox(b.shape));
+        std::shared_ptr<KnurlTool> knurl;
+        if (tool.knurl) {
+            const Motion3 m = inverse(world);
+            knurl = std::make_shared<KnurlTool>(*tool.knurl);
+            knurl->spec.origin = m.apply(tool.knurl->spec.origin);
+            knurl->spec.axis = m.applyDir(tool.knurl->spec.axis);
+            knurl->spec.xDir = m.applyDir(tool.knurl->spec.xDir);
+            knurl->motion = m * tool.knurl->motion;
+        }
+        if (separated(knurl ? knurlBox(knurl->spec) : kernel::measure(c.k).bbox(tl->shape), box)) return 0;
+        auto local = std::make_shared<PartState>(*partLocal);
         Ctx sub{c.k, c.d, c.f, c.fpath, c.vars, c.units, c.cancel, {}, false};
         ToolBuild tb;
         tb.shape = tl->shape;
         tb.bases = tool.bases;
         tb.ok = true;
+        tb.knurl = knurl;
         const bool ok = applyOperation(sub, *local, operation, tb);
         bool noEffect = false;
         for (auto& m : sub.messages) {
@@ -135,20 +189,36 @@ bool applyPartsOperation(Ctx& c, PartState& st, const std::string& operation, co
         }
         if (sub.cancelled) {
             c.cancelled = true;
-            return false;
+            return -1;
         }
-        if (!ok && !noEffect) return false;
-        if (noEffect) continue;
+        if (!ok && !noEffect) return -1;
+        if (noEffect) return 0;
         rename(c.k, *local);
-        nameTableMessages(c, *part.local, *local);
-        part.local = local;
+        nameTableMessages(c, *partLocal, *local);
+        partLocal = local;
+        return 1;
+    };
+    for (auto& part : st.assemblyParts) {
+        if (!target(part.path)) continue;
+        const int r = cutLocal(part.world, part.local);
+        if (r < 0) return false;
+        if (r == 0) continue;
         changed.insert(part.path);
         changedOut.push_back(part.path);
     }
-    // Bodies of unchanged parts keep their world shapes (§7г.2).
+    for (auto& m : frameTargets(c.d, st)) {
+        if (!target(m.path)) continue;
+        const int r = cutLocal(m.world, m.entry->members[m.index].second);
+        if (r < 0) return false;
+        if (r == 0) continue;
+        auto& cuts = (*m.record)["cuts"];
+        if (!cuts.is_array()) cuts = Json::array();
+        if (std::find(cuts.begin(), cuts.end(), c.f.id()) == cuts.end()) cuts.push_back(c.f.id());
+        changedOut.push_back(m.path);
+    }
     std::map<std::string, kernel::Shape> world;
     for (const auto& b : st.bodies)
-        if (!changed.count(b.id.substr(0, b.id.rfind('/')))) world[b.id] = b.shape;
+        if (!changed.count(refParent(b.id))) world[b.id] = b.shape;
     rebuildAssemblyState(c.k, st, world);
     return true;
 }
@@ -160,7 +230,6 @@ bool applyPartsHoleOperation(Ctx& c, PartState& st, const ToolBuild& tool, std::
     if (!applyPartsOperation(c, st, "cut", tool, [&](const std::string& path) { return isTarget(targets, path); }, sources)) return false;
     if (sources.empty()) c.warning(Error("REGEN_NO_EFFECT").with("name", std::string("cut")));
     changedAll = sources;
-    // The same part elsewhere in the assembly (§7г.6): its hole is a feature of the part — all its instances have it.
     const std::vector<AssemblyPart> parts = st.assemblyParts;
     for (const auto& src : sources) {
         const auto sp = std::find_if(parts.begin(), parts.end(), [&](const AssemblyPart& a) { return a.path == src; });
@@ -168,7 +237,7 @@ bool applyPartsHoleOperation(Ctx& c, PartState& st, const ToolBuild& tool, std::
         for (const auto& q : parts) {
             if (q.element != sp->element || q.file != sp->file) continue;
             if (std::find(changedAll.begin(), changedAll.end(), q.path) != changedAll.end()) continue;
-            auto moved = c.k.transform(tool.shape, kernelMotion(q.world * inverse(sp->world)));
+            auto moved = kernel::build(c.k).transform(tool.shape, toKernel(q.world * inverse(sp->world)));
             if (!moved) {
                 c.kernelError(moved.error());
                 return false;
@@ -183,6 +252,6 @@ bool applyPartsHoleOperation(Ctx& c, PartState& st, const ToolBuild& tool, std::
     return true;
 }
 
-}  // namespace detail
+}
 
-}  // namespace construe::regen
+}

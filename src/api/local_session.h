@@ -1,5 +1,7 @@
-// Local session factory (architecture.md §2): the only place where the kernel implementation is chosen.
-// The client depends on api and this factory, but not on kernel_occt.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
 #include "api/session.h"
@@ -10,4 +12,9 @@ namespace construe::api {
 
 std::unique_ptr<Session> createLocalSession(Callbacks callbacks = {});
 
-}  // namespace construe::api
+inline constexpr int COMPUTE_THREADS_MAX = 4;
+int defaultComputeThreads();
+void setComputeThreads(int n);
+int computeThreads();
+
+}

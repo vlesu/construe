@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
+#pragma once
+
+#if defined(_WIN32)
+#  if defined(CONSTRUE_CAM_BUILD)
+#    define CONSTRUE_CAM_API __declspec(dllexport)
+#  elif defined(CONSTRUE_CAM_SHARED)
+#    define CONSTRUE_CAM_API __declspec(dllimport)
+#  else
+#    define CONSTRUE_CAM_API
+#  endif
+#else
+#  define CONSTRUE_CAM_API __attribute__((visibility("default")))
+#endif

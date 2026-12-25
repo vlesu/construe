@@ -1,0 +1,131 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 1,
+  "id": "round-nut-lock",
+  "title": "Стопорение круглой шлицевой гайкой",
+  "description": "Гайка круглая шлицевая ГОСТ 11871-88 и шайба стопорная многолапчатая ГОСТ 11872-89 (тип Л или Н) по диаметру резьбы вала и паз в валу под внутреннюю лапку шайбы — стопорение подшипника или другой детали на валу (solutions.md §12.6).",
+  "section": [
+    "Детали соединений"
+  ],
+  "inputs": [
+    {
+      "id": "thread",
+      "type": "cylinder",
+      "title": "Резьбовая шейка вала"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец под шайбу (кольцо подшипника, втулка)"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "thread"
+  },
+  "choices": [
+    {
+      "id": "washer",
+      "title": "Шайба",
+      "type": "table",
+      "options": [
+        "washerL",
+        "washerN"
+      ],
+      "labels": [
+        "Лёгкая (тип Л)",
+        "Нормальная (тип Н)"
+      ],
+      "default": "washerL"
+    }
+  ],
+  "tables": [
+    {
+      "id": "nut",
+      "title": "Гайка ГОСТ 11871",
+      "library": "gost-11871.round-nut"
+    },
+    {
+      "id": "washerL",
+      "title": "Шайба ГОСТ 11872, тип Л",
+      "library": "gost-11872-l.lock-washer"
+    },
+    {
+      "id": "washerN",
+      "title": "Шайба ГОСТ 11872, тип Н",
+      "library": "gost-11872-n.lock-washer"
+    }
+  ],
+  "rules": [
+    {
+      "select": "n",
+      "table": "nut",
+      "where": [
+        [
+          "d",
+          "=",
+          "thread.diameter"
+        ]
+      ]
+    },
+    {
+      "select": "w",
+      "table": "$washer",
+      "where": [
+        [
+          "d",
+          "=",
+          "thread.diameter"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "groove",
+      "type": "cut",
+      "title": "Паз под лапку шайбы",
+      "parts": "thread",
+      "tool": {
+        "box": {
+          "x": [
+            "w.l - w.d1 / 2",
+            "thread.diameter / 2 + 1 mm"
+          ],
+          "y": [
+            "-w.b / 2",
+            "w.b / 2"
+          ],
+          "z": [
+            "-thread.length - 1 mm",
+            "0 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "washer",
+      "type": "part",
+      "title": "Шайба",
+      "table": "$washer",
+      "row": "w",
+      "z": "0 mm",
+      "direction": "out"
+    },
+    {
+      "id": "nut",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut",
+      "row": "n",
+      "z": "-w.s",
+      "direction": "out"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 11871-88, ГОСТ 11872-89",
+      "note": "обозначения стандартов в названиях таблиц и вариантов; размеры — только из пакетов библиотеки"
+    }
+  ]
+}

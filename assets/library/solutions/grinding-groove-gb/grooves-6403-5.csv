@@ -1,0 +1,10 @@
+name,b1,b2,h,r,dmin,dmax
+0.6,0.6 mm,2 mm,0.1 mm,0.2 mm,0 mm,10 mm
+1,1 mm,3 mm,0.2 mm,0.5 mm,0 mm,10 mm
+1.6,1.6 mm,3 mm,0.2 mm,0.5 mm,0 mm,10 mm
+2,2 mm,4 mm,0.3 mm,0.8 mm,10 mm,50 mm
+3,3 mm,4 mm,0.4 mm,1 mm,10 mm,50 mm
+4,4 mm,5 mm,0.4 mm,1 mm,50 mm,100 mm
+5,5 mm,5 mm,0.6 mm,1.6 mm,50 mm,100 mm
+8,8 mm,8 mm,0.8 mm,2 mm,100 mm,100000 mm
+10,10 mm,10 mm,1.2 mm,3 mm,100 mm,100000 mm

@@ -1,0 +1,226 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 4,
+    "feature": 5,
+    "entity": 37,
+    "constraint": 37,
+    "variable": 17,
+    "instance": 3
+  },
+  "variables": [
+    {"id": "v1", "name": "type", "type": "string", "expr": "LM200", "comment": "Типоразмер муфты (LM50…LM400)"},
+    {"id": "v2", "name": "Tn", "expr": "2000", "comment": "Номинальный крутящий момент Tn, Н·м"},
+    {"id": "v3", "name": "Tmax", "expr": "3600", "comment": "Наибольший крутящий момент Tmax, Н·м"},
+    {"id": "v4", "name": "n", "expr": "3750", "comment": "Допускаемая частота вращения [n], об/мин"},
+    {"id": "v5", "name": "d", "expr": "60 mm", "comment": "Диаметр отверстия d"},
+    {"id": "v6", "name": "l", "expr": "107 mm", "comment": "Длина отверстия типа Y L"},
+    {"id": "v7", "name": "D1", "expr": "200 mm", "comment": "Наружный диаметр кулачковой части D1"},
+    {"id": "v8", "name": "D2", "expr": "135 mm", "comment": "Диаметр ступицы D2"},
+    {"id": "v9", "name": "H", "expr": "48 mm", "comment": "Промежуток между полумуфтами H (упругий элемент)"},
+    {"id": "v10", "name": "I", "expr": "0.119", "comment": "Момент инерции, кг·м² (справочный)"},
+    {"id": "v11", "name": "mass", "expr": "33.0", "comment": "Масса муфты, кг (справочная)"},
+    {"id": "v12", "name": "D", "expr": "D1", "comment": "Наружный диаметр модели D1"},
+    {"id": "v13", "name": "Dh", "expr": "D2", "comment": "Диаметр ступицы модели D2"},
+    {"id": "v14", "name": "S", "expr": "H", "comment": "Промежуток модели H"},
+    {"id": "v15", "name": "fl", "expr": "l / 2", "comment": "Длина кулачковой части модели L/2 (правило модели)"},
+    {"id": "v16", "name": "L", "expr": "2 * l + H", "comment": "Общая длина муфты 2·L + H"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Полумуфта 1",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 30, "y": -107},
+            {"id": "e2", "type": "point", "x": 67.5, "y": -107},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 67.5, "y": -107},
+            {"id": "e5", "type": "point", "x": 67.5, "y": -53.5},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 67.5, "y": -53.5},
+            {"id": "e8", "type": "point", "x": 100, "y": -53.5},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 100, "y": -53.5},
+            {"id": "e11", "type": "point", "x": 100, "y": 0},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"},
+            {"id": "e13", "type": "point", "x": 100, "y": 0},
+            {"id": "e14", "type": "point", "x": 30, "y": 0},
+            {"id": "e15", "type": "line", "p1": "e13", "p2": "e14"},
+            {"id": "e16", "type": "point", "x": 30, "y": 0},
+            {"id": "e17", "type": "point", "x": 30, "y": -107},
+            {"id": "e18", "type": "line", "p1": "e16", "p2": "e17"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "d/2", "driving": true},
+            {"id": "c2", "type": "distanceY", "refs": ["origin", "e1"], "value": "-l", "driving": true},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "Dh/2", "driving": true},
+            {"id": "c4", "type": "distanceY", "refs": ["origin", "e4"], "value": "-l", "driving": true},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "Dh/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "-fl", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "D/2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "-fl", "driving": true},
+            {"id": "c9", "type": "distanceX", "refs": ["origin", "e13"], "value": "D/2", "driving": true},
+            {"id": "c10", "type": "horizontal", "refs": ["origin", "e13"]},
+            {"id": "c11", "type": "distanceX", "refs": ["origin", "e16"], "value": "d/2", "driving": true},
+            {"id": "c12", "type": "horizontal", "refs": ["origin", "e16"]},
+            {"id": "c13", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c14", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c15", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c16", "type": "coincident", "refs": ["e11", "e13"]},
+            {"id": "c17", "type": "coincident", "refs": ["e14", "e16"]},
+            {"id": "c18", "type": "coincident", "refs": ["e17", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    },
+    {
+      "id": "el2",
+      "kind": "part",
+      "name": "Полумуфта 2",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e19", "type": "point", "x": 30, "y": 155},
+            {"id": "e20", "type": "point", "x": 67.5, "y": 155},
+            {"id": "e21", "type": "line", "p1": "e19", "p2": "e20"},
+            {"id": "e22", "type": "point", "x": 67.5, "y": 155},
+            {"id": "e23", "type": "point", "x": 67.5, "y": 101.5},
+            {"id": "e24", "type": "line", "p1": "e22", "p2": "e23"},
+            {"id": "e25", "type": "point", "x": 67.5, "y": 101.5},
+            {"id": "e26", "type": "point", "x": 100, "y": 101.5},
+            {"id": "e27", "type": "line", "p1": "e25", "p2": "e26"},
+            {"id": "e28", "type": "point", "x": 100, "y": 101.5},
+            {"id": "e29", "type": "point", "x": 100, "y": 48},
+            {"id": "e30", "type": "line", "p1": "e28", "p2": "e29"},
+            {"id": "e31", "type": "point", "x": 100, "y": 48},
+            {"id": "e32", "type": "point", "x": 30, "y": 48},
+            {"id": "e33", "type": "line", "p1": "e31", "p2": "e32"},
+            {"id": "e34", "type": "point", "x": 30, "y": 48},
+            {"id": "e35", "type": "point", "x": 30, "y": 155},
+            {"id": "e36", "type": "line", "p1": "e34", "p2": "e35"}
+          ],
+          "constraints": [
+            {"id": "c19", "type": "distanceX", "refs": ["origin", "e19"], "value": "d/2", "driving": true},
+            {"id": "c20", "type": "distanceY", "refs": ["origin", "e19"], "value": "L - 2*l - (-l)", "driving": true},
+            {"id": "c21", "type": "distanceX", "refs": ["origin", "e22"], "value": "Dh/2", "driving": true},
+            {"id": "c22", "type": "distanceY", "refs": ["origin", "e22"], "value": "L - 2*l - (-l)", "driving": true},
+            {"id": "c23", "type": "distanceX", "refs": ["origin", "e25"], "value": "Dh/2", "driving": true},
+            {"id": "c24", "type": "distanceY", "refs": ["origin", "e25"], "value": "L - 2*l - (-fl)", "driving": true},
+            {"id": "c25", "type": "distanceX", "refs": ["origin", "e28"], "value": "D/2", "driving": true},
+            {"id": "c26", "type": "distanceY", "refs": ["origin", "e28"], "value": "L - 2*l - (-fl)", "driving": true},
+            {"id": "c27", "type": "distanceX", "refs": ["origin", "e31"], "value": "D/2", "driving": true},
+            {"id": "c28", "type": "distanceY", "refs": ["origin", "e31"], "value": "L - 2*l", "driving": true},
+            {"id": "c29", "type": "distanceX", "refs": ["origin", "e34"], "value": "d/2", "driving": true},
+            {"id": "c30", "type": "distanceY", "refs": ["origin", "e34"], "value": "L - 2*l", "driving": true},
+            {"id": "c31", "type": "coincident", "refs": ["e20", "e22"]},
+            {"id": "c32", "type": "coincident", "refs": ["e23", "e25"]},
+            {"id": "c33", "type": "coincident", "refs": ["e26", "e28"]},
+            {"id": "c34", "type": "coincident", "refs": ["e29", "e31"]},
+            {"id": "c35", "type": "coincident", "refs": ["e32", "e34"]},
+            {"id": "c36", "type": "coincident", "refs": ["e35", "e19"]}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    },
+    {
+      "id": "el3",
+      "kind": "assembly",
+      "name": "Муфта упругая",
+      "instances": [
+        {
+          "id": "i1",
+          "name": "Полумуфта 1 <1>",
+          "ref": {
+            "element": "el1"
+          },
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "fixed": true
+        },
+        {
+          "id": "i2",
+          "name": "Полумуфта 2 <1>",
+          "ref": {
+            "element": "el2"
+          },
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

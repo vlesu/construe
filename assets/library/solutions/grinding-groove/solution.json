@@ -1,0 +1,204 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "grinding-groove",
+  "title": "Канавка для выхода шлифовального круга",
+  "description": "Канавка для выхода шлифовального круга ГОСТ 8820 при круглом шлифовании (исполнение 1) у уступа — по наружному или внутреннему цилиндру; размеры — по диаметру шлифуемой поверхности (solutions.md §12.4).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "inputs": [
+    {
+      "id": "surface",
+      "type": "cylinder",
+      "title": "Шлифуемая поверхность"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Уступ"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "surface"
+  },
+  "choices": [
+    {
+      "id": "side",
+      "title": "Шлифование",
+      "type": "list",
+      "options": [
+        "ext",
+        "int"
+      ],
+      "labels": [
+        "По наружному цилиндру",
+        "По внутреннему цилиндру"
+      ],
+      "default": "ext"
+    }
+  ],
+  "tables": [
+    {
+      "id": "grooves",
+      "title": "ГОСТ 8820, канавки при круглом шлифовании",
+      "file": "grooves-8820.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "g",
+      "table": "grooves",
+      "where": [
+        [
+          "dmin",
+          "<",
+          "surface.diameter"
+        ],
+        [
+          "dmax",
+          ">=",
+          "surface.diameter"
+        ]
+      ]
+    },
+    {
+      "let": "bottom",
+      "expr": "surface.diameter - g.x1",
+      "when": [
+        [
+          "side",
+          "=",
+          "ext"
+        ]
+      ]
+    },
+    {
+      "let": "bottom",
+      "expr": "surface.diameter + g.x2",
+      "when": [
+        [
+          "side",
+          "=",
+          "int"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "groove",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "surface",
+      "when": [
+        [
+          "side",
+          "=",
+          "ext"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "surface.diameter / 2 + 1 mm",
+            "0 mm"
+          ],
+          [
+            "(bottom) / 2 + (g.r1)",
+            "0 mm"
+          ],
+          {
+            "to": [
+              "(bottom) / 2",
+              "-(g.r1)"
+            ],
+            "through": [
+              "(bottom) / 2 + (g.r1) - (g.r1) * sqrt(0.5)",
+              "-(g.r1) + (g.r1) * sqrt(0.5)"
+            ]
+          },
+          [
+            "(bottom) / 2",
+            "-(g.b) + (g.r)"
+          ],
+          {
+            "to": [
+              "(bottom) / 2 + (g.r)",
+              "-(g.b)"
+            ],
+            "through": [
+              "(bottom) / 2 + (g.r) - (g.r) * sqrt(0.5)",
+              "-(g.b) + (g.r) - (g.r) * sqrt(0.5)"
+            ]
+          },
+          [
+            "surface.diameter / 2 + 1 mm",
+            "-(g.b)"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "grooveInt",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "surface",
+      "when": [
+        [
+          "side",
+          "=",
+          "int"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "max(surface.diameter / 2 - 1 mm, 0 mm)",
+            "0 mm"
+          ],
+          [
+            "(bottom) / 2 - (g.r1)",
+            "0 mm"
+          ],
+          {
+            "to": [
+              "(bottom) / 2",
+              "-(g.r1)"
+            ],
+            "through": [
+              "(bottom) / 2 - (g.r1) + (g.r1) * sqrt(0.5)",
+              "-(g.r1) + (g.r1) * sqrt(0.5)"
+            ]
+          },
+          [
+            "(bottom) / 2",
+            "-(g.b) + (g.r)"
+          ],
+          {
+            "to": [
+              "(bottom) / 2 - (g.r)",
+              "-(g.b)"
+            ],
+            "through": [
+              "(bottom) / 2 - (g.r) + (g.r) * sqrt(0.5)",
+              "-(g.b) + (g.r) - (g.r) * sqrt(0.5)"
+            ]
+          },
+          [
+            "max(surface.diameter / 2 - 1 mm, 0 mm)",
+            "-(g.b)"
+          ]
+        ]
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 8820-69",
+      "table": "Канавки для выхода шлифовального круга при круглом шлифовании, исполнения 1, 2 — grooves-8820.csv",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из своих таблиц и hole-tables.json"
+    }
+  ]
+}

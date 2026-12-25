@@ -1,0 +1,216 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 5,
+  "id": "gost-r-50894.star-p2",
+  "title": "Муфта упругая со звездочкой, перспективный ряд, исполнение 2",
+  "description": "Модель: элемент-сборка из двух полумуфт и звёздочки по приложениям А, Б. Полумуфта — ступица d1 и фланец D толщиной tf у торца вала «Сверху», отверстие d длиной l (короткие концы валов по ГОСТ 12080) с фасками c и шпоночным пазом b (размер d + t1 = h); n кулачков высотой lc на торце фланца — между лучами звёздочки (2 при моменте до 10 Н·м, 3 — свыше). Звёздочка — 2n лучей шириной Bs до диаметра Ds со ступицей ds, толщиной Hs посередине промежутка L − 2l; вторая полумуфта зеркальна первой. Скругления, радиусы и фаски кулачков не моделируются. Ось — Y, торец первого вала — плоскость «Сверху». Типоразмер — номинальный крутящий момент T и диаметр d. Вторая полумуфта (п. 3.4) — диаметр d2 того же момента и исполнение e2 (выбор при вставке; по умолчанию — как у первой), её отверстие, ступица и паз — по таблицам; обозначение тогда дополняется «-e2» (другое исполнение) или «-d2-e2» (другой диаметр).",
+  "section": [
+    "Муфты",
+    "Упругие со звездочкой"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ Р 50894",
+      "year": 1996
+    }
+  ],
+  "element": "el4",
+  "keyVariables": [
+    "T",
+    "d"
+  ],
+  "defaultSize": "160-32",
+  "designation": "Муфта П{index}-{T}-{d}-2{d2x:seg}{e2x:seg} ГОСТ Р 50894-96",
+  "source": [
+    {
+      "standard": "ГОСТ Р 50894-96",
+      "table": "Таблица 2",
+      "note": "T, d рядов 1 и 2, D, l, L и масса исполнения 2 — по таблице 2 (перспективный ряд, индекс П; моменты со звёздочкой — предварительные); строки со знаком «—» исполнения не включены; h, b, d1, tf — по таблице А.3, А.4, Ds, ds, Bs, Hs — по таблицам Б.1, Б.2 (§38.10); климатическое исполнение в обозначение не входит"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "i1/axis:y",
+      "label": "Вал",
+      "matchDiameter": true,
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "i1/plane:top",
+      "flip": true,
+      "label": "Торец вала",
+      "optional": true
+    },
+    {
+      "name": "axis2",
+      "kind": "axis",
+      "ref": "i2/axis:y",
+      "label": "Вал 2",
+      "optional": true,
+      "matchDiameter": true,
+      "diameterKey": "d2"
+    },
+    {
+      "name": "face2",
+      "kind": "plane",
+      "ref": "i2/f11",
+      "label": "Торец вала 2",
+      "optional": true
+    }
+  ],
+  "options": [
+    {
+      "variable": "d2",
+      "title": "Диаметр второй полумуфты",
+      "values": [
+        {
+          "value": "d",
+          "label": "как у первой"
+        },
+        {
+          "value": "6 mm",
+          "label": "6",
+          "when": "D == 32 mm"
+        },
+        {
+          "value": "7 mm",
+          "label": "7",
+          "when": "D == 32 mm"
+        },
+        {
+          "value": "8 mm",
+          "label": "8",
+          "when": "D == 40 mm"
+        },
+        {
+          "value": "9 mm",
+          "label": "9",
+          "when": "D == 40 mm"
+        },
+        {
+          "value": "10 mm",
+          "label": "10",
+          "when": "D == 40 mm or D == 45 mm"
+        },
+        {
+          "value": "11 mm",
+          "label": "11",
+          "when": "D == 40 mm or D == 45 mm or D == 48 mm"
+        },
+        {
+          "value": "12 mm",
+          "label": "12",
+          "when": "D == 45 mm or D == 48 mm or D == 53 mm"
+        },
+        {
+          "value": "14 mm",
+          "label": "14",
+          "when": "D == 45 mm or D == 48 mm or D == 53 mm or D == 63 mm"
+        },
+        {
+          "value": "16 mm",
+          "label": "16",
+          "when": "D == 48 mm or D == 53 mm or D == 63 mm or D == 75 mm"
+        },
+        {
+          "value": "18 mm",
+          "label": "18",
+          "when": "D == 53 mm or D == 63 mm or D == 75 mm"
+        },
+        {
+          "value": "19 mm",
+          "label": "19",
+          "when": "D == 63 mm or D == 75 mm"
+        },
+        {
+          "value": "20 mm",
+          "label": "20",
+          "when": "D == 63 mm or D == 75 mm or D == 85 mm"
+        },
+        {
+          "value": "22 mm",
+          "label": "22",
+          "when": "D == 75 mm or D == 85 mm or D == 100 mm"
+        },
+        {
+          "value": "24 mm",
+          "label": "24",
+          "when": "D == 85 mm or D == 100 mm"
+        },
+        {
+          "value": "25 mm",
+          "label": "25",
+          "when": "D == 85 mm or D == 100 mm or D == 110 mm"
+        },
+        {
+          "value": "28 mm",
+          "label": "28",
+          "when": "D == 85 mm or D == 100 mm or D == 110 mm"
+        },
+        {
+          "value": "30 mm",
+          "label": "30",
+          "when": "D == 100 mm or D == 110 mm"
+        },
+        {
+          "value": "32 mm",
+          "label": "32",
+          "when": "D == 100 mm or D == 110 mm or D == 135 mm"
+        },
+        {
+          "value": "35 mm",
+          "label": "35",
+          "when": "D == 110 mm or D == 135 mm"
+        },
+        {
+          "value": "36 mm",
+          "label": "36",
+          "when": "D == 110 mm or D == 135 mm"
+        },
+        {
+          "value": "38 mm",
+          "label": "38",
+          "when": "D == 166 mm"
+        },
+        {
+          "value": "40 mm",
+          "label": "40",
+          "when": "D == 135 mm or D == 166 mm"
+        },
+        {
+          "value": "42 mm",
+          "label": "42",
+          "when": "D == 135 mm or D == 166 mm"
+        },
+        {
+          "value": "45 mm",
+          "label": "45",
+          "when": "D == 135 mm or D == 166 mm"
+        },
+        {
+          "value": "48 mm",
+          "label": "48",
+          "when": "D == 166 mm"
+        }
+      ]
+    },
+    {
+      "variable": "e2",
+      "title": "Исполнение второй полумуфты",
+      "values": [
+        {
+          "value": "2",
+          "label": "как у первой"
+        },
+        {
+          "value": "1",
+          "label": "1 — для длинных концов валов"
+        }
+      ]
+    }
+  ]
+}

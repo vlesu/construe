@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "id": "pin",
   "title": "Штифт",
-  "description": "Отверстие через пакет деталей и штифт цилиндрический ГОСТ 3128 (отверстие H7) или конический ГОСТ 3129, ГОСТ 9464, ГОСТ 9465 (коническое отверстие 1:50); длина — наименьшая стандартная, не короче пакета (solutions.md §12.2).",
+  "description": "Отверстие через пакет деталей и штифт библиотеки: цилиндрический (ГОСТ 3128, 24296, 12207; отверстие H7), конический (ГОСТ 3129, 9464, 9465; коническое отверстие 1:50) или насечённый с головкой (ГОСТ Р ИСО 8746, 8747; отверстие H11, под потайную головку — с зенковкой 75°), шплинт (ГОСТ 397; отверстие — условный диаметр, длина — с запасом 2·d на разводку концов); длина — наименьшая стандартная, не короче пакета (solutions.md §12.2).",
   "section": [
     "Крепёж"
   ],
@@ -14,15 +14,39 @@
       "title": "Грань"
     },
     {
+      "id": "hole",
+      "type": "cylinder",
+      "title": "Ось отверстия",
+      "optional": true
+    },
+    {
       "id": "point",
       "type": "point",
       "title": "Точка",
+      "optional": true,
       "face": "face"
+    },
+    {
+      "id": "farFace",
+      "type": "face",
+      "title": "Дальняя грань пакета",
+      "optional": true
     }
   ],
   "frame": {
     "face": "face",
-    "point": "point"
+    "axis": "hole",
+    "point": "point",
+    "packEnd": "farFace",
+    "packEndRequired": [
+      [
+        [
+          "kind.kind",
+          "=",
+          "splitPin"
+        ]
+      ]
+    ]
   },
   "pack": {
     "probe": "d"
@@ -44,6 +68,65 @@
         "Конический с внутренней резьбой ГОСТ 9464",
         "Конический с резьбовой цапфой ГОСТ 9465"
       ],
+      "query": [
+        {
+          "kind": [
+            "pin"
+          ],
+          "columns": [
+            "d",
+            "l"
+          ]
+        },
+        {
+          "kind": [
+            "taperPin"
+          ],
+          "columns": [
+            "d",
+            "l"
+          ]
+        },
+        {
+          "kind": [
+            "taperPinThreaded"
+          ],
+          "columns": [
+            "d",
+            "l",
+            "b"
+          ]
+        },
+        {
+          "kind": [
+            "headPin"
+          ],
+          "columns": [
+            "d",
+            "L",
+            "D"
+          ]
+        },
+        {
+          "kind": [
+            "headPinCountersunk"
+          ],
+          "columns": [
+            "d",
+            "L",
+            "D"
+          ]
+        },
+        {
+          "kind": [
+            "splitPin"
+          ],
+          "columns": [
+            "d",
+            "l"
+          ]
+        }
+      ],
       "default": "pin3128"
     },
     {
@@ -55,6 +138,40 @@
         "column": "d"
       },
       "default": "6 mm"
+    },
+    {
+      "id": "autoLength",
+      "title": "Подбирать длину автоматически",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "pinLength",
+      "title": "Длина, мм",
+      "type": "value",
+      "from": {
+        "table": "$kind",
+        "column": "l"
+      },
+      "label": "{value}",
+      "auto": {
+        "choice": "autoLength",
+        "row": "p"
+      }
+    },
+    {
+      "id": "pinLengthL",
+      "title": "Длина, мм",
+      "type": "value",
+      "from": {
+        "table": "$kind",
+        "column": "L"
+      },
+      "label": "{value}",
+      "auto": {
+        "choice": "autoLength",
+        "row": "p"
+      }
     }
   ],
   "tables": [
@@ -86,7 +203,7 @@
     },
     {
       "select": "q",
-      "table": "pin9465",
+      "table": "$kind",
       "where": [
         [
           "d",
@@ -96,9 +213,9 @@
       ],
       "when": [
         [
-          "kind",
+          "kind.kind",
           "=",
-          "pin9465"
+          "taperPinThreaded"
         ]
       ]
     },
@@ -107,9 +224,20 @@
       "expr": "pack.thickness + q.b",
       "when": [
         [
-          "kind",
+          "kind.kind",
           "=",
-          "pin9465"
+          "taperPinThreaded"
+        ]
+      ]
+    },
+    {
+      "let": "Lmin",
+      "expr": "pack.thickness + 2 * d",
+      "when": [
+        [
+          "kind.kind",
+          "=",
+          "splitPin"
         ]
       ]
     },
@@ -131,26 +259,225 @@
       "order": [
         "l",
         "asc"
+      ],
+      "when": [
+        [
+          "autoLength",
+          "=",
+          true
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "headPin"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "headPinCountersunk"
+        ]
+      ],
+      "nearest": true
+    },
+    {
+      "select": "p",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          "=",
+          "pinLength"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          false
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "headPin"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "headPinCountersunk"
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "L",
+          ">=",
+          "Lmin"
+        ]
+      ],
+      "order": [
+        "L",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          true
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "pin"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "taperPin"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "taperPinThreaded"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "L",
+          "=",
+          "pinLengthL"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          false
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "pin"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "taperPin"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "taperPinThreaded"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "splitPin"
+        ]
       ]
     },
     {
       "let": "lc",
-      "expr": "p.l"
+      "expr": "p.l",
+      "when": [
+        [
+          "kind.kind",
+          "!=",
+          "pin"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "headPin"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "headPinCountersunk"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "splitPin"
+        ]
+      ]
     },
     {
       "let": "lc",
       "expr": "p.l - p.b",
       "when": [
         [
-          "kind",
+          "kind.kind",
           "=",
-          "pin9465"
+          "taperPinThreaded"
         ]
       ]
     },
     {
       "let": "D0",
-      "expr": "d + lc / 50"
+      "expr": "d + lc / 50",
+      "when": [
+        [
+          "kind.kind",
+          "!=",
+          "pin"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "headPin"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "headPinCountersunk"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "let": "Hk",
+      "expr": "(p.D - d) / 2 / tan(37.5 deg)",
+      "when": [
+        [
+          "kind.kind",
+          "=",
+          "headPinCountersunk"
+        ]
+      ]
     }
   ],
   "outputs": [
@@ -162,9 +489,114 @@
       "fit": "H7",
       "when": [
         [
-          "kind",
+          "kind.kind",
           "=",
-          "pin3128"
+          "pin"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "pack.thickness + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.thickness + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "holeGrooved",
+      "type": "cut",
+      "title": "Отверстие под штифт",
+      "parts": "pack",
+      "fit": "H11",
+      "when": [
+        [
+          "kind.kind",
+          "=",
+          "headPin"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "pack.thickness + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.thickness + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "holeGroovedCountersunk",
+      "type": "cut",
+      "title": "Отверстие с зенковкой",
+      "parts": "pack",
+      "fit": "H11",
+      "when": [
+        [
+          "kind.kind",
+          "=",
+          "headPinCountersunk"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "p.D / 2 + (p.D - d) / (2 * Hk) * 1 mm",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "Hk"
+          ],
+          [
+            "d / 2",
+            "pack.thickness + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.thickness + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "holeSplit",
+      "type": "cut",
+      "title": "Отверстие под шплинт",
+      "parts": "pack",
+      "when": [
+        [
+          "kind.kind",
+          "=",
+          "splitPin"
         ]
       ],
       "tool": {
@@ -195,9 +627,24 @@
       "parts": "pack",
       "when": [
         [
-          "kind",
+          "kind.kind",
           "!=",
-          "pin3128"
+          "pin"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "headPin"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "headPinCountersunk"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "splitPin"
         ]
       ],
       "tool": {
@@ -228,7 +675,56 @@
       "table": "$kind",
       "row": "p",
       "z": "0 mm",
-      "direction": "in"
+      "direction": "in",
+      "when": [
+        [
+          "kind.kind",
+          "!=",
+          "headPin"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "headPinCountersunk"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "id": "pinHead",
+      "type": "part",
+      "title": "Штифт",
+      "table": "$kind",
+      "row": "p",
+      "z": "0 mm",
+      "direction": "out",
+      "when": [
+        [
+          "kind.kind",
+          "!=",
+          "pin"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "taperPin"
+        ],
+        [
+          "kind.kind",
+          "!=",
+          "taperPinThreaded"
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 3128-70, ГОСТ 3129-70, ГОСТ 9464-79, ГОСТ 9465-79",
+      "note": "обозначения стандартов в названиях таблиц и вариантов; размеры — только из пакетов библиотеки, своих таблиц и hole-tables.json"
     }
   ]
 }

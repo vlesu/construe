@@ -1,0 +1,20 @@
+{
+  "format": "construe-cam-machines",
+  "version": 1,
+  "description": "Встроенные типовые станки (cam.md §3): по одному каждого вида; значения — типовые для станков такого класса, проверьте по своему станку.",
+  "machines": [
+    {"id": "mill3-typical", "name": "Фрезерный 3 оси (типовой)", "kind": "mill3",
+     "travel": {"x": [0, 600], "y": [0, 400], "z": [-450, 0]},
+     "spindle": [100, 10000], "feedMax": 10000, "rapid": 24000,
+     "magazine": {"slots": 24, "changeTime": 6, "toolLengthMax": 250, "toolDiameterMax": 80}, "post": "fanuc"},
+    {"id": "mill32-typical", "name": "Фрезерный 3+2 с поворотным столом B (типовой)", "kind": "mill3+2",
+     "travel": {"x": [0, 500], "y": [0, 400], "z": [-400, 0]},
+     "rotary": {"axis": "B", "center": [250, 200, -300], "limits": [-120, 120]},
+     "spindle": [100, 12000], "feedMax": 10000, "rapid": 30000,
+     "magazine": {"slots": 30, "changeTime": 5, "toolLengthMax": 250, "toolDiameterMax": 80}, "post": "fanuc"},
+    {"id": "lathe-typical", "name": "Токарный 2 оси (типовой)", "kind": "lathe",
+     "travel": {"x": [-10, 150], "z": [-300, 50]},
+     "spindle": [50, 4000], "feedMax": 6000, "rapid": 15000,
+     "magazine": {"slots": 12, "changeTime": 1, "toolLengthMax": 150, "toolDiameterMax": 40}, "post": "fanuc"}
+  ]
+}

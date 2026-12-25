@@ -1,5 +1,7 @@
-// Forward-mode dual numbers for exact derivatives (spec/solver.md §4.1, §8.3).
-// Conventions for degenerate functions: ‖0‖ = 0 with zero derivatives, atan2(0,0) = 0.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
 #include <array>
@@ -7,14 +9,14 @@
 
 namespace construe::solver {
 
-inline constexpr int DUAL_N = 12;  // stage 1: ≤ 12 scalar parameters per equation
+inline constexpr int DUAL_N = 12;
 
 struct Dual {
     double v = 0.0;
     std::array<double, DUAL_N> d{};
 
     Dual() = default;
-    Dual(double value) : v(value) {}  // NOLINT: implicit conversion of constants
+    Dual(double value) : v(value) {}
 
     static Dual variable(double value, int index) {
         Dual r(value);
@@ -52,7 +54,6 @@ inline Dual operator/(const Dual& a, const Dual& b) {
 inline Dual operator*(double s, const Dual& a) { return Dual(s) * a; }
 inline Dual operator*(const Dual& a, double s) { return a * Dual(s); }
 
-// sqrt with the convention: at zero the value is 0 and all derivatives are 0.
 inline Dual dsqrt(const Dual& a) {
     if (a.v <= 0.0) return Dual(0.0);
     const double s = std::sqrt(a.v);
@@ -78,7 +79,6 @@ inline Dual dcos(const Dual& a) {
 inline double dsin(double a) { return std::sin(a); }
 inline double dcos(double a) { return std::cos(a); }
 
-// atan2 with the convention atan2(0,0) = 0, derivatives 0.
 inline Dual datan2(const Dual& y, const Dual& x) {
     if (y.v == 0.0 && x.v == 0.0) return Dual(0.0);
     Dual r(std::atan2(y.v, x.v));
@@ -91,4 +91,4 @@ inline double datan2(double y, double x) { return (y == 0.0 && x == 0.0) ? 0.0 :
 inline double value(double x) { return x; }
 inline double value(const Dual& x) { return x.v; }
 
-}  // namespace construe::solver
+}

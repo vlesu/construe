@@ -1,0 +1,38 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "mold.locking-wedge",
+  "title": "Клин запирающий",
+  "description": "Модель: клин на плоскости «Сверху»: основание L вдоль X, высота h, рабочая грань под углом alpha к вертикали, ширина b вдоль Z.",
+  "section": [
+    "Пресс-формы",
+    "Прочие детали"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 22068",
+      "year": 1976
+    }
+  ],
+  "keyVariables": [
+    "b"
+  ],
+  "defaultSize": "25×40×50",
+  "designation": "Клин {b}×{h}×{L}",
+  "source": [
+    {
+      "standard": "текста нет",
+      "table": "структура ГОСТ 22068-76 (плита-заготовка); ряды ГОСТ 6636-69",
+      "note": "b — Ra10 от 20 до 50; h — наименьший Ra20 не меньше 1,6·b; L — наименьший Ra20 не меньше 2·b; угол 20°"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

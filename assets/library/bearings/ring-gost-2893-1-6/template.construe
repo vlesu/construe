@@ -1,0 +1,70 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 5,
+    "constraint": 5,
+    "variable": 8
+  },
+  "variables": [
+    {"id": "v1", "name": "D", "expr": "90 mm", "comment": "Наружный диаметр подшипника"},
+    {"id": "v2", "name": "D1", "expr": "86.79 mm", "comment": "Диаметр канавки по дну"},
+    {"id": "v3", "name": "D2", "expr": "96.5 mm", "comment": "Наружный диаметр смонтированного кольца, не более"},
+    {"id": "v4", "name": "D3", "expr": "86.2 mm", "comment": "Внутренний диаметр несмонтированного кольца"},
+    {"id": "v5", "name": "e", "expr": "4.85 mm", "comment": "Высота сечения кольца"},
+    {"id": "v6", "name": "f", "expr": "2.46 mm", "comment": "Толщина кольца"},
+    {"id": "v7", "name": "g", "expr": "5 mm", "comment": "Ширина проёма смонтированного кольца"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Кольцо",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 48.245000000000005},
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "circle", "center": "e3", "r": 43.395}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "fix", "refs": ["e1"], "target": [0, 0]},
+            {"id": "c2", "type": "fix", "refs": ["e3"], "target": [0, 0]},
+            {"id": "c3", "type": "diameter", "refs": ["e2"], "value": "D1 + 2*e", "driving": true},
+            {"id": "c4", "type": "diameter", "refs": ["e4"], "value": "D1", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "f"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

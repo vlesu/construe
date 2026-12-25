@@ -1,0 +1,402 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "self-tapping-screw",
+  "title": "Самонарезающий винт или шуруп",
+  "description": "Винт самонарезающий ГОСТ 11650, 11651, 11652 или шуруп ГОСТ 1144, 1145: сквозные отверстия ГОСТ 11284 в верхних деталях (под потайную и полупотайную головку — с зенковкой 90°), в последней детали — гладкое отверстие d1 по ГОСТ 10618 (табл. 4) в стали или без отверстия в дереве; резьба не нарезается (solutions.md §12.8).",
+  "section": [
+    "Крепёж"
+  ],
+  "standards": [
+    "ГОСТ 11650-80",
+    "ГОСТ 11651-80",
+    "ГОСТ 11652-80",
+    "ГОСТ 1144-80",
+    "ГОСТ 1145-80"
+  ],
+  "inputs": [
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Грань под головку"
+    },
+    {
+      "id": "hole",
+      "type": "cylinder",
+      "title": "Ось отверстия",
+      "optional": true
+    },
+    {
+      "id": "point",
+      "type": "point",
+      "title": "Точка",
+      "optional": true,
+      "face": "face"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "hole",
+    "point": "point"
+  },
+  "pack": {
+    "probe": "d"
+  },
+  "choices": [
+    {
+      "id": "screw",
+      "title": "Винт",
+      "type": "table",
+      "options": [
+        "st11650",
+        "st11651",
+        "st11652",
+        "wood1144",
+        "wood1145"
+      ],
+      "labels": [
+        "Самонарезающий с полукруглой головкой ГОСТ 11650",
+        "Самонарезающий с полупотайной головкой ГОСТ 11651",
+        "Самонарезающий с потайной головкой ГОСТ 11652",
+        "Шуруп с полукруглой головкой ГОСТ 1144",
+        "Шуруп с потайной головкой ГОСТ 1145"
+      ],
+      "default": "st11650"
+    },
+    {
+      "id": "d",
+      "title": "Диаметр",
+      "type": "value",
+      "from": {
+        "table": "$screw",
+        "column": "d"
+      },
+      "label": "{value}",
+      "default": "4 mm"
+    },
+    {
+      "id": "material",
+      "title": "Материал нижней детали",
+      "type": "list",
+      "options": [
+        "steel",
+        "wood"
+      ],
+      "labels": [
+        "Сталь",
+        "Дерево"
+      ],
+      "default": "steel"
+    },
+    {
+      "id": "autoLength",
+      "title": "Подбирать длину автоматически",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "screwLength",
+      "title": "Длина, мм",
+      "type": "value",
+      "from": {
+        "table": "$screw",
+        "column": "l"
+      },
+      "label": "{value}",
+      "auto": {
+        "choice": "autoLength",
+        "row": "f"
+      }
+    }
+  ],
+  "tables": [
+    {
+      "id": "st11650",
+      "title": "Винт ГОСТ 11650",
+      "library": "gost-11650.screw"
+    },
+    {
+      "id": "st11651",
+      "title": "Винт ГОСТ 11651",
+      "library": "gost-11651.screw"
+    },
+    {
+      "id": "st11652",
+      "title": "Винт ГОСТ 11652",
+      "library": "gost-11652.screw"
+    },
+    {
+      "id": "wood1144",
+      "title": "Шуруп ГОСТ 1144",
+      "library": "gost-1144.screw"
+    },
+    {
+      "id": "wood1145",
+      "title": "Шуруп ГОСТ 1145",
+      "library": "gost-1145.screw"
+    },
+    {
+      "id": "tapHoles",
+      "title": "Отверстия под самонарезающие винты ГОСТ 10618, табл. 4",
+      "file": "holes-10618.csv"
+    },
+    {
+      "id": "clearance",
+      "title": "Отверстия сквозные ГОСТ 11284",
+      "file": "clearance-holes.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "fp",
+      "table": "$screw",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "let": "P",
+      "expr": "fp.P"
+    },
+    {
+      "select": "clr",
+      "table": "clearance",
+      "where": [
+        [
+          "d",
+          ">=",
+          "d"
+        ]
+      ],
+      "order": [
+        "d",
+        "asc"
+      ]
+    },
+    {
+      "let": "dh",
+      "expr": "clr.normal"
+    },
+    {
+      "let": "Lmin",
+      "expr": "pack.lastStart + min(pack.lastThickness + 2 * P, 2 * d)"
+    },
+    {
+      "select": "f",
+      "table": "$screw",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          ">=",
+          "Lmin"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "select": "f",
+      "table": "$screw",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          "=",
+          "screwLength"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "let": "tip",
+      "expr": "f.l"
+    },
+    {
+      "select": "th",
+      "table": "tapHoles",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ],
+      "when": [
+        [
+          "material",
+          "=",
+          "steel"
+        ],
+        [
+          "screw",
+          "!=",
+          "wood1144"
+        ],
+        [
+          "screw",
+          "!=",
+          "wood1145"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "holesTop",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "packButLast",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "pack.lastStart + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.lastStart + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "countersink",
+      "type": "cut",
+      "title": "Зенковка",
+      "parts": "packFirst",
+      "when": [
+        [
+          "screw",
+          "!=",
+          "st11650"
+        ],
+        [
+          "screw",
+          "!=",
+          "wood1144"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "fp.D / 2 + 1 mm",
+            "-1 mm"
+          ],
+          [
+            "0 mm",
+            "fp.D / 2"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "pilot",
+      "type": "cut",
+      "title": "Отверстие под винт",
+      "parts": "packLast",
+      "when": [
+        [
+          "material",
+          "=",
+          "steel"
+        ],
+        [
+          "screw",
+          "!=",
+          "wood1144"
+        ],
+        [
+          "screw",
+          "!=",
+          "wood1145"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "pack.lastStart - 1 mm"
+          ],
+          [
+            "th.d1 / 2",
+            "pack.lastStart - 1 mm"
+          ],
+          [
+            "th.d1 / 2",
+            "tip + 1 mm"
+          ],
+          [
+            "0 mm",
+            "tip + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "screw",
+      "type": "part",
+      "title": "Винт",
+      "table": "$screw",
+      "row": "f",
+      "z": "0 mm",
+      "direction": "out"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 10618-80",
+      "table": "Таблица 4 (п. 4.2) — holes-10618.csv (d1 в стали, крупный и мелкий шаг)",
+      "note": "издание 2007 г. с Изменениями № 1, 2"
+    },
+    {
+      "standard": "ГОСТ 11284-75",
+      "table": "Таблица (ряды 1, 2, 3 — fine, normal, loose) — clearance-holes.csv"
+    },
+    {
+      "standard": "ГОСТ 11650-80, ГОСТ 11651-80, ГОСТ 11652-80, ГОСТ 1144-80, ГОСТ 1145-80",
+      "note": "размеры винтов и шурупов — из пакетов библиотеки"
+    }
+  ]
+}

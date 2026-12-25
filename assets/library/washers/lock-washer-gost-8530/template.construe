@@ -1,0 +1,124 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 9,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 5,
+    "entity": 17,
+    "constraint": 17,
+    "variable": 10
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "МВ 10", "comment": "Обозначение типоразмера (для обозначения)"},
+    {"id": "v2", "name": "d", "expr": "50 mm", "comment": "Диаметр резьбы гайки"},
+    {"id": "v3", "name": "d1", "expr": "50 mm", "comment": "Внутренний диаметр шайбы"},
+    {"id": "v4", "name": "d2", "expr": "61 mm", "comment": "Наружный диаметр по лапкам (в развёртке)"},
+    {"id": "v5", "name": "d3", "expr": "74 mm", "comment": "Наружный диаметр тела шайбы"},
+    {"id": "v6", "name": "b", "expr": "6 mm", "comment": "Ширина внутренней лапки (язычка)"},
+    {"id": "v7", "name": "l", "expr": "47.5 mm", "comment": "Размер от края отверстия до конца внутренней лапки"},
+    {"id": "v8", "name": "s", "expr": "1.25 mm", "comment": "Толщина шайбы"},
+    {"id": "v9", "name": "mass", "expr": "0.016", "comment": "Масса стальной шайбы, кг (справочная, приложение стандарта)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Шайба",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 37},
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "circle", "center": "e3", "r": 25}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "coincident", "refs": ["e1", "origin"]},
+            {"id": "c2", "type": "coincident", "refs": ["e3", "origin"]},
+            {"id": "c3", "type": "diameter", "refs": ["e2"], "value": "d3", "driving": true},
+            {"id": "c4", "type": "diameter", "refs": ["e4"], "value": "d1", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "s"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e5", "type": "point", "x": 22.5, "y": -3},
+            {"id": "e6", "type": "point", "x": 31, "y": -3},
+            {"id": "e7", "type": "line", "p1": "e5", "p2": "e6"},
+            {"id": "e8", "type": "point", "x": 31, "y": -3},
+            {"id": "e9", "type": "point", "x": 31, "y": 3},
+            {"id": "e10", "type": "line", "p1": "e8", "p2": "e9"},
+            {"id": "e11", "type": "point", "x": 31, "y": 3},
+            {"id": "e12", "type": "point", "x": 22.5, "y": 3},
+            {"id": "e13", "type": "line", "p1": "e11", "p2": "e12"},
+            {"id": "e14", "type": "point", "x": 22.5, "y": 3},
+            {"id": "e15", "type": "point", "x": 22.5, "y": -3},
+            {"id": "e16", "type": "line", "p1": "e14", "p2": "e15"}
+          ],
+          "constraints": [
+            {"id": "c5", "type": "coincident", "refs": ["e6", "e8"]},
+            {"id": "c6", "type": "coincident", "refs": ["e9", "e11"]},
+            {"id": "c7", "type": "coincident", "refs": ["e12", "e14"]},
+            {"id": "c8", "type": "coincident", "refs": ["e15", "e5"]},
+            {"id": "c9", "type": "horizontal", "refs": ["e7"]},
+            {"id": "c10", "type": "horizontal", "refs": ["e13"]},
+            {"id": "c11", "type": "vertical", "refs": ["e10"]},
+            {"id": "c12", "type": "vertical", "refs": ["e16"]},
+            {"id": "c13", "type": "distanceX", "refs": ["origin", "e5"], "value": "l - d1 / 2", "driving": true},
+            {"id": "c14", "type": "distanceY", "refs": ["origin", "e5"], "value": "-(b) / 2", "driving": true},
+            {"id": "c15", "type": "distanceX", "refs": ["origin", "e11"], "value": "d1 / 2 + (d3 - d1) / 4", "driving": true},
+            {"id": "c16", "type": "distanceY", "refs": ["origin", "e11"], "value": "(b) / 2", "driving": true}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "extrude",
+          "name": "Выдавливание2",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "s"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

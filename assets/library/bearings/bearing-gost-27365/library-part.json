@@ -12,12 +12,17 @@
     {
       "code": "ГОСТ 27365",
       "year": 1987
+    },
+    {
+      "code": "ISO 355",
+      "year": 1977,
+      "designation": "Подшипник {iso} ISO 355"
     }
   ],
   "equivalents": [
     {
-      "code": "ISO 355",
-      "year": 1977
+      "code": "GB/T 297",
+      "year": 2015
     }
   ],
   "keyVariables": [

@@ -1,13 +1,20 @@
-// Main window: assembly weld seams — panel, edge picking, weld lines in the view (spec/app-ux.md §8а, spec/weld.md).
-#include "app/main_window.h"
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
 
-#include "app/messages.h"
+#include "api/core.h"
+#include "api_assembly/assembly_state.h"
+#include "api_net/server.h"
+#include "api_sheet/sheet_metal.h"
+#include "app/main_window.h"
+#include "app_widgets/busy_indicator_api.h"
+
+#include "app_widgets/messages.h"
 
 namespace construe::app {
 
 namespace {
 
-// Assembly reference of an instance face or edge picked in the view: body «i2/body:f2», edge «E{…}» → «i2/E{…}» (§8а).
 std::string weldRef(const PickTarget& t, PickTarget::Kind kind) {
     if (t.kind != kind || t.body.empty()) return {};
     const auto slash = t.body.rfind('/');
@@ -15,112 +22,163 @@ std::string weldRef(const PickTarget& t, PickTarget::Kind kind) {
     return t.body.substr(0, slash) + "/" + t.name;
 }
 
-}  // namespace
+}
 
 void MainWindow::cmdWeld() {
     if (mode_ != Mode::Part || !assemblyActive()) return;
     api::Json w = api::Json::object();
-    weldTargets_.clear();
-    for (const auto& t : view_->selection())  // preselection — faces (FX8-WLD-001), otherwise edges selected in the view
-        for (const auto& [key, kind] : {std::pair{"faces", PickTarget::Kind::Face}, std::pair{"edges", PickTarget::Kind::Edge}})
+    weld_->commandPanel()->left();
+    for (const auto& t : view_->selection())
+        for (const auto& [key, kind] : {std::pair{"faces", PickTarget::Kind::Face}, std::pair{"edges", PickTarget::Kind::Edge},
+                                        std::pair{"points", PickTarget::Kind::Vertex}})
             if (const std::string r = weldRef(t, kind); !r.empty()) {
                 if (!w.contains(key)) w[key] = api::Json::array();
                 w[key].push_back(r);
-                weldTargets_[r] = t;
+                weld_->commandPanel()->rememberTarget(r, t);
             }
     if (w.contains("faces")) w.erase("edges");
     weld_->start(std::nullopt, w);
     setMode(Mode::Weld);
-    syncWeldSelection();
+}
+
+void MainWindow::cmdFrameWelds(const std::string& frame) {
+    if (mode_ != Mode::Part || !assemblyActive()) return;
+    frameWeldNodes_.clear();
+    if (const auto v = api_assembly::of(model_->session()).assemblyVirtual())
+        if (const auto fe = v->frames.find(frame); fe != v->frames.end() && fe->second.report.contains("nodes")) {
+            const auto& nds = fe->second.report["nodes"];
+            for (size_t i = 0; i < nds.size(); ++i) {
+                const auto& n = nds[i];
+                const bool part = n.value("corner", std::string()) == "part" && n.contains("target");
+                if (n.contains("members") && n["members"].size() == (part ? 1u : 2u) && n.contains("at") && n["at"].size() == 3)
+                    frameWeldNodes_.push_back({i, Point3(n["at"][0].get<double>(), n["at"][1].get<double>(), n["at"][2].get<double>())});
+            }
+        }
+    weld_->commandPanel()->left();
+    weld_->startFrame(frame, int(frameWeldNodes_.size()));
+    setMode(Mode::Weld);
 }
 
 void MainWindow::editWeld(const std::string& id) {
     if (mode_ != Mode::Part) return;
-    const auto d = model_->session().document().document;  // hold the document: the record lives in the snapshot
+    const auto d = api::core(model_->session()).document().document;
     const int wi = d->active().weldIndex(id);
     if (wi < 0) return;
-    weldTargets_.clear();
-    weld_->start(id, d->active().welds[size_t(wi)]);
+    weld_->start(id, d->active().welds()[size_t(wi)]);
     setMode(Mode::Weld);
-    syncWeldSelection();
 }
 
-void MainWindow::pickedInWeld(const PickTarget& t) {
-    if (const std::string r = weldRef(t, PickTarget::Kind::Face); !r.empty()) {  // faces of the parts (FX8-WLD-001)
-        weldTargets_[r] = t;
+CommandPanel::PickOutcome MainWindow::pickedInWeld(const PickTarget& t, const std::optional<QVector3D>& at) {
+    if (weld_->frame()) {
+        if (t.kind == PickTarget::Kind::SketchEntity && t.body == *weld_->frame() && t.name.size() > 1 && t.name[0] == 'n') {
+            weld_->toggleFrameNode(size_t(std::stoul(t.name.substr(1))));
+            return CommandPanel::PickOutcome::Taken;
+        }
+        return CommandPanel::PickOutcome::Refused;
+    }
+    if (weld_->spot()) {
+        if (const std::string v = weldRef(t, PickTarget::Kind::Vertex); !v.empty()) {
+            weld_->commandPanel()->rememberTarget(v, t);
+            weld_->togglePoint(v);
+            return CommandPanel::PickOutcome::Taken;
+        }
+        const std::string f = weldRef(t, PickTarget::Kind::Face);
+        auto* fp = app_assembly::weldFacePoints(weld_);
+        if (f.empty() || !at || !fp) return CommandPanel::PickOutcome::Refused;
+        const auto uv = api_sheet::of(model_->session()).weldFacePoint(f, {double(at->x()), double(at->y()), double(at->z())});
+        if (!uv) {
+            feedback_->fail(uv.error());
+            return CommandPanel::PickOutcome::Refused;
+        }
+        weld_->commandPanel()->rememberTarget(f, t);
+        fp->addFacePoint(f, (*uv)[0], (*uv)[1]);
+        return CommandPanel::PickOutcome::Taken;
+    }
+    if (const std::string r = weldRef(t, PickTarget::Kind::Face); !r.empty()) {
+        weld_->commandPanel()->rememberTarget(r, t);
         weld_->toggleFace(r);
     } else if (const std::string e = weldRef(t, PickTarget::Kind::Edge); !e.empty()) {
-        weldTargets_[e] = t;
+        weld_->commandPanel()->rememberTarget(e, t);
         weld_->toggleEdge(e);
     } else {
-        return;  // only instance faces and edges (§8а)
+        return CommandPanel::PickOutcome::Refused;
     }
-    syncWeldSelection();
-}
-
-// Chosen weld edges are highlighted as a selection while the panel is open (§8а).
-void MainWindow::syncWeldSelection() {
-    if (mode_ != Mode::Weld) return;
-    std::set<PickTarget> sel;
-    for (const auto* refs : {&weld_->faces(), &weld_->edges()})
-        for (const auto& r : *refs) {
-            if (auto it = weldTargets_.find(r); it != weldTargets_.end()) {
-                sel.insert(it->second);
-                continue;
-            }
-            for (const auto& b : view_->bodies()) {  // editing: the instance body with this face or edge name
-                const auto slash = b.mesh.bodyId.rfind('/');
-                if (slash == std::string::npos) continue;
-                const std::string path = b.mesh.bodyId.substr(0, slash + 1);
-                if (r.rfind(path, 0) != 0) continue;
-                const std::string name = r.substr(path.size());
-                for (const auto& e : b.mesh.edges)
-                    if (e.name == name) sel.insert(PickTarget{PickTarget::Kind::Edge, b.mesh.bodyId, name});
-                for (const auto& f : b.mesh.faceRanges)
-                    if (f.name == name) sel.insert(PickTarget{PickTarget::Kind::Face, b.mesh.bodyId, name});
-            }
-        }
-    view_->setSelection(sel);
+    return CommandPanel::PickOutcome::Taken;
 }
 
 void MainWindow::acceptWeld() {
     if (!weld_->ready()) {
-        showToast(text("ui.weld.needFaces"), true);
+        showToast(weld_->commandPanel()->whyNotAccept(), true);
         return;
     }
     auto& s = model_->session();
     Status r = okStatus();
     api::Json def = weld_->definition();
+    if (weld_->frame()) {
+        def.erase("faces");
+        def.erase("edges");
+        if (!weld_->frameNodes().empty()) {
+            api::Json ns = api::Json::array();
+            for (size_t n : weld_->frameNodes()) ns.push_back(n);
+            def["nodes"] = ns;
+        }
+        if (!frameWeldsPending()) startFrameWelds(*weld_->frame(), def);
+        return;
+    }
     if (weld_->editing()) {
-        // All fields (app-ux §8а): absent optional fields are removed.
-        for (const char* k : {"process", "leg", "side", "allAround", "field", "intermittent", "removeReinforcement", "smooth", "faces", "edges"})
+        for (const char* k : {"process", "leg", "side", "allAround", "openLine", "field", "intermittent", "removeReinforcement", "smooth", "reverse", "faces",
+                              "edges", "points", "diameter", "spacing", "group", "facePoints"})
             if (!def.contains(k)) def[k] = nullptr;
-        r = s.updateWeld(*weld_->editing(), def);
-    } else if (auto a = s.addWeld(def); !a) {
+        r = api_assembly::of(s).updateWeld(*weld_->editing(), def);
+    } else if (auto a = api_sheet::of(s).addWeld(def); !a) {
         r = a.error();
     }
     if (!r) {
-        showToast(errorText(r.error(), s.document().document.get()), true);
+        feedback_->fail(r.error());
         return;
     }
     setMode(Mode::Part);
 }
 
-// Leaving weld mode (from setMode): the edge highlight is cleared.
-void MainWindow::leftWeld() {
-    weldTargets_.clear();
-    view_->setSelection({});
+void MainWindow::startFrameWelds(const std::string& frame, const api::Json& def) {
+    auto& s = model_->session();
+    if (!frameWeldsMirror_) frameWeldsMirror_ = api::core(s).mirror();
+    else api::core(*frameWeldsMirror_).mirrorOf(s);
+    const uint64_t revision = api::core(s).revision();
+    frameWeldsFound_.reset();
+    frameWeldsTask_ = app_widgets::createBusyTask(
+        [this, frame, def] {
+            auto ids = api_sheet::of(*frameWeldsMirror_).addFrameWelds(frame, def);
+            frameWeldsFound_.emplace(ids ? Result<size_t>(ids->size()) : Result<size_t>(ids.error()));
+        },
+        "frameWelds", api_net::UI_BLOCK_LIMIT_MS, this, [this, frame, def, revision] { finishFrameWelds(frame, def, revision); });
+    if (frameWeldsTask_->ended()) finishFrameWelds(frame, def, revision);
+}
+
+void MainWindow::finishFrameWelds(const std::string& frame, const api::Json& def, uint64_t revision) {
+    if (!frameWeldsFound_) return;
+    const auto found = std::move(*frameWeldsFound_);
+    frameWeldsFound_.reset();
+    if (mode_ != Mode::Weld || !weld_->frame() || *weld_->frame() != frame) return;
+    auto& s = model_->session();
+    if (api::core(s).revision() != revision) return startFrameWelds(frame, def);
+    if (!found) return feedback_->fail(found.error());
+    if (*found > 0)
+        if (auto r = api_net::adoptMirrorStep(s, *frameWeldsMirror_, "undo.frameWelds"); !r) return feedback_->fail(r.error());
+    setMode(Mode::Part);
+    if (*found == 0) showToast(text("ui.weld.frameNone"), true);
+    else showToast(text("ui.weld.frameDone", {{"count", QString::number(int(*found))}}));
 }
 
 void MainWindow::updateWeldLines() {
-    const auto d = model_->session().document().document;
+    const auto d = api::core(model_->session()).document().document;
     if (!d->active().isAssembly() || mode_ == Mode::Sketch) {
         view_->setWelds({}, false);
         return;
     }
-    auto lines = SceneBuilder::weldLines(d->active(), view_->bodies());
-    for (const auto& w : faceWeldLines_) lines.push_back(w);  // welds on faces (FX8-WLD-001)
+    auto lines = weldLines(d->active(), view_->bodies());
+    for (const auto& w : faceWeldLines_) lines.push_back(w);
     view_->setWelds(std::move(lines), mode_ == Mode::Part);
 }
 
-}  // namespace construe::app
+}

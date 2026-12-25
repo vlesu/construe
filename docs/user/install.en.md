@@ -58,8 +58,9 @@ manually if you no longer need them), the program settings stay in the Windows r
 
 ## 5. Linux (AppImage)
 
-**Requirements:** 64-bit Linux x86_64 not older than Ubuntu 24.04 LTS or Fedora 40 (the program is built on Ubuntu 24.04
-and uses the system C and C++ libraries of that version or newer), an X11 or Wayland desktop (the program runs through
+**Requirements:** 64-bit Linux x86_64 not older than Ubuntu 22.04 LTS, Debian 12 or Fedora 40 (the program is built on
+Ubuntu 22.04 and uses the system C library glibc 2.35 or newer; it carries its own C++ library and uses it only when the
+system one is older), an X11 or Wayland desktop (the program runs through
 XWayland), an OpenGL driver (on machines without a graphics card — the Mesa software renderer from the system packages).
 
 1. Download `construe-<version>-x86_64.AppImage` and allow it to run: in the file properties — "Allow executing file as

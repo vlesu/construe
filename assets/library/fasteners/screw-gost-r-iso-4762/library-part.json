@@ -12,16 +12,46 @@
     {
       "code": "ГОСТ Р ИСО 4762",
       "year": 2012
+    },
+    {
+      "code": "ISO 4762",
+      "year": 2004,
+      "designation": "Hexagon socket head cap screw ISO 4762 - M{d} × {l} - {pc}"
+    },
+    {
+      "code": "DIN EN ISO 4762",
+      "designation": "Zylinderschraube ISO 4762 - M{d} × {l} - {pc}"
+    },
+    {
+      "code": "BS EN ISO 4762",
+      "designation": "Hexagon socket head cap screw ISO 4762 - M{d} × {l} - {pc}"
     }
   ],
   "equivalents": [
     {
-      "code": "ISO 4762",
-      "year": 2004
-    },
-    {
       "code": "ГОСТ 11738",
       "year": 1984
+    },
+    {
+      "code": "JIS B 1176",
+      "degree": "MOD"
+    },
+    {
+      "code": "ASME B18.3",
+      "degree": "NEQ"
+    },
+    {
+      "code": "DIN 912",
+      "degree": "MOD"
+    },
+    {
+      "code": "GB/T 70.1",
+      "year": 2008,
+      "degree": "MOD"
+    },
+    {
+      "code": "ASME B18.3.1M",
+      "degree": "MOD"
     }
   ],
   "keyVariables": [
@@ -30,11 +60,17 @@
   ],
   "defaultSize": "M10×30",
   "designation": "Винт с цилиндрической головкой и шестигранным углублением под ключ ГОСТ Р ИСО 4762 — M{d} × {l} — {pc}",
+  "kind": "screw",
   "source": [
     {
       "standard": "ГОСТ Р ИСО 4762-2012",
       "table": "Таблица 1",
       "note": "dk — наибольший для гладкой головки, k — наибольшая, s — номинальный, t — наименьшая; длины l — между полужирными ступенчатыми линиями; шаг P — крупный по ГОСТ 24705 (таблица резьб программы)"
+    },
+    {
+      "standard": "ГОСТ Р ИСО 4762-2012",
+      "table": "Степени соответствия",
+      "note": "Степени эквивалентов — по сверке статусов (карточки организаций по стандартизации): JIS B 1176 — MOD (на основе ISO 4762:2004, указатель JSA); ASME B18.3 — NEQ (дюймовые винты того же назначения, карточка ASME); DIN 912 — MOD (изменённый ISO 4762, отменён, заменён DIN EN ISO 4762; dk, k, s, t, b по таблице совпадают, наибольший dk больше; карточка DIN Media); GB/T 70.1 — MOD (MOD ISO 4762:2004, ред. 2008, подтверждён в 2022 г., карточка std.samr.gov.cn); ASME B18.3.1M — MOD (метрические винты с шестигранным углублением в головке; отменён в 2014 г. в пользу ISO 4762, карточка ASME)"
     }
   ],
   "attachments": [

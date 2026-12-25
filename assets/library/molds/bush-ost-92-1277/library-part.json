@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "ost-92-1277.mold-bush",
+  "title": "Втулка центрирующая пресс-формы",
+  "description": "Модель: труба D × d длиной L на плоскости «Сверху». Строки — только строки ОСТ 92-1277-79 (ограничение ГОСТ 22075-76).",
+  "section": [
+    "Пресс-формы",
+    "Направляющие"
+  ],
+  "standards": [
+    {
+      "code": "ОСТ 92-1277",
+      "year": 1979
+    }
+  ],
+  "keyVariables": [
+    "code",
+    "D"
+  ],
+  "defaultSize": "0602-0422",
+  "designation": "Втулка {code} ГОСТ 22075-76",
+  "source": [
+    {
+      "standard": "ОСТ 92-1277-79",
+      "table": "Таблица (п. 1)",
+      "note": "строки — строки ОСТ (ограничение ГОСТ 22075-76); обозначение — по ГОСТ 22075-76, как в примере ОСТ; L, D, d — по таблице (с. 2)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "D"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Торец"
+    }
+  ]
+}

@@ -1,0 +1,454 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "t-slot-bolt",
+  "title": "Крепление в Т-пазу",
+  "description": "Болт к станочному Т-пазу ГОСТ 13152 (исполнения 1, 2) или откидной болт ГОСТ 14724, шайба ГОСТ 11371 и гайка ГОСТ ISO 4032: прижимаемая деталь на столе с Т-пазом ГОСТ 1574; головка болта — под заплечиками паза, болт подбирается по ширине паза, длина — по толщине детали; в детали — отверстие ГОСТ 11284 или паз (solutions.md §12.8).",
+  "section": [
+    "Крепёж"
+  ],
+  "standards": [
+    "ГОСТ 13152-67",
+    "ГОСТ 14724-69",
+    "ГОСТ 1574-91"
+  ],
+  "inputs": [
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Грань под гайку"
+    },
+    {
+      "id": "hole",
+      "type": "cylinder",
+      "title": "Ось отверстия",
+      "optional": true
+    },
+    {
+      "id": "point",
+      "type": "point",
+      "title": "Точка над пазом",
+      "optional": true,
+      "face": "face"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "hole",
+    "point": "point"
+  },
+  "pack": {
+    "probe": "slot"
+  },
+  "choices": [
+    {
+      "id": "bolt",
+      "title": "Болт",
+      "type": "table",
+      "options": [
+        "bolt13152",
+        "bolt13152x2",
+        "hinge14724"
+      ],
+      "labels": [
+        "К пазам ГОСТ 13152",
+        "К пазам ГОСТ 13152, исполнение 2",
+        "Откидной ГОСТ 14724"
+      ],
+      "default": "bolt13152"
+    },
+    {
+      "id": "slot",
+      "title": "Ширина паза",
+      "type": "value",
+      "from": {
+        "table": "slots",
+        "column": "a"
+      },
+      "label": "{value}",
+      "default": "14 mm"
+    },
+    {
+      "id": "holeShape",
+      "title": "Отверстие в детали",
+      "type": "list",
+      "options": [
+        "round",
+        "slot"
+      ],
+      "labels": [
+        "Круглое",
+        "Паз"
+      ],
+      "default": "round"
+    },
+    {
+      "id": "slotLength",
+      "title": "Длина паза в детали",
+      "type": "length",
+      "default": "20 mm"
+    },
+    {
+      "id": "autoLength",
+      "title": "Подбирать длину автоматически",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "boltLength",
+      "title": "Длина, мм",
+      "type": "value",
+      "from": {
+        "table": "$bolt",
+        "column": "l"
+      },
+      "label": "{value}",
+      "auto": {
+        "choice": "autoLength",
+        "row": "f"
+      }
+    }
+  ],
+  "tables": [
+    {
+      "id": "bolt13152",
+      "title": "Болт ГОСТ 13152",
+      "library": "gost-13152-1.bolt"
+    },
+    {
+      "id": "bolt13152x2",
+      "title": "Болт ГОСТ 13152, исполнение 2",
+      "library": "gost-13152-2.bolt"
+    },
+    {
+      "id": "hinge14724",
+      "title": "Болт откидной ГОСТ 14724",
+      "library": "gost-14724.bolt"
+    },
+    {
+      "id": "washer11371",
+      "title": "Шайба ГОСТ 11371",
+      "library": "gost-11371.washer"
+    },
+    {
+      "id": "nut4032",
+      "title": "Гайка ГОСТ ISO 4032",
+      "library": "gost-iso-4032.nut"
+    },
+    {
+      "id": "slots",
+      "title": "Пазы Т-образные ГОСТ 1574",
+      "file": "slots-1574.csv"
+    },
+    {
+      "id": "clearance",
+      "title": "Отверстия сквозные ГОСТ 11284",
+      "file": "clearance-holes.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "s",
+      "table": "slots",
+      "where": [
+        [
+          "a",
+          "=",
+          "slot"
+        ]
+      ]
+    },
+    {
+      "select": "bp",
+      "table": "$bolt",
+      "where": [
+        [
+          "a",
+          "=",
+          "slot"
+        ]
+      ],
+      "when": [
+        [
+          "bolt",
+          "!=",
+          "hinge14724"
+        ]
+      ]
+    },
+    {
+      "select": "bp",
+      "table": "$bolt",
+      "where": [
+        [
+          "d",
+          "<",
+          "slot"
+        ]
+      ],
+      "order": [
+        "d",
+        "desc"
+      ],
+      "when": [
+        [
+          "bolt",
+          "=",
+          "hinge14724"
+        ]
+      ]
+    },
+    {
+      "let": "d",
+      "expr": "bp.d"
+    },
+    {
+      "let": "P",
+      "expr": "bp.P"
+    },
+    {
+      "let": "zHead",
+      "expr": "pack.lastStart + s.h - s.c"
+    },
+    {
+      "let": "zHead",
+      "expr": "pack.lastStart + s.h - s.c / 2",
+      "when": [
+        [
+          "bolt",
+          "=",
+          "hinge14724"
+        ]
+      ]
+    },
+    {
+      "select": "w",
+      "table": "washer11371",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "select": "n",
+      "table": "nut4032",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "P",
+          "=",
+          "P"
+        ]
+      ]
+    },
+    {
+      "let": "Lmin",
+      "expr": "zHead + w.h + n.h + 2 * P"
+    },
+    {
+      "select": "f",
+      "table": "$bolt",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          ">=",
+          "Lmin"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "select": "f",
+      "table": "$bolt",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          "=",
+          "boltLength"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "select": "clr",
+      "table": "clearance",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "let": "dh",
+      "expr": "clr.normal"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "holes",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "packButLast",
+      "when": [
+        [
+          "holeShape",
+          "=",
+          "round"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "pack.lastStart + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.lastStart + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "slotHole",
+      "type": "cut",
+      "title": "Паз",
+      "parts": "packButLast",
+      "when": [
+        [
+          "holeShape",
+          "=",
+          "slot"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "0 mm",
+              "-(dh / 2)"
+            ],
+            [
+              "(slotLength) / 2",
+              "-(dh / 2)"
+            ],
+            {
+              "to": [
+                "(slotLength) / 2",
+                "(dh / 2)"
+              ],
+              "through": [
+                "(slotLength) / 2 + (dh / 2)",
+                "0 mm"
+              ]
+            },
+            [
+              "-(slotLength) / 2",
+              "(dh / 2)"
+            ],
+            {
+              "to": [
+                "-(slotLength) / 2",
+                "-(dh / 2)"
+              ],
+              "through": [
+                "-(slotLength) / 2 - (dh / 2)",
+                "0 mm"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "pack.lastStart + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bolt",
+      "type": "part",
+      "title": "Болт",
+      "table": "$bolt",
+      "row": "f",
+      "z": "zHead",
+      "direction": "in"
+    },
+    {
+      "id": "washer",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer11371",
+      "row": "w",
+      "z": "0 mm",
+      "direction": "out"
+    },
+    {
+      "id": "nut",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut4032",
+      "row": "n",
+      "z": "-(w.h)",
+      "direction": "out"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 1574-91",
+      "table": "Таблица 1 — slots-1574.csv (таблица решения t-slot)"
+    },
+    {
+      "standard": "ГОСТ 11284-75",
+      "table": "Таблица (ряды 1, 2, 3 — fine, normal, loose) — clearance-holes.csv"
+    },
+    {
+      "standard": "ГОСТ 13152-67, ГОСТ 14724-69, ГОСТ 11371-78, ГОСТ ISO 4032-2014",
+      "note": "размеры — из пакетов библиотеки"
+    }
+  ]
+}

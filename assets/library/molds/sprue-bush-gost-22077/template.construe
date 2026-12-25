@@ -1,0 +1,106 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 15,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 23,
+    "constraint": 23,
+    "variable": 7
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "0602-0451", "comment": "Обозначение по стандарту"},
+    {"id": "v2", "name": "L", "expr": "33 mm", "comment": "Длина"},
+    {"id": "v3", "name": "D", "expr": "32 mm", "comment": "Диаметр бурта"},
+    {"id": "v4", "name": "d", "expr": "16 mm", "comment": "Наружный диаметр"},
+    {"id": "v5", "name": "d1", "expr": "3.6 mm", "comment": "Диаметр литникового канала у сферы"},
+    {"id": "v6", "name": "l", "expr": "11 mm", "comment": "Толщина бурта"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Втулка",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 1.8, "y": 3.918835307316538},
+            {"id": "e2", "type": "point", "x": 12, "y": 0},
+            {"id": "e3", "type": "point", "x": 3.221823679304376e-15, "y": -16},
+            {"id": "e4", "type": "arc", "center": "e3", "start": "e2", "end": "e1"},
+            {"id": "e5", "type": "point", "x": 12, "y": 0},
+            {"id": "e6", "type": "point", "x": 16, "y": 0},
+            {"id": "e7", "type": "line", "p1": "e5", "p2": "e6"},
+            {"id": "e8", "type": "point", "x": 16, "y": 0},
+            {"id": "e9", "type": "point", "x": 16, "y": 11},
+            {"id": "e10", "type": "line", "p1": "e8", "p2": "e9"},
+            {"id": "e11", "type": "point", "x": 16, "y": 11},
+            {"id": "e12", "type": "point", "x": 8, "y": 11},
+            {"id": "e13", "type": "line", "p1": "e11", "p2": "e12"},
+            {"id": "e14", "type": "point", "x": 8, "y": 11},
+            {"id": "e15", "type": "point", "x": 8, "y": 33},
+            {"id": "e16", "type": "line", "p1": "e14", "p2": "e15"},
+            {"id": "e17", "type": "point", "x": 8, "y": 33},
+            {"id": "e18", "type": "point", "x": 2.5615170977832173, "y": 33},
+            {"id": "e19", "type": "line", "p1": "e17", "p2": "e18"},
+            {"id": "e20", "type": "point", "x": 2.5615170977832173, "y": 33},
+            {"id": "e21", "type": "point", "x": 1.8, "y": 3.918835307316538},
+            {"id": "e22", "type": "line", "p1": "e20", "p2": "e21"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "d1/2", "driving": true},
+            {"id": "c2", "type": "distanceY", "refs": ["origin", "e1"], "value": "sqrt((20 mm)^2 - (d1/2)^2) - 16 mm", "driving": true},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e5"], "value": "12 mm", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e5"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e8"], "value": "D/2", "driving": true},
+            {"id": "c6", "type": "horizontal", "refs": ["origin", "e8"]},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e11"], "value": "D/2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e11"], "value": "l", "driving": true},
+            {"id": "c9", "type": "distanceX", "refs": ["origin", "e14"], "value": "d/2", "driving": true},
+            {"id": "c10", "type": "distanceY", "refs": ["origin", "e14"], "value": "l", "driving": true},
+            {"id": "c11", "type": "distanceX", "refs": ["origin", "e17"], "value": "d/2", "driving": true},
+            {"id": "c12", "type": "distanceY", "refs": ["origin", "e17"], "value": "L", "driving": true},
+            {"id": "c13", "type": "distanceX", "refs": ["origin", "e20"], "value": "d1/2 + (L - sqrt((20 mm)^2 - (d1/2)^2) + 16 mm) * tan(1.5 deg)", "driving": true},
+            {"id": "c14", "type": "distanceY", "refs": ["origin", "e20"], "value": "L", "driving": true},
+            {"id": "c15", "type": "coincident", "refs": ["e2", "e5"]},
+            {"id": "c16", "type": "coincident", "refs": ["e6", "e8"]},
+            {"id": "c17", "type": "coincident", "refs": ["e9", "e11"]},
+            {"id": "c18", "type": "coincident", "refs": ["e12", "e14"]},
+            {"id": "c19", "type": "coincident", "refs": ["e15", "e17"]},
+            {"id": "c20", "type": "coincident", "refs": ["e18", "e20"]},
+            {"id": "c21", "type": "coincident", "refs": ["e21", "e1"]},
+            {"id": "c22", "type": "distanceY", "refs": ["origin", "e3"], "value": "-16 mm", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

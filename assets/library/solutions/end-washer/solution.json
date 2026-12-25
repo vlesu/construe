@@ -1,0 +1,373 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "end-washer",
+  "title": "Концевая шайба на торце вала",
+  "description": "Концевая шайба ГОСТ 14734 на торце вала: исполнение 1 — с потайным винтом ГОСТ 17475, исполнение 2 — с болтом ГОСТ 7798 и стопорной шайбой ГОСТ 13463; штифт цилиндрический ГОСТ 3128 от проворота; размеры — по диаметру вала (приложение 1 ГОСТ 14734): резьбовое отверстие и отверстие под штифт в торце вала (solutions.md §12.10).",
+  "section": [
+    "Детали соединений"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец вала"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "washer",
+      "title": "Исполнение шайбы",
+      "type": "table",
+      "options": [
+        "washer1",
+        "washer2"
+      ],
+      "labels": [
+        "Исполнение 1 — под потайной винт",
+        "Исполнение 2 — под болт со стопорной шайбой"
+      ],
+      "default": "washer1"
+    }
+  ],
+  "tables": [
+    {
+      "id": "ends",
+      "title": "ГОСТ 14734, приложение 1",
+      "file": "ends-14734.csv"
+    },
+    {
+      "id": "washer1",
+      "title": "Шайба ГОСТ 14734, исполнение 1",
+      "library": "gost-14734.end-washer"
+    },
+    {
+      "id": "washer2",
+      "title": "Шайба ГОСТ 14734, исполнение 2",
+      "library": "gost-14734-2.end-washer"
+    },
+    {
+      "id": "screw17475",
+      "title": "Винт ГОСТ 17475",
+      "library": "gost-17475.screw"
+    },
+    {
+      "id": "bolt7798",
+      "title": "Болт ГОСТ 7798",
+      "library": "gost-7798.bolt"
+    },
+    {
+      "id": "tab13463",
+      "title": "Шайба ГОСТ 13463",
+      "library": "gost-13463.tab-washer"
+    },
+    {
+      "id": "pin3128",
+      "title": "Штифт ГОСТ 3128",
+      "library": "gost-3128.pin"
+    },
+    {
+      "id": "drills",
+      "builtin": "tapDrills"
+    }
+  ],
+  "rules": [
+    {
+      "select": "e",
+      "table": "ends",
+      "where": [
+        [
+          "D0min",
+          "<",
+          "shaft.diameter"
+        ],
+        [
+          "D0max",
+          ">=",
+          "shaft.diameter"
+        ]
+      ]
+    },
+    {
+      "select": "w",
+      "table": "$washer",
+      "where": [
+        [
+          "D",
+          "=",
+          "e.D"
+        ]
+      ]
+    },
+    {
+      "select": "th",
+      "table": "drills",
+      "where": [
+        [
+          "d",
+          "=",
+          "e.d"
+        ]
+      ]
+    },
+    {
+      "select": "pin",
+      "table": "pin3128",
+      "where": [
+        [
+          "d",
+          "=",
+          "e.dp"
+        ],
+        [
+          "l",
+          "=",
+          "e.lp"
+        ]
+      ]
+    },
+    {
+      "select": "screw",
+      "table": "screw17475",
+      "where": [
+        [
+          "d",
+          "=",
+          "e.d"
+        ],
+        [
+          "l",
+          "=",
+          "e.ls"
+        ]
+      ],
+      "when": [
+        [
+          "washer",
+          "=",
+          "washer1"
+        ]
+      ]
+    },
+    {
+      "select": "bolt",
+      "table": "bolt7798",
+      "where": [
+        [
+          "d",
+          "=",
+          "e.d"
+        ],
+        [
+          "l",
+          "=",
+          "e.ls"
+        ]
+      ],
+      "when": [
+        [
+          "washer",
+          "=",
+          "washer2"
+        ]
+      ]
+    },
+    {
+      "select": "tab",
+      "table": "tab13463",
+      "where": [
+        [
+          "d",
+          "=",
+          "e.d"
+        ]
+      ],
+      "when": [
+        [
+          "washer",
+          "=",
+          "washer2"
+        ]
+      ]
+    },
+    {
+      "let": "dl",
+      "expr": "e.l - w.h"
+    },
+    {
+      "let": "dl1",
+      "expr": "e.l1 - w.h"
+    },
+    {
+      "let": "dtip",
+      "expr": "th.drill / 2 / tan(59 deg)"
+    },
+    {
+      "let": "ptip",
+      "expr": "e.d1 / 2 / tan(59 deg)"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "tapped",
+      "type": "cut",
+      "title": "Резьбовое отверстие в торце вала",
+      "parts": "shaft",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "th.drill / 2",
+            "-1 mm"
+          ],
+          [
+            "th.drill / 2",
+            "dl"
+          ],
+          [
+            "0 mm",
+            "dl + dtip"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "e.d",
+        "pitch": "th.P",
+        "length": "dl"
+      }
+    },
+    {
+      "id": "pinHole",
+      "type": "cut",
+      "title": "Отверстие под штифт в торце вала",
+      "parts": "shaft",
+      "fit": "K7",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "e.d1 / 2",
+            "-1 mm"
+          ],
+          [
+            "e.d1 / 2",
+            "dl1"
+          ],
+          [
+            "0 mm",
+            "dl1 + ptip"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "w.A",
+            "0 mm",
+            "0 mm"
+          ],
+          "axis": "z"
+        }
+      }
+    },
+    {
+      "id": "washer",
+      "type": "part",
+      "title": "Шайба концевая",
+      "table": "$washer",
+      "row": "w",
+      "z": "0 mm",
+      "direction": "out"
+    },
+    {
+      "id": "screw",
+      "type": "part",
+      "title": "Винт",
+      "table": "screw17475",
+      "row": "screw",
+      "z": "-w.h",
+      "direction": "out",
+      "when": [
+        [
+          "washer",
+          "=",
+          "washer1"
+        ]
+      ]
+    },
+    {
+      "id": "tab",
+      "type": "part",
+      "title": "Шайба стопорная",
+      "table": "tab13463",
+      "row": "tab",
+      "z": "-w.h",
+      "direction": "out",
+      "when": [
+        [
+          "washer",
+          "=",
+          "washer2"
+        ]
+      ]
+    },
+    {
+      "id": "bolt",
+      "type": "part",
+      "title": "Болт",
+      "table": "bolt7798",
+      "row": "bolt",
+      "z": "-w.h - tab.s",
+      "direction": "out",
+      "when": [
+        [
+          "washer",
+          "=",
+          "washer2"
+        ]
+      ]
+    },
+    {
+      "id": "pin",
+      "type": "part",
+      "title": "Штифт",
+      "table": "pin3128",
+      "row": "pin",
+      "x": "w.A",
+      "z": "-w.h",
+      "direction": "in"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 14734-69",
+      "table": "Приложение 1 (рекомендуемые размеры по диаметру вала) — ends-14734.csv",
+      "note": "обозначения стандартов в названиях таблиц и вариантов; размеры — только из своей таблицы, пакетов библиотеки и hole-tables.json"
+    },
+    {
+      "standard": "ГОСТ 17475-80"
+    },
+    {
+      "standard": "ГОСТ 7798-70"
+    },
+    {
+      "standard": "ГОСТ 13463-77"
+    },
+    {
+      "standard": "ГОСТ 3128-70"
+    }
+  ]
+}

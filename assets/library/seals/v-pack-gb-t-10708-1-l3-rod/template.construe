@@ -1,0 +1,152 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 7,
+    "entity": 13,
+    "constraint": 13,
+    "variable": 12
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "50 mm", "comment": "Диаметр штока d"},
+    {"id": "v2", "name": "D", "expr": "60 mm", "comment": "Наружный диаметр канавки в корпусе D"},
+    {"id": "v3", "name": "L3", "expr": "16 mm", "comment": "Длина длинной канавки L3"},
+    {"id": "v4", "name": "d1", "expr": "49.4 mm", "comment": "Внутренний диаметр V-образного кольца d1"},
+    {"id": "v5", "name": "d2", "expr": "50.3 mm", "comment": "Внутренний диаметр нажимного кольца d2"},
+    {"id": "v6", "name": "S1", "expr": "5.6 mm", "comment": "Ширина V-образного кольца S1"},
+    {"id": "v7", "name": "S2", "expr": "4.7 mm", "comment": "Ширина нажимного кольца S2"},
+    {"id": "v8", "name": "h1", "expr": "3 mm", "comment": "Высота V-образного кольца h1"},
+    {"id": "v9", "name": "h2", "expr": "6.5 mm", "comment": "Высота нажимного кольца h2"},
+    {"id": "v10", "name": "h4", "expr": "3 mm", "comment": "Высота опорного кольца h4"},
+    {"id": "v11", "name": "n", "expr": "2", "comment": "Число V-образных колец n"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Набор",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 29.849999999999998},
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "circle", "center": "e3", "r": 25.15}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "fix", "refs": ["e1"], "target": [0, 0]},
+            {"id": "c2", "type": "fix", "refs": ["e3"], "target": [0, 0]},
+            {"id": "c3", "type": "diameter", "refs": ["e2"], "value": "d2 + 2 * S2", "driving": true},
+            {"id": "c4", "type": "diameter", "refs": ["e4"], "value": "d2", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "h4"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e5", "type": "point", "x": 0, "y": 0},
+            {"id": "e6", "type": "circle", "center": "e5", "r": 29.849999999999998},
+            {"id": "e7", "type": "point", "x": 0, "y": 0},
+            {"id": "e8", "type": "circle", "center": "e7", "r": 25.15}
+          ],
+          "constraints": [
+            {"id": "c5", "type": "fix", "refs": ["e5"], "target": [0, 0]},
+            {"id": "c6", "type": "fix", "refs": ["e7"], "target": [0, 0]},
+            {"id": "c7", "type": "diameter", "refs": ["e6"], "value": "d2 + 2 * S2", "driving": true},
+            {"id": "c8", "type": "diameter", "refs": ["e8"], "value": "d2", "driving": true}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "extrude",
+          "name": "Выдавливание2",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "h2"
+          },
+          "operation": "add",
+          "targets": "all",
+          "start": {
+            "offset": "h4"
+          }
+        },
+        {
+          "id": "f5",
+          "type": "sketch",
+          "name": "Эскиз3",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e9", "type": "point", "x": 0, "y": 0},
+            {"id": "e10", "type": "circle", "center": "e9", "r": 30.299999999999997},
+            {"id": "e11", "type": "point", "x": 0, "y": 0},
+            {"id": "e12", "type": "circle", "center": "e11", "r": 24.7}
+          ],
+          "constraints": [
+            {"id": "c9", "type": "fix", "refs": ["e9"], "target": [0, 0]},
+            {"id": "c10", "type": "fix", "refs": ["e11"], "target": [0, 0]},
+            {"id": "c11", "type": "diameter", "refs": ["e10"], "value": "d1 + 2 * S1", "driving": true},
+            {"id": "c12", "type": "diameter", "refs": ["e12"], "value": "d1", "driving": true}
+          ]
+        },
+        {
+          "id": "f6",
+          "type": "extrude",
+          "name": "Выдавливание3",
+          "suppressed": false,
+          "sketch": "f5",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "n * h1"
+          },
+          "operation": "add",
+          "targets": "all",
+          "start": {
+            "offset": "h4 + h2"
+          }
+        }
+      ]
+    }
+  ]
+}

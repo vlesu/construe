@@ -1,0 +1,17 @@
+name,D,D1,d1,A,B,B1,L,L1,H1,h,D2,d,dn,delta1,d2,d3,l,mass
+160,160 mm,190 mm,22 mm,260 mm,75 mm,63 mm,320 mm,220 mm,120 mm,40 mm,220 mm,M12,12 mm,0.12 mm,10 mm,40 mm,235 mm,10.3
+170,170 mm,200 mm,22 mm,265 mm,78 mm,66 mm,320 mm,230 mm,125 mm,40 mm,230 mm,M12,12 mm,0.12 mm,10 mm,40 mm,245 mm,10.7
+180,180 mm,210 mm,22 mm,275 mm,80 mm,68 mm,350 mm,240 mm,130 mm,40 mm,240 mm,M12,12 mm,0.16 mm,13 mm,40 mm,238 mm,11.6
+190,190 mm,220 mm,22 mm,275 mm,85 mm,72 mm,345 mm,250 mm,135 mm,40 mm,250 mm,M14,14 mm,0.16 mm,13 mm,40 mm,242 mm,11.9
+200,200 mm,230 mm,22 mm,290 mm,88 mm,75 mm,360 mm,260 mm,140 mm,40 mm,260 mm,M14,14 mm,0.16 mm,13 mm,40 mm,260 mm,13.5
+215,215 mm,250 mm,22 mm,310 mm,100 mm,87 mm,370 mm,285 mm,150 mm,45 mm,285 mm,M14,14 mm,0.16 mm,13 mm,40 mm,296 mm,19.4
+225,225 mm,260 mm,26 mm,330 mm,105 mm,91 mm,405 mm,295 mm,160 mm,48 mm,295 mm,M16,16 mm,0.16 mm,16 mm,45 mm,302 mm,20.9
+240,240 mm,280 mm,26 mm,345 mm,108 mm,94 mm,415 mm,315 mm,170 mm,50 mm,315 mm,M16,16 mm,0.16 mm,16 mm,45 mm,320 mm,25.4
+260,260 mm,300 mm,33 mm,385 mm,112 mm,96 mm,470 mm,350 mm,180 mm,55 mm,335 mm,M16,16 mm,0.16 mm,16 mm,60 mm,350 mm,31.6
+280,280 mm,320 mm,33 mm,400 mm,120 mm,103 mm,480 mm,370 mm,190 mm,55 mm,355 mm,M16,16 mm,0.16 mm,16 mm,60 mm,380 mm,34.8
+300,300 mm,340 mm,33 mm,420 mm,135 mm,118 mm,490 mm,400 mm,200 mm,60 mm,380 mm,M16,16 mm,0.16 mm,16 mm,60 mm,400 mm,43.3
+320,320 mm,360 mm,33 mm,440 mm,140 mm,124 mm,510 mm,430 mm,210 mm,65 mm,400 mm,M16,16 mm,0.16 mm,16 mm,60 mm,420 mm,49
+340,340 mm,380 mm,33 mm,450 mm,150 mm,130 mm,520 mm,450 mm,220 mm,65 mm,420 mm,M16,16 mm,0.16 mm,16 mm,60 mm,430 mm,55.1
+360,360 mm,400 mm,39 mm,510 mm,155 mm,136 mm,590 mm,480 mm,240 mm,75 mm,440 mm,M16,16 mm,0.16 mm,16 mm,70 mm,482 mm,62.6
+380,380 mm,430 mm,39 mm,530 mm,160 mm,142 mm,610 mm,510 mm,250 mm,80 mm,470 mm,M20,20 mm,0.16 mm,16 mm,70 mm,502 mm,74.5
+400,400 mm,450 mm,39 mm,550 mm,165 mm,148 mm,625 mm,540 mm,260 mm,85 mm,490 mm,M20,20 mm,0.16 mm,16 mm,70 mm,530 mm,96.7

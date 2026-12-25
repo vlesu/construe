@@ -1,39 +1,43 @@
-// Main window: instance patterns and the exploded view of an assembly (spec/app-ux.md §8а; FX7-ASM-005, FX7-ASM-007).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "app/main_window.h"
 
+#include <QAction>
 #include <QDateTime>
+#include <QMenu>
+#include <QSignalBlocker>
 
 #include <algorithm>
 
-#include "app/messages.h"
+#include "app_widgets/messages.h"
+#include "api/core.h"
+#include "api_assembly/assembly_state.h"
 
 namespace construe::app {
 
 namespace {
 
-// Top-level instance of a picked body «i2/body:f2» (nested «i3/i1/body:f2» → «i3»); empty — not an instance of the
-// assembly document (a pattern child or a connection fastener).
 std::string topInstanceOf(const PickTarget& t, const doc::Element& el) {
     if (t.body.empty()) return {};
     const std::string top = t.body.substr(0, t.body.find('/'));
-    for (const auto& in : el.instances)
-        if (in.id == top) return top;
+    for (const auto& in : el.instances())
+        if (in.id() == top) return top;
     return {};
 }
 
-// Instance path of a picked body: «i3/i1/body:f2» → «i3/i1».
 std::string instancePathOf(const PickTarget& t) {
     const auto slash = t.body.rfind('/');
     return slash == std::string::npos ? std::string() : t.body.substr(0, slash);
 }
 
-}  // namespace
+}
 
 void MainWindow::cmdInstancePattern() {
     if (mode_ != Mode::Part || !assemblyActive()) return;
-    const auto d = model_->session().document().document;  // hold the document: fields of the temporary snapshot
+    const auto d = api::core(model_->session()).document().document;
     api::Json def = {{"mode", "linear"}};
-    // Preselection: an instance in the tree or the body of a part selected in the view — the source.
     if (const auto in = tree_->selectedInstance()) def["source"] = *in;
     else
         for (const auto& t : view_->selection())
@@ -41,44 +45,43 @@ void MainWindow::cmdInstancePattern() {
                 def["source"] = top;
                 break;
             }
-    instancePatternTargets_.clear();
     instancePattern_->start(std::nullopt, def);
     setMode(Mode::InstancePattern);
-    syncInstancePatternSelection();
 }
 
 void MainWindow::editInstancePattern(const std::string& id) {
     if (mode_ != Mode::Part) return;
-    const auto d = model_->session().document().document;  // hold the document: the record lives in the snapshot
+    const auto d = api::core(model_->session()).document().document;
     const int pi = d->active().patternIndex(id);
     if (pi < 0) return;
-    instancePatternTargets_.clear();
-    instancePattern_->start(id, d->active().patterns[size_t(pi)].def);
+    instancePattern_->start(id, d->active().patterns()[size_t(pi)].def());
     setMode(Mode::InstancePattern);
-    syncInstancePatternSelection();
 }
 
-// A click in the view (§8а): the active field takes it — the source (a part of the assembly), the direction or axis
-// (as a mate object), in the «By part pattern» mode — the part instance with the pattern.
-void MainWindow::pickedInInstancePattern(const PickTarget& t) {
-    const auto d = model_->session().document().document;
-    if (instancePattern_->activeField() == InstancePatternPanel::Field::Source) {
+std::string MainWindow::instancePatternMode() const { return instancePattern_->definition().value("mode", std::string()); }
+
+CommandPanel::PickOutcome MainWindow::pickedInInstancePattern(const PickTarget& t) {
+    using O = CommandPanel::PickOutcome;
+    const auto d = api::core(model_->session()).document().document;
+    if (instancePattern_->activeField() == InstancePatternField::Source) {
         const std::string top = topInstanceOf(t, d->active());
-        if (top.empty()) return;
+        if (top.empty()) return O::Refused;
         instancePattern_->setSource(top);
-        return;
+        return O::Taken;
     }
-    if (instancePattern_->mode() == "feature") {
+    if (instancePatternMode() == "feature") {
         const std::string path = instancePathOf(t);
-        if (path.empty() || topInstanceOf(t, d->active()).empty()) return;
+        if (path.empty() || topInstanceOf(t, d->active()).empty()) return O::Refused;
+        instancePattern_->commandPanel()->rememberTarget(path, t);
         instancePattern_->setRef(path);
         if (instancePattern_->definition()["feature"]["feature"].get<std::string>().empty()) showToast(text("ui.instancePattern.noPartPattern"));
-        return;
+        return O::Taken;
     }
     const std::string r = mateRefOf(t, d->active());
-    if (r.empty()) return;
-    instancePatternTargets_[r] = t;
+    if (r.empty()) return O::Refused;
+    instancePattern_->commandPanel()->rememberTarget(r, t);
     instancePattern_->setRef(r);
+    return O::Taken;
 }
 
 void MainWindow::acceptInstancePattern() {
@@ -90,73 +93,58 @@ void MainWindow::acceptInstancePattern() {
     Status r = okStatus();
     api::Json def = instancePattern_->definition();
     if (instancePattern_->editing()) {
-        for (const char* k : {"directions", "axis", "count", "angle", "reverse", "feature"})  // fields of other modes are removed
+        for (const char* k : {"directions", "axis", "count", "angle", "reverse", "feature", "plane", "sketch", "skip", "part"})
             if (!def.contains(k)) def[k] = nullptr;
-        r = s.updateInstancePattern(*instancePattern_->editing(), def);
-    } else if (auto a = s.addInstancePattern(def); !a) {
+        r = api_assembly::of(s).updateInstancePattern(*instancePattern_->editing(), def);
+    } else if (auto a = api_assembly::of(s).addInstancePattern(def); !a) {
         r = a.error();
     }
     if (!r) {
-        showToast(errorText(r.error(), s.document().document.get()), true);
+        feedback_->fail(r.error());
         return;
     }
     setMode(Mode::Part);
 }
 
-// Field caption: an instance — its name; a reference — as in the mate panel.
 QString MainWindow::instancePatternLabel(const std::string& ref) const {
-    const auto d = model_->session().document().document;
-    if (ref.find('/') == std::string::npos)
-        for (const auto& in : d->active().instances)
-            if (in.id == ref) return QString::fromStdString(in.name);
-    if (instancePattern_->mode() == "feature" && ref == instancePattern_->ref()) {  // the part instance path
-        if (const auto a = model_->session().assembly())
+    const auto d = api::core(model_->session()).document().document;
+    if (ref.find('/') == std::string::npos) {
+        for (const auto& in : d->active().instances())
+            if (in.id() == ref) return QString::fromStdString(in.name());
+        for (const auto& p : d->active().patterns())
+            if (p.id() == ref) return QString::fromStdString(p.name());
+    }
+    if (instancePatternMode() == "feature" && ref == instancePattern_->ref()) {
+        if (const auto a = api_assembly::of(model_->session()).assembly())
             if (const auto* e = a->find(ref)) return QString::fromStdString(e->name);
         return QString::fromStdString(ref);
     }
     return mateRefLabel(ref);
 }
 
-// Pattern features of the part of an assembly instance (this document's parts), for the «Part pattern» list.
 std::vector<std::pair<std::string, QString>> MainWindow::partPatternFeatures(const std::string& instancePath) const {
     std::vector<std::pair<std::string, QString>> out;
-    const auto a = model_->session().assembly();
+    const auto a = api_assembly::of(model_->session()).assembly();
     const auto* e = a ? a->find(instancePath) : nullptr;
-    if (!e || !e->file.empty()) return out;  // parts of other files — not listed (app-ux §8а)
-    const auto d = model_->session().document().document;
+    if (!e || !e->file.empty()) return out;
+    const auto d = api::core(model_->session()).document().document;
     const int ei = d->elementIndex(e->element);
     if (ei < 0) return out;
-    for (const auto& f : d->elements[size_t(ei)].features)
-        if (f->type == doc::FeatureType::Pattern) out.push_back({f->id, QString::fromStdString(f->name)});
+    for (const auto& f : d->elements()[size_t(ei)].features())
+        if (f->type() == doc::FeatureType::Pattern) out.push_back({f->id(), QString::fromStdString(f->name())});
     return out;
 }
 
-// The source instance and the picked reference are highlighted as a selection while the panel is open (§8а).
-void MainWindow::syncInstancePatternSelection() {
-    if (mode_ != Mode::InstancePattern) return;
-    std::set<PickTarget> sel;
-    if (instancePattern_->mode() != "feature")
-        if (auto t = pickTargetOfRef(instancePattern_->ref())) sel.insert(*t);
-    if (auto it = instancePatternTargets_.find(instancePattern_->ref()); it != instancePatternTargets_.end()) sel.insert(it->second);
-    view_->setSelection(sel);
-}
-
-void MainWindow::leftInstancePattern() {
-    instancePatternTargets_.clear();
-    view_->setSelection({});
-}
-
-// «Exploded view» (FX7-ASM-005): a toggle of the assembly's mode; the state lives in the document.
 void MainWindow::cmdExploded() {
     if (mode_ != Mode::Part || !assemblyActive()) {
         syncExplodedButton();
         return;
     }
-    const bool on = !model_->session().document().document->active().explodedActive();
+    const bool on = !api::core(model_->session()).document().document->active().explodedActive();
     beginExplodeTransition();
-    if (auto r = model_->session().setExploded(on); !r) {
+    if (auto r = api_assembly::of(model_->session()).setExploded(on); !r) {
         explodePending_ = false;
-        showToast(errorText(r.error()), true);
+        feedback_->fail(r.error());
     }
     syncExplodedButton();
 }
@@ -164,20 +152,18 @@ void MainWindow::cmdExploded() {
 void MainWindow::cmdExplodeReset() {
     if (mode_ != Mode::Part || !assemblyActive()) return;
     beginExplodeTransition();
-    if (auto r = model_->session().setExploded(true, true); !r) {
+    if (auto r = api_assembly::of(model_->session()).setExploded(true, true); !r) {
         explodePending_ = false;
-        showToast(errorText(r.error()), true);
+        feedback_->fail(r.error());
     }
     syncExplodedButton();
 }
 
-// Smooth exploded view transition (FX8-ASM-006, app-ux §8а): the placements shown now are remembered; after the
-// regeneration the view moves the top-level instances to the new ones over explodeAnimMs_.
 void MainWindow::beginExplodeTransition() {
     explodeFrom_.clear();
     if (!explodeShown_.empty()) {
-        explodeFrom_ = explodeShown_;  // a new command during a transition starts from the current frame
-    } else if (const auto a = model_->session().assembly()) {
+        explodeFrom_ = explodeShown_;
+    } else if (const auto a = api_assembly::of(model_->session()).assembly()) {
         for (const auto& e : a->instances)
             if (e.depth == 0 && e.pattern.empty() && e.connection.empty()) explodeFrom_[e.path] = e.world;
     }
@@ -186,10 +172,10 @@ void MainWindow::beginExplodeTransition() {
 }
 
 void MainWindow::startExplodeAnimation() {
-    if (model_->regenPending()) return;  // the result of the command is not here yet
+    if (model_->regenPending()) return;
     explodePending_ = false;
     explodeTo_.clear();
-    const auto a = model_->session().assembly();
+    const auto a = api_assembly::of(model_->session()).assembly();
     if (!a) return;
     bool moved = false;
     for (const auto& e : a->instances)
@@ -223,7 +209,7 @@ void MainWindow::explodeTick() {
         rebuildScene();
         return;
     }
-    const double k = t * t * (3 - 2 * t);  // smooth start and end
+    const double k = t * t * (3 - 2 * t);
     explodeShown_.clear();
     for (const auto& [id, to] : explodeTo_) {
         const auto it = explodeFrom_.find(id);
@@ -241,8 +227,100 @@ void MainWindow::explodeTick() {
 void MainWindow::syncExplodedButton() {
     auto* b = ribbonButton("exploded");
     if (!b) return;
-    const auto d = model_->session().document().document;
+    const auto d = api::core(model_->session()).document().document;
     b->setChecked(d->active().isAssembly() && d->active().explodedActive());
+    if (explodedMenu_) rebuildExplodedMenu();
+    syncExplodeLines();
 }
 
-}  // namespace construe::app
+void MainWindow::rebuildExplodedMenu() {
+    if (!explodedMenu_) return;
+    for (QAction* old : explodedMenu_->actions())
+        if (old->objectName().startsWith("actionExplodedView_") || old->objectName() == "explodedViewsEnd") {
+            explodedMenu_->removeAction(old);
+            old->deleteLater();
+        }
+    const auto d = api::core(model_->session()).document().document;
+    const doc::Element& el = d->active();
+    const doc::Exploded* current = el.isAssembly() ? el.explodedView() : nullptr;
+    QAction* before = toolVariants_.count("explodedViewAdd") ? toolVariants_["explodedViewAdd"] : nullptr;
+    if (el.isAssembly() && !el.explodedViews().empty()) {
+        for (const auto& x : el.explodedViews()) {
+            auto* a = new QAction(QString::fromStdString(x.name()), explodedMenu_);
+            a->setObjectName("actionExplodedView_" + QString::fromStdString(x.id()));
+            a->setCheckable(true);
+            a->setChecked(x.active());
+            const std::string id = x.id();
+            connect(a, &QAction::triggered, this, [this, id] {
+                if (mode_ != Mode::Part || !assemblyActive()) return;
+                beginExplodeTransition();
+                if (auto r = api_assembly::of(model_->session()).setExplodedView(id); !r) {
+                    explodePending_ = false;
+                    feedback_->fail(r.error());
+                }
+                syncExplodedButton();
+            });
+            explodedMenu_->insertAction(before, a);
+        }
+        QAction* end = explodedMenu_->insertSeparator(before);
+        end->setObjectName("explodedViewsEnd");
+    }
+    if (toolVariants_.count("explodedViewDelete")) toolVariants_["explodedViewDelete"]->setEnabled(current != nullptr);
+    if (toolVariants_.count("explodeLines")) {
+        QAction* lines = toolVariants_["explodeLines"];
+        lines->setEnabled(current != nullptr);
+        const QSignalBlocker block(lines);
+        lines->setChecked(current && current->lines());
+    }
+}
+
+void MainWindow::cmdExplodedViewAdd() {
+    if (mode_ != Mode::Part || !assemblyActive()) return;
+    auto as = api_assembly::of(model_->session());
+    auto id = as.addExplodedView();
+    if (!id) {
+        feedback_->fail(id.error());
+        return;
+    }
+    beginExplodeTransition();
+    if (auto r = as.setExplodedView(*id); !r) {
+        explodePending_ = false;
+        feedback_->fail(r.error());
+    }
+    syncExplodedButton();
+}
+
+void MainWindow::cmdExplodedViewDelete() {
+    if (mode_ != Mode::Part || !assemblyActive()) return;
+    const auto d = api::core(model_->session()).document().document;
+    const doc::Exploded* x = d->active().explodedView();
+    if (!x) return;
+    beginExplodeTransition();
+    if (auto r = api_assembly::of(model_->session()).deleteExplodedView(x->id()); !r) {
+        explodePending_ = false;
+        feedback_->fail(r.error());
+    }
+    syncExplodedButton();
+}
+
+void MainWindow::cmdExplodeLines() {
+    if (mode_ != Mode::Part || !assemblyActive()) return;
+    const auto d = api::core(model_->session()).document().document;
+    const doc::Exploded* x = d->active().explodedView();
+    if (!x) return;
+    if (auto r = api_assembly::of(model_->session()).setExplodeLines(x->id(), !x->lines()); !r) feedback_->fail(r.error());
+    syncExplodedButton();
+}
+
+void MainWindow::syncExplodeLines() {
+    if (!view_) return;
+    std::vector<std::vector<QVector3D>> out;
+    if (assemblyActive() && mode_ != Mode::Sketch)
+        for (const auto& l : api_assembly::of(model_->session()).explodeLines()) {
+            auto& poly = out.emplace_back();
+            for (const auto& p : l) poly.push_back(QVector3D(float(p[0]), float(p[1]), float(p[2])));
+        }
+    view_->setExplodeLines(std::move(out));
+}
+
+}

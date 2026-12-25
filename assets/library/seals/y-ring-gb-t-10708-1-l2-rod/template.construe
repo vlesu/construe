@@ -1,0 +1,88 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 13,
+    "constraint": 13,
+    "variable": 9
+  },
+  "variables": [
+    {"id": "v1", "name": "D", "expr": "50 mm", "comment": "Наружный диаметр канавки в корпусе D"},
+    {"id": "v2", "name": "d", "expr": "40 mm", "comment": "Диаметр штока d"},
+    {"id": "v3", "name": "L2", "expr": "8 mm", "comment": "Длина средней канавки L2"},
+    {"id": "v4", "name": "d1", "expr": "38.8 mm", "comment": "Внутренний диаметр губки d1"},
+    {"id": "v5", "name": "d2", "expr": "40.6 mm", "comment": "Внутренний диаметр пятки d2"},
+    {"id": "v6", "name": "S1", "expr": "6.2 mm", "comment": "Ширина губки S1"},
+    {"id": "v7", "name": "S2", "expr": "4.4 mm", "comment": "Ширина пятки S2"},
+    {"id": "v8", "name": "h", "expr": "7.3 mm", "comment": "Высота манжеты h"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Манжета",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 20.3, "y": 0},
+            {"id": "e2", "type": "point", "x": 24.700000000000003, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 24.700000000000003, "y": 0},
+            {"id": "e5", "type": "point", "x": 25.599999999999998, "y": 7.3},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 25.599999999999998, "y": 7.3},
+            {"id": "e8", "type": "point", "x": 19.4, "y": 7.3},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 19.4, "y": 7.3},
+            {"id": "e11", "type": "point", "x": 20.3, "y": 0},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c2", "type": "distanceX", "refs": ["origin", "e1"], "value": "d2 / 2", "driving": true},
+            {"id": "c3", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c4", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e4"], "value": "d2 / 2 + S2", "driving": true},
+            {"id": "c6", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c7", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c8", "type": "distanceX", "refs": ["origin", "e7"], "value": "d1 / 2 + S1", "driving": true},
+            {"id": "c9", "type": "distanceY", "refs": ["origin", "e7"], "value": "h", "driving": true},
+            {"id": "c10", "type": "coincident", "refs": ["e11", "e1"]},
+            {"id": "c11", "type": "distanceX", "refs": ["origin", "e10"], "value": "d1 / 2", "driving": true},
+            {"id": "c12", "type": "distanceY", "refs": ["origin", "e10"], "value": "h", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

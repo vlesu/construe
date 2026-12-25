@@ -1,0 +1,82 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-17376.tee-1",
+  "title": "Тройник равнопроходный и переходный, исполнение 1",
+  "description": "Модель: магистраль — труба D × T длиной 2F, ответвление — труба D1 × T1 от оси магистрали до торца на расстоянии H. Скругление r, утолщение стенки в зоне сопряжения и разделка кромок под сварку не моделируются. Начальный торец магистрали — плоскость «Сверху», ось магистрали — Y (магистраль вверх, +Y), ответвление — вдоль +X. Типоразмер — D × T, у переходного — D × T-D1 × T1.",
+  "section": [
+    "Трубопроводы",
+    "Детали приварные"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 17376",
+      "year": 2001
+    }
+  ],
+  "keyVariables": [
+    "D",
+    "T",
+    "D1",
+    "T1"
+  ],
+  "defaultSize": "60,3×2,9-48,3×2,6",
+  "designation": "Тройник 1-{code} ГОСТ 17376-2001",
+  "source": [
+    {
+      "standard": "ГОСТ 17376-2001",
+      "table": "Таблица 1",
+      "note": "DN, D, T, D1, T1, F, H и масса — по таблице 1 (тройники исполнения 1); строки DN 700…1000 без толщины стенки T не включены; масса справочная; переиздание 2009 г."
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Труба",
+      "matchDiameter": true,
+      "diameterKey": "D"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Торец трубы",
+      "optional": true
+    },
+    {
+      "name": "axis2",
+      "kind": "axis",
+      "ref": "E{f2.cap(end)|f2.side(e2)}",
+      "label": "Труба",
+      "optional": true,
+      "matchDiameter": true,
+      "diameterKey": "D"
+    },
+    {
+      "name": "face2",
+      "kind": "plane",
+      "ref": "f2.cap(end)",
+      "label": "Торец трубы",
+      "optional": true
+    },
+    {
+      "name": "branch",
+      "kind": "axis",
+      "ref": "E{f4.cap(end)|f4.side(e4)}",
+      "label": "Труба",
+      "optional": true,
+      "matchDiameter": true,
+      "diameterKey": "D1"
+    },
+    {
+      "name": "branchFace",
+      "kind": "plane",
+      "ref": "f4.cap(end)",
+      "label": "Торец трубы",
+      "optional": true
+    }
+  ]
+}

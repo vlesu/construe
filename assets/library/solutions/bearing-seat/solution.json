@@ -1,0 +1,515 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "bearing-seat",
+  "title": "Посадочное место подшипника качения",
+  "description": "Подшипник качения по диаметру шейки вала и серии диаметров: подшипник у заплечика вала, проверка высоты заплечика вала по ГОСТ 20226-82, расточка корпуса D с заплечиком корпуса D_a по ГОСТ 20226-82, поля допусков вала и отверстия по ГОСТ 3325-85 (приложение 1, нормальный режим) по виду нагружения колец; при выборе — канавка для выхода шлифовального круга по ГОСТ 8820-69 (solutions.md §12.11).",
+  "section": [
+    "Подшипниковые узлы"
+  ],
+  "standards": [
+    "ГОСТ 20226-82",
+    "ГОСТ 3325-85",
+    "ГОСТ 8820-69"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Шейка вала"
+    },
+    {
+      "id": "shoulder",
+      "type": "face",
+      "title": "Заплечик вала"
+    },
+    {
+      "id": "housing",
+      "type": "face",
+      "title": "Торец корпуса (расточка от него)",
+      "optional": true
+    }
+  ],
+  "frame": {
+    "face": "shoulder",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "bearing",
+      "title": "Подшипник",
+      "type": "table",
+      "options": [
+        "b8338",
+        "b7242",
+        "b8882"
+      ],
+      "labels": [
+        "Радиальный шариковый, ГОСТ 8338",
+        "С защитными шайбами, ГОСТ 7242",
+        "С уплотнениями, ГОСТ 8882"
+      ],
+      "default": "b8338"
+    },
+    {
+      "id": "series",
+      "title": "Серия диаметров",
+      "type": "list",
+      "options": [
+        "8",
+        "9",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "labels": [
+        "Серия диаметров 8 (сверхлёгкая)",
+        "Серия диаметров 9 (сверхлёгкая)",
+        "Серия диаметров 1 (особо лёгкая)",
+        "Серия диаметров 2 (лёгкая)",
+        "Серия диаметров 3 (средняя)",
+        "Серия диаметров 4 (тяжёлая)"
+      ],
+      "default": "2"
+    },
+    {
+      "id": "rotation",
+      "title": "Вращается",
+      "type": "list",
+      "options": [
+        "shaft",
+        "housing"
+      ],
+      "labels": [
+        "Вал (циркуляционное нагружение внутреннего кольца)",
+        "Корпус (циркуляционное нагружение наружного кольца)"
+      ],
+      "default": "shaft"
+    },
+    {
+      "id": "groove",
+      "title": "Канавка для выхода шлифовального круга",
+      "type": "bool",
+      "default": false
+    }
+  ],
+  "tables": [
+    {
+      "id": "b8338",
+      "title": "Подшипник ГОСТ 8338",
+      "library": "gost-8338.bearing"
+    },
+    {
+      "id": "b7242",
+      "title": "Подшипник ГОСТ 7242",
+      "library": "gost-7242.bearing"
+    },
+    {
+      "id": "b8882",
+      "title": "Подшипник ГОСТ 8882",
+      "library": "gost-8882.bearing"
+    },
+    {
+      "id": "shoulders",
+      "title": "ГОСТ 20226",
+      "file": "shoulders-20226.csv"
+    },
+    {
+      "id": "fits",
+      "title": "ГОСТ 3325",
+      "file": "fits-3325.csv"
+    },
+    {
+      "id": "grooves",
+      "title": "ГОСТ 8820",
+      "file": "grooves-8820.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "s",
+      "table": "shoulders",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ],
+        [
+          "ser",
+          "=",
+          "8"
+        ]
+      ],
+      "when": [
+        [
+          "series",
+          "=",
+          "8"
+        ]
+      ]
+    },
+    {
+      "select": "s",
+      "table": "shoulders",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ],
+        [
+          "ser",
+          "=",
+          "9"
+        ]
+      ],
+      "when": [
+        [
+          "series",
+          "=",
+          "9"
+        ]
+      ]
+    },
+    {
+      "select": "s",
+      "table": "shoulders",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ],
+        [
+          "ser",
+          "=",
+          "1"
+        ]
+      ],
+      "when": [
+        [
+          "series",
+          "=",
+          "1"
+        ]
+      ]
+    },
+    {
+      "select": "s",
+      "table": "shoulders",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ],
+        [
+          "ser",
+          "=",
+          "2"
+        ]
+      ],
+      "when": [
+        [
+          "series",
+          "=",
+          "2"
+        ]
+      ]
+    },
+    {
+      "select": "s",
+      "table": "shoulders",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ],
+        [
+          "ser",
+          "=",
+          "3"
+        ]
+      ],
+      "when": [
+        [
+          "series",
+          "=",
+          "3"
+        ]
+      ]
+    },
+    {
+      "select": "s",
+      "table": "shoulders",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ],
+        [
+          "ser",
+          "=",
+          "4"
+        ]
+      ],
+      "when": [
+        [
+          "series",
+          "=",
+          "4"
+        ]
+      ]
+    },
+    {
+      "select": "b",
+      "table": "$bearing",
+      "where": [
+        [
+          "d",
+          "=",
+          "s.d"
+        ],
+        [
+          "D",
+          "=",
+          "s.D"
+        ]
+      ]
+    },
+    {
+      "check": "range",
+      "value": "2 * shoulder.outer",
+      "min": "s.damin",
+      "max": "100 * s.D"
+    },
+    {
+      "select": "f",
+      "table": "fits",
+      "where": [
+        [
+          "rot",
+          "=",
+          "1"
+        ],
+        [
+          "dmin",
+          "<",
+          "s.d"
+        ],
+        [
+          "dmax",
+          ">=",
+          "s.d"
+        ]
+      ],
+      "when": [
+        [
+          "rotation",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "select": "f",
+      "table": "fits",
+      "where": [
+        [
+          "rot",
+          "=",
+          "2"
+        ],
+        [
+          "dmin",
+          "<",
+          "s.d"
+        ],
+        [
+          "dmax",
+          ">=",
+          "s.d"
+        ]
+      ],
+      "when": [
+        [
+          "rotation",
+          "=",
+          "housing"
+        ]
+      ]
+    },
+    {
+      "select": "g",
+      "table": "grooves",
+      "where": [
+        [
+          "dmin",
+          "<",
+          "shaft.diameter"
+        ],
+        [
+          "dmax",
+          ">=",
+          "shaft.diameter"
+        ]
+      ],
+      "when": [
+        [
+          "groove",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "bottom",
+      "expr": "shaft.diameter - g.x1",
+      "when": [
+        [
+          "groove",
+          "=",
+          true
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "bore",
+      "type": "cut",
+      "title": "Расточка корпуса",
+      "parts": "housing",
+      "fit": "{f.housing}",
+      "tool": {
+        "revolve": [
+          [
+            "s.Damax / 2",
+            "min(housing.offset, -b.B) - 1 mm"
+          ],
+          [
+            "s.D / 2",
+            "min(housing.offset, -b.B) - 1 mm"
+          ],
+          [
+            "s.D / 2",
+            "0 mm"
+          ],
+          [
+            "s.Damax / 2",
+            "0 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "housingShoulder",
+      "type": "cut",
+      "title": "Заплечик корпуса",
+      "parts": "housing",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "min(housing.offset, -b.B) - 1 mm"
+          ],
+          [
+            "s.Damax / 2",
+            "min(housing.offset, -b.B) - 1 mm"
+          ],
+          [
+            "s.Damax / 2",
+            "housing.depth + 1 mm"
+          ],
+          [
+            "0 mm",
+            "housing.depth + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "groove",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "shaft",
+      "when": [
+        [
+          "groove",
+          "=",
+          true
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "shaft.diameter / 2 + 1 mm",
+            "0 mm"
+          ],
+          [
+            "bottom / 2 + g.r1",
+            "0 mm"
+          ],
+          {
+            "to": [
+              "bottom / 2",
+              "-(g.r1)"
+            ],
+            "through": [
+              "bottom / 2 + g.r1 - g.r1 * sqrt(0.5)",
+              "-(g.r1) + g.r1 * sqrt(0.5)"
+            ]
+          },
+          [
+            "bottom / 2",
+            "-(g.b) + g.r"
+          ],
+          {
+            "to": [
+              "bottom / 2 + g.r",
+              "-(g.b)"
+            ],
+            "through": [
+              "bottom / 2 + g.r - g.r * sqrt(0.5)",
+              "-(g.b) + g.r - g.r * sqrt(0.5)"
+            ]
+          },
+          [
+            "shaft.diameter / 2 + 1 mm",
+            "-(g.b)"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "bearing",
+      "type": "part",
+      "title": "Подшипник",
+      "table": "$bearing",
+      "row": "b",
+      "z": "0 mm",
+      "direction": "out"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 20226-82",
+      "table": "Таблицы 1, 2, 5–8 (заплечики шариковых радиальных подшипников серий диаметров 8, 9, 1–4) — shoulders-20226.csv",
+      "note": "d_a наим., d_a наиб., D_a наиб. как напечатано; «—» — значения нет; ser — серия диаметров таблицы"
+    },
+    {
+      "standard": "ГОСТ 3325-85",
+      "table": "Приложение 1 (рекомендуемое), таблицы 1 и 3 — fits-3325.csv",
+      "note": "радиальные шариковые подшипники, нормальный режим 0,07C < P ≤ 0,15C: вращается вал — вал k6 (d до 100), m6 (св. 100 до 250), отверстие H7 (узлы общего машиностроения); вращается корпус — вал h6, отверстие K7; «все диаметры» — dmax 2000 мм (граница условная)"
+    },
+    {
+      "standard": "ГОСТ 8820-69",
+      "table": "Канавки для выхода шлифовального круга при круглом шлифовании — grooves-8820.csv",
+      "note": "та же таблица, что у решения «Канавка для выхода шлифовального круга» (grinding-groove)"
+    }
+  ]
+}

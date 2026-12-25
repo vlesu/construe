@@ -1,9 +1,9 @@
 {
   "format": "construe-solution",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "id": "center-hole",
   "title": "Центровое отверстие",
-  "description": "Центровое отверстие ГОСТ 14034 формы A, B (конус 60°) или C, E (конус 75°) в торце вала; размер — по наибольшему рекомендуемому диаметру заготовки D, не большему диаметра вала (solutions.md §12.2).",
+  "description": "Центровое отверстие ГОСТ 14034 формы A, B, T (конус 60°), C, E (конус 75°), R (дугообразная образующая), F, H (с метрической резьбой) в торце вала — размер по наибольшему рекомендуемому диаметру заготовки D, не большему диаметра вала; P (с метрической резьбой, для конусов инструмента) — по номеру конуса Морзе или метрического (solutions.md §12.2, §12.4).",
   "section": [
     "Детали соединений"
   ],
@@ -32,15 +32,36 @@
         "A",
         "B",
         "C",
-        "E"
+        "E",
+        "R",
+        "F",
+        "H",
+        "T",
+        "P"
       ],
       "labels": [
         "Форма A",
         "Форма B",
         "Форма C",
-        "Форма E"
+        "Форма E",
+        "Форма R",
+        "Форма F",
+        "Форма H",
+        "Форма T",
+        "Форма P"
       ],
       "default": "A"
+    },
+    {
+      "id": "cone",
+      "title": "Конус инструмента (форма P): Морзе 1…6 или метрический 80…200",
+      "type": "value",
+      "from": {
+        "table": "centersP",
+        "column": "no"
+      },
+      "label": "{value}",
+      "default": "3"
     }
   ],
   "tables": [
@@ -53,6 +74,30 @@
       "id": "centers75",
       "title": "ГОСТ 14034, таблица 2",
       "file": "centers-75.csv"
+    },
+    {
+      "id": "centersR",
+      "title": "ГОСТ 14034, таблица 3",
+      "file": "centers-r.csv"
+    },
+    {
+      "id": "centersFH",
+      "title": "ГОСТ 14034, таблица 4",
+      "file": "centers-fh.csv"
+    },
+    {
+      "id": "centersT",
+      "title": "ГОСТ 14034, таблица 1 (форма T)",
+      "file": "centers-t.csv"
+    },
+    {
+      "id": "centersP",
+      "title": "ГОСТ 14034, приложение 3 (форма P)",
+      "file": "centers-p.csv"
+    },
+    {
+      "id": "drills",
+      "builtin": "tapDrills"
     }
   ],
   "rules": [
@@ -145,8 +190,234 @@
       ]
     },
     {
+      "select": "c",
+      "table": "centersR",
+      "where": [
+        [
+          "D",
+          "<=",
+          "shaft.diameter"
+        ]
+      ],
+      "order": [
+        "D",
+        "desc"
+      ],
+      "when": [
+        [
+          "form",
+          "=",
+          "R"
+        ]
+      ]
+    },
+    {
+      "select": "c",
+      "table": "centersT",
+      "where": [
+        [
+          "D",
+          "<=",
+          "shaft.diameter"
+        ]
+      ],
+      "order": [
+        "D",
+        "desc"
+      ],
+      "when": [
+        [
+          "form",
+          "=",
+          "T"
+        ]
+      ]
+    },
+    {
+      "select": "c",
+      "table": "centersFH",
+      "where": [
+        [
+          "DF",
+          "<=",
+          "shaft.diameter"
+        ]
+      ],
+      "order": [
+        "DF",
+        "desc"
+      ],
+      "when": [
+        [
+          "form",
+          "=",
+          "F"
+        ]
+      ]
+    },
+    {
+      "select": "c",
+      "table": "centersFH",
+      "where": [
+        [
+          "DH",
+          "<=",
+          "shaft.diameter"
+        ]
+      ],
+      "order": [
+        "DH",
+        "desc"
+      ],
+      "when": [
+        [
+          "form",
+          "=",
+          "H"
+        ]
+      ]
+    },
+    {
+      "select": "c",
+      "table": "centersP",
+      "where": [
+        [
+          "no",
+          "=",
+          "cone"
+        ]
+      ],
+      "when": [
+        [
+          "form",
+          "=",
+          "P"
+        ]
+      ]
+    },
+    {
       "let": "tip",
       "expr": "c.d / 2 / tan(59 deg)"
+    },
+    {
+      "let": "zR",
+      "expr": "(c.d1 - c.d) / 2 / tan(30 deg)",
+      "when": [
+        [
+          "form",
+          "=",
+          "R"
+        ]
+      ]
+    },
+    {
+      "let": "chord",
+      "expr": "sqrt(((c.d1 - c.d) / 2) ^ 2 + zR ^ 2)",
+      "when": [
+        [
+          "form",
+          "=",
+          "R"
+        ]
+      ]
+    },
+    {
+      "let": "sag",
+      "expr": "c.rmin - sqrt(c.rmin ^ 2 - (chord / 2) ^ 2)",
+      "when": [
+        [
+          "form",
+          "=",
+          "R"
+        ]
+      ]
+    },
+    {
+      "select": "dr",
+      "table": "drills",
+      "where": [
+        [
+          "d",
+          "=",
+          "c.d"
+        ]
+      ],
+      "when": [
+        [
+          "form",
+          "=",
+          "F"
+        ]
+      ]
+    },
+    {
+      "let": "dtip",
+      "expr": "dr.drill / 2 / tan(59 deg)",
+      "when": [
+        [
+          "form",
+          "=",
+          "F"
+        ]
+      ]
+    },
+    {
+      "select": "dr",
+      "table": "drills",
+      "where": [
+        [
+          "d",
+          "=",
+          "c.d"
+        ]
+      ],
+      "when": [
+        [
+          "form",
+          "=",
+          "H"
+        ]
+      ]
+    },
+    {
+      "let": "dtip",
+      "expr": "dr.drill / 2 / tan(59 deg)",
+      "when": [
+        [
+          "form",
+          "=",
+          "H"
+        ]
+      ]
+    },
+    {
+      "select": "dr",
+      "table": "drills",
+      "where": [
+        [
+          "d",
+          "=",
+          "c.d"
+        ]
+      ],
+      "when": [
+        [
+          "form",
+          "=",
+          "P"
+        ]
+      ]
+    },
+    {
+      "let": "dtip",
+      "expr": "dr.drill / 2 / tan(59 deg)",
+      "when": [
+        [
+          "form",
+          "=",
+          "P"
+        ]
+      ]
     }
   ],
   "outputs": [
@@ -321,6 +592,271 @@
           "E"
         ]
       ]
+    },
+    {
+      "id": "centerR",
+      "type": "cut",
+      "title": "Центровое отверстие R",
+      "parts": "shaft",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "c.d1 / 2",
+            "-1 mm"
+          ],
+          [
+            "c.d1 / 2",
+            "0 mm"
+          ],
+          {
+            "to": [
+              "c.d / 2",
+              "zR"
+            ],
+            "through": [
+              "(c.d1 + c.d) / 4 - sag * zR / chord",
+              "zR / 2 - sag * (c.d1 - c.d) / 2 / chord"
+            ]
+          },
+          [
+            "c.d / 2",
+            "c.l"
+          ],
+          [
+            "0 mm",
+            "c.l + tip"
+          ]
+        ]
+      },
+      "when": [
+        [
+          "form",
+          "=",
+          "R"
+        ]
+      ]
+    },
+    {
+      "id": "centerF",
+      "type": "cut",
+      "title": "Центровое отверстие F",
+      "parts": "shaft",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "c.d2 / 2",
+            "-1 mm"
+          ],
+          [
+            "c.d2 / 2",
+            "0 mm"
+          ],
+          [
+            "c.d1 / 2",
+            "c.l1"
+          ],
+          [
+            "dr.drill / 2",
+            "c.l1"
+          ],
+          [
+            "dr.drill / 2",
+            "c.l1 + c.l"
+          ],
+          [
+            "0 mm",
+            "c.l1 + c.l + dtip"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "c.d",
+        "pitch": "dr.P",
+        "length": "c.l"
+      },
+      "when": [
+        [
+          "form",
+          "=",
+          "F"
+        ]
+      ]
+    },
+    {
+      "id": "centerH",
+      "type": "cut",
+      "title": "Центровое отверстие H",
+      "parts": "shaft",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "c.d3 / 2",
+            "-1 mm"
+          ],
+          [
+            "c.d3 / 2",
+            "0 mm"
+          ],
+          [
+            "c.d2 / 2",
+            "(c.d3 - c.d2) / 2 / tan(60 deg)"
+          ],
+          [
+            "c.d1 / 2",
+            "c.l3"
+          ],
+          [
+            "c.d1 / 2",
+            "c.l2"
+          ],
+          [
+            "dr.drill / 2",
+            "c.l2"
+          ],
+          [
+            "dr.drill / 2",
+            "c.l2 + c.l"
+          ],
+          [
+            "0 mm",
+            "c.l2 + c.l + dtip"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "c.d",
+        "pitch": "dr.P",
+        "length": "c.l"
+      },
+      "when": [
+        [
+          "form",
+          "=",
+          "H"
+        ]
+      ]
+    },
+    {
+      "id": "centerT",
+      "type": "cut",
+      "title": "Центровое отверстие T",
+      "parts": "shaft",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "c.d3 / 2",
+            "-1 mm"
+          ],
+          [
+            "c.d3 / 2",
+            "c.l3"
+          ],
+          [
+            "c.d1 / 2",
+            "c.l3"
+          ],
+          [
+            "c.d / 2",
+            "c.l3 + c.l1"
+          ],
+          [
+            "c.d / 2",
+            "c.l3 + c.l1 + c.l - tip"
+          ],
+          [
+            "0 mm",
+            "c.l3 + c.l1 + c.l"
+          ]
+        ]
+      },
+      "when": [
+        [
+          "form",
+          "=",
+          "T"
+        ]
+      ]
+    },
+    {
+      "id": "centerP",
+      "type": "cut",
+      "title": "Центровое отверстие P",
+      "parts": "shaft",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "c.d3 / 2",
+            "-1 mm"
+          ],
+          [
+            "c.d3 / 2",
+            "0 mm"
+          ],
+          [
+            "c.d2 / 2",
+            "(c.d3 - c.d2) / 2 / tan(60 deg)"
+          ],
+          [
+            "c.d1 / 2",
+            "c.l1"
+          ],
+          [
+            "c.d1 / 2",
+            "c.l"
+          ],
+          [
+            "dr.drill / 2",
+            "c.l"
+          ],
+          [
+            "dr.drill / 2",
+            "c.L"
+          ],
+          [
+            "0 mm",
+            "c.L + dtip"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "c.d",
+        "pitch": "dr.P",
+        "length": "c.L - c.l"
+      },
+      "when": [
+        [
+          "form",
+          "=",
+          "P"
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 14034-74",
+      "table": "Таблица 1 (формы A, B) — centers-60.csv; таблица 2 (формы C, E) — centers-75.csv; таблица 3 (форма R) — centers-r.csv; таблица 4 (формы F, H) — centers-fh.csv; таблица 1 (форма T) — centers-t.csv; приложение 3 (форма P) — centers-p.csv",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из пакетов библиотеки, своих таблиц и hole-tables.json"
     }
   ]
 }

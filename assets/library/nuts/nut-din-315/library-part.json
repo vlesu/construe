@@ -1,0 +1,45 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-315.nut",
+  "title": "Гайка-барашек",
+  "description": "Модель: ступица диаметром d1 высотой h и крылья — пластина e × h толщиной g через ступицу (скруглённый контур крыльев не моделируется), гладкое отверстие d насквозь; резьба не моделируется.",
+  "section": [
+    "Крепёж",
+    "Гайки"
+  ],
+  "standards": [
+    {
+      "code": "DIN 315",
+      "year": 1998
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M8",
+  "designation": "Flügelmutter DIN 315 - M{d}",
+  "source": [
+    {
+      "standard": "DIN 315:1998-07",
+      "table": "Таблица (скруглённые крылья)",
+      "note": "d1 (D1), e, h, g — наибольшие; M14 (Reyher «nicht genormt») не включён; m (высота ступицы) — только у fasten.it, не включён; h у M12 — по Aspen и Reyher 33,5 (fasten.it 35,5); источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или шпилька",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

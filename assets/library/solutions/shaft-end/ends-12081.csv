@@ -1,0 +1,46 @@
+name,d,row,l,l1,ls,l1s,d1,P1
+6,6 mm,1,16 mm,10 mm,-,-,4 mm,0.7 mm
+7,7 mm,1,16 mm,10 mm,-,-,4 mm,0.7 mm
+8,8 mm,1,20 mm,12 mm,-,-,6 mm,1 mm
+9,9 mm,1,20 mm,12 mm,-,-,6 mm,1 mm
+10,10 mm,1,23 mm,15 mm,-,-,6 mm,1 mm
+11,11 mm,1,23 mm,15 mm,-,-,6 mm,1 mm
+12,12 mm,1,30 mm,18 mm,-,-,8 mm,1 mm
+14,14 mm,1,30 mm,18 mm,-,-,8 mm,1 mm
+16,16 mm,1,40 mm,28 mm,28 mm,16 mm,10 mm,1.25 mm
+18,18 mm,1,40 mm,28 mm,28 mm,16 mm,10 mm,1.25 mm
+19,19 mm,2,40 mm,28 mm,28 mm,16 mm,10 mm,1.25 mm
+20,20 mm,1,50 mm,36 mm,36 mm,22 mm,12 mm,1.25 mm
+22,22 mm,1,50 mm,36 mm,36 mm,22 mm,12 mm,1.25 mm
+24,24 mm,2,50 mm,36 mm,36 mm,22 mm,12 mm,1.25 mm
+25,25 mm,1,60 mm,42 mm,42 mm,24 mm,16 mm,1.5 mm
+28,28 mm,1,60 mm,42 mm,42 mm,24 mm,16 mm,1.5 mm
+36,36 mm,1,80 mm,58 mm,58 mm,36 mm,20 mm,1.5 mm
+38,38 mm,2,80 mm,58 mm,58 mm,36 mm,24 mm,2 mm
+40,40 mm,1,110 mm,82 mm,82 mm,54 mm,24 mm,2 mm
+42,42 mm,2,110 mm,82 mm,82 mm,54 mm,24 mm,2 mm
+45,45 mm,1,110 mm,82 mm,82 mm,54 mm,30 mm,2 mm
+48,48 mm,2,110 mm,82 mm,82 mm,54 mm,30 mm,2 mm
+50,50 mm,1,110 mm,82 mm,82 mm,54 mm,36 mm,3 mm
+55,55 mm,2,110 mm,82 mm,82 mm,54 mm,36 mm,3 mm
+56,56 mm,1,110 mm,82 mm,82 mm,54 mm,36 mm,3 mm
+60,60 mm,2,140 mm,105 mm,105 mm,70 mm,42 mm,3 mm
+63,63 mm,1,140 mm,105 mm,105 mm,70 mm,42 mm,3 mm
+65,65 mm,2,140 mm,105 mm,105 mm,70 mm,42 mm,3 mm
+70,70 mm,2,140 mm,105 mm,105 mm,70 mm,48 mm,3 mm
+71,71 mm,1,140 mm,105 mm,105 mm,70 mm,48 mm,3 mm
+75,75 mm,2,140 mm,105 mm,105 mm,70 mm,48 mm,3 mm
+80,80 mm,1,170 mm,130 mm,130 mm,90 mm,56 mm,4 mm
+85,85 mm,2,170 mm,130 mm,130 mm,90 mm,56 mm,4 mm
+90,90 mm,1,170 mm,130 mm,130 mm,90 mm,64 mm,4 mm
+95,95 mm,2,170 mm,130 mm,130 mm,90 mm,64 mm,4 mm
+100,100 mm,1,210 mm,165 mm,165 mm,120 mm,72 mm,4 mm
+110,110 mm,1,210 mm,165 mm,165 mm,120 mm,80 mm,4 mm
+120,120 mm,2,210 mm,165 mm,165 mm,120 mm,90 mm,4 mm
+125,125 mm,1,210 mm,165 mm,165 mm,120 mm,90 mm,4 mm
+130,130 mm,2,250 mm,200 mm,200 mm,150 mm,100 mm,4 mm
+140,140 mm,1,250 mm,200 mm,200 mm,150 mm,100 mm,4 mm
+150,150 mm,2,250 mm,200 mm,200 mm,150 mm,110 mm,4 mm
+160,160 mm,1,300 mm,240 mm,240 mm,180 mm,125 mm,4 mm
+170,170 mm,2,300 mm,240 mm,240 mm,180 mm,125 mm,4 mm
+180,180 mm,1,300 mm,240 mm,240 mm,180 mm,140 mm,6 mm

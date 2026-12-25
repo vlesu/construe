@@ -1,0 +1,555 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 1,
+  "id": "pipe-port",
+  "title": "Резьбовое присоединение штуцера или пробки",
+  "description": "Пробка ГОСТ 8963 или ниппель ГОСТ 8958 в корпусе: отверстие трубной резьбы G (ГОСТ 6357) с цековкой под прокладку (Анурьев, т. III, табл. 3) и сбегом или проточкой (ГОСТ 10549) или конической резьбы Rc (ГОСТ 6211) без прокладки (solutions.md §12.14).",
+  "section": [
+    "Трубопроводы"
+  ],
+  "standards": [
+    "ГОСТ 6357-81",
+    "ГОСТ 6211-81",
+    "ГОСТ 8963-75",
+    "ГОСТ 8958-75"
+  ],
+  "inputs": [
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Поверхность корпуса"
+    },
+    {
+      "id": "point",
+      "type": "point",
+      "title": "Точка на грани",
+      "face": "face"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "point": "point"
+  },
+  "tables": [
+    {
+      "id": "plug8963",
+      "title": "Пробка ГОСТ 8963",
+      "library": "gost-8963.plug"
+    },
+    {
+      "id": "nipple8958",
+      "title": "Ниппель ГОСТ 8958",
+      "library": "gost-8958.nipple-double"
+    },
+    {
+      "id": "gasket",
+      "title": "Прокладка (Анурьев, т. III, табл. 3)",
+      "library": "anuryev-3-3.gasket"
+    },
+    {
+      "id": "threadsG",
+      "title": "Резьба G ГОСТ 6357, сбеги и проточки ГОСТ 10549",
+      "file": "threads-6357.csv"
+    },
+    {
+      "id": "threadsRc",
+      "title": "Резьба Rc ГОСТ 6211",
+      "file": "threads-6211.csv"
+    }
+  ],
+  "choices": [
+    {
+      "id": "fitting",
+      "title": "Деталь",
+      "type": "table",
+      "options": [
+        "plug8963",
+        "nipple8958"
+      ],
+      "default": "plug8963"
+    },
+    {
+      "id": "size",
+      "title": "Размер резьбы",
+      "type": "list",
+      "options": [
+        "1/4",
+        "3/8",
+        "1/2",
+        "3/4",
+        "1",
+        "1 1/4",
+        "1 1/2",
+        "2",
+        "2 1/2",
+        "3",
+        "4"
+      ],
+      "labels": [
+        "G1/4 / Rc1/4",
+        "G3/8 / Rc3/8",
+        "G1/2 / Rc1/2",
+        "G3/4 / Rc3/4",
+        "G1 / Rc1",
+        "G1 1/4 / Rc1 1/4",
+        "G1 1/2 / Rc1 1/2",
+        "G2 / Rc2",
+        "G2 1/2 / Rc2 1/2",
+        "G3 / Rc3",
+        "G4 / Rc4"
+      ],
+      "default": "1/2"
+    },
+    {
+      "id": "thread",
+      "title": "Резьба отверстия",
+      "type": "list",
+      "options": [
+        "G",
+        "Rc"
+      ],
+      "labels": [
+        "Цилиндрическая G (ГОСТ 6357)",
+        "Коническая Rc (ГОСТ 6211)"
+      ],
+      "default": "G"
+    },
+    {
+      "id": "relief",
+      "title": "Выход резьбы",
+      "type": "list",
+      "options": [
+        "runout",
+        "undercut"
+      ],
+      "labels": [
+        "Сбег",
+        "Проточка"
+      ],
+      "default": "runout"
+    }
+  ],
+  "rules": [
+    {
+      "let": "dt",
+      "expr": "13.157 mm",
+      "when": [
+        [
+          "size",
+          "=",
+          "1/4"
+        ]
+      ]
+    },
+    {
+      "let": "dt",
+      "expr": "16.662 mm",
+      "when": [
+        [
+          "size",
+          "=",
+          "3/8"
+        ]
+      ]
+    },
+    {
+      "let": "dt",
+      "expr": "20.955 mm",
+      "when": [
+        [
+          "size",
+          "=",
+          "1/2"
+        ]
+      ]
+    },
+    {
+      "let": "dt",
+      "expr": "26.441 mm",
+      "when": [
+        [
+          "size",
+          "=",
+          "3/4"
+        ]
+      ]
+    },
+    {
+      "let": "dt",
+      "expr": "33.249 mm",
+      "when": [
+        [
+          "size",
+          "=",
+          "1"
+        ]
+      ]
+    },
+    {
+      "let": "dt",
+      "expr": "41.91 mm",
+      "when": [
+        [
+          "size",
+          "=",
+          "1 1/4"
+        ]
+      ]
+    },
+    {
+      "let": "dt",
+      "expr": "47.803 mm",
+      "when": [
+        [
+          "size",
+          "=",
+          "1 1/2"
+        ]
+      ]
+    },
+    {
+      "let": "dt",
+      "expr": "59.614 mm",
+      "when": [
+        [
+          "size",
+          "=",
+          "2"
+        ]
+      ]
+    },
+    {
+      "let": "dt",
+      "expr": "75.184 mm",
+      "when": [
+        [
+          "size",
+          "=",
+          "2 1/2"
+        ]
+      ]
+    },
+    {
+      "let": "dt",
+      "expr": "87.884 mm",
+      "when": [
+        [
+          "size",
+          "=",
+          "3"
+        ]
+      ]
+    },
+    {
+      "let": "dt",
+      "expr": "113.03 mm",
+      "when": [
+        [
+          "size",
+          "=",
+          "4"
+        ]
+      ]
+    },
+    {
+      "select": "fp",
+      "table": "$fitting",
+      "where": [
+        [
+          "d",
+          ">=",
+          "dt - 0.01 mm"
+        ],
+        [
+          "d",
+          "<=",
+          "dt + 0.01 mm"
+        ]
+      ]
+    },
+    {
+      "let": "Lt",
+      "expr": "fp.L - fp.h"
+    },
+    {
+      "let": "Lt",
+      "expr": "(fp.L - fp.h) / 2",
+      "when": [
+        [
+          "fitting",
+          "=",
+          "nipple8958"
+        ]
+      ]
+    },
+    {
+      "select": "gt",
+      "table": "threadsG",
+      "where": [
+        [
+          "d",
+          ">=",
+          "fp.d - 0.01 mm"
+        ],
+        [
+          "d",
+          "<=",
+          "fp.d + 0.01 mm"
+        ]
+      ],
+      "when": [
+        [
+          "thread",
+          "=",
+          "G"
+        ]
+      ]
+    },
+    {
+      "select": "gk",
+      "table": "gasket",
+      "where": [
+        [
+          "d",
+          ">=",
+          "gt.d"
+        ]
+      ],
+      "order": [
+        "d",
+        "asc"
+      ],
+      "when": [
+        [
+          "thread",
+          "=",
+          "G"
+        ]
+      ]
+    },
+    {
+      "let": "zc",
+      "expr": "gk.s",
+      "when": [
+        [
+          "thread",
+          "=",
+          "G"
+        ]
+      ]
+    },
+    {
+      "select": "r",
+      "table": "threadsRc",
+      "where": [
+        [
+          "d",
+          ">=",
+          "fp.d - 0.01 mm"
+        ],
+        [
+          "d",
+          "<=",
+          "fp.d + 0.01 mm"
+        ]
+      ],
+      "when": [
+        [
+          "thread",
+          "=",
+          "Rc"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "hole",
+      "type": "cut",
+      "title": "Отверстие G",
+      "parts": "face",
+      "when": [
+        [
+          "thread",
+          "=",
+          "G"
+        ],
+        [
+          "relief",
+          "=",
+          "runout"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "gk.D / 2 + 0.5 mm",
+            "-1 mm"
+          ],
+          [
+            "gk.D / 2 + 0.5 mm",
+            "zc"
+          ],
+          [
+            "gt.d1 / 2",
+            "zc"
+          ],
+          [
+            "gt.d1 / 2",
+            "zc + Lt + gt.x"
+          ],
+          [
+            "0 mm",
+            "zc + Lt + gt.x"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "gt.d",
+        "pitch": "gt.P",
+        "length": "Lt"
+      }
+    },
+    {
+      "id": "holeUndercut",
+      "type": "cut",
+      "title": "Отверстие G",
+      "parts": "face",
+      "when": [
+        [
+          "thread",
+          "=",
+          "G"
+        ],
+        [
+          "relief",
+          "=",
+          "undercut"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "gk.D / 2 + 0.5 mm",
+            "-1 mm"
+          ],
+          [
+            "gk.D / 2 + 0.5 mm",
+            "zc"
+          ],
+          [
+            "gt.d1 / 2",
+            "zc"
+          ],
+          [
+            "gt.d1 / 2",
+            "zc + Lt"
+          ],
+          [
+            "gt.df / 2",
+            "zc + Lt"
+          ],
+          [
+            "gt.df / 2",
+            "zc + Lt + gt.f"
+          ],
+          [
+            "0 mm",
+            "zc + Lt + gt.f"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "gt.d",
+        "pitch": "gt.P",
+        "length": "Lt"
+      }
+    },
+    {
+      "id": "holeRc",
+      "type": "cut",
+      "title": "Отверстие Rc",
+      "parts": "face",
+      "when": [
+        [
+          "thread",
+          "=",
+          "Rc"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "r.d1 / 2 + 1 mm / 32",
+            "-1 mm"
+          ],
+          [
+            "r.d1 / 2 - r.l1 / 32",
+            "r.l1"
+          ],
+          [
+            "0 mm",
+            "r.l1"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "r.d",
+        "pitch": "r.P",
+        "length": "r.l1"
+      }
+    },
+    {
+      "id": "gasket",
+      "type": "part",
+      "title": "Прокладка",
+      "table": "gasket",
+      "row": "gk",
+      "z": "0 mm",
+      "direction": "out",
+      "when": [
+        [
+          "thread",
+          "=",
+          "G"
+        ]
+      ]
+    },
+    {
+      "id": "fitting",
+      "type": "part",
+      "title": "Деталь",
+      "table": "$fitting",
+      "row": "fp",
+      "z": "0 mm",
+      "direction": "out"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 6357-81",
+      "table": "Таблица 2 (d, d1, P) — threads-6357.csv"
+    },
+    {
+      "standard": "ГОСТ 10549-80",
+      "table": "Таблица 4 (сбег x, проточка f и df внутренней трубной цилиндрической резьбы) — threads-6357.csv"
+    },
+    {
+      "standard": "ГОСТ 6211-81",
+      "table": "Таблица 2 (d, d1, P, l1) — threads-6211.csv",
+      "note": "пробки, ниппели и прокладки — только из пакетов библиотеки"
+    }
+  ]
+}

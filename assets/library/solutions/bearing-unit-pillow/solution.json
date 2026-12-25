@@ -1,0 +1,223 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "bearing-unit-pillow",
+  "title": "Корпусной подшипниковый узел на раме",
+  "description": "Корпусной подшипниковый узел GB/T 7810-2017 (UCP, UELP, UBPP, UEPP) на опорной грани рамы под валом: узел по диаметру вала и высоте его оси над гранью, отверстия в раме и болты ГОСТ Р ИСО 4014 с гайками ГОСТ ISO 4032; вал не обрабатывается (solutions.md §12.11).",
+  "section": [
+    "Подшипниковые узлы"
+  ],
+  "standards": [
+    "GB/T 7810-2017",
+    "ГОСТ Р ИСО 4014-2013",
+    "ГОСТ ISO 4032-2014"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "base",
+      "type": "face",
+      "title": "Опорная грань рамы"
+    }
+  ],
+  "frame": {
+    "face": "base",
+    "along": "shaft"
+  },
+  "choices": [
+    {
+      "id": "unit",
+      "title": "Узел",
+      "type": "table",
+      "options": [
+        "ucp",
+        "uelp",
+        "ubpp",
+        "uepp"
+      ],
+      "labels": [
+        "UCP, GB/T 7810",
+        "UELP, GB/T 7810",
+        "UBPP, GB/T 7810",
+        "UEPP, GB/T 7810"
+      ],
+      "default": "ucp"
+    }
+  ],
+  "tables": [
+    {
+      "id": "ucp",
+      "title": "Узел UCP",
+      "library": "gb-t-7810-ucp.bearing-unit"
+    },
+    {
+      "id": "uelp",
+      "title": "Узел UELP",
+      "library": "gb-t-7810-uelp.bearing-unit"
+    },
+    {
+      "id": "ubpp",
+      "title": "Узел UBPP",
+      "library": "gb-t-7810-ubpp.bearing-unit"
+    },
+    {
+      "id": "uepp",
+      "title": "Узел UEPP",
+      "library": "gb-t-7810-uepp.bearing-unit"
+    },
+    {
+      "id": "holes",
+      "builtin": "holes"
+    },
+    {
+      "id": "bolts",
+      "title": "Болт ГОСТ Р ИСО 4014",
+      "library": "gost-r-iso-4014.bolt"
+    },
+    {
+      "id": "nuts",
+      "title": "Гайка ГОСТ ISO 4032",
+      "library": "gost-iso-4032.nut"
+    }
+  ],
+  "rules": [
+    {
+      "select": "u",
+      "table": "$unit",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ],
+        [
+          "H",
+          "=",
+          "-shaft.offset"
+        ]
+      ]
+    },
+    {
+      "select": "h",
+      "table": "holes",
+      "where": [
+        [
+          "normal",
+          "<=",
+          "0.4 * (u.L - u.J)"
+        ]
+      ],
+      "order": [
+        "d",
+        "desc"
+      ]
+    },
+    {
+      "select": "n",
+      "table": "nuts",
+      "where": [
+        [
+          "d",
+          "=",
+          "h.d"
+        ]
+      ]
+    },
+    {
+      "select": "q",
+      "table": "bolts",
+      "where": [
+        [
+          "d",
+          "=",
+          "h.d"
+        ],
+        [
+          "l",
+          ">=",
+          "0.4 * u.H + base.depth + n.h + 2 * h.P"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "boltHoles",
+      "type": "cut",
+      "title": "Отверстия под болты",
+      "parts": "base",
+      "tool": {
+        "disc": {
+          "center": [
+            "u.J / 2",
+            "0 mm",
+            "base.depth / 2"
+          ],
+          "radius": "h.normal / 2",
+          "width": "base.depth + 2 mm",
+          "axis": "z"
+        },
+        "pattern": {
+          "count": "2"
+        }
+      }
+    },
+    {
+      "id": "bolt",
+      "type": "part",
+      "title": "Болт",
+      "table": "bolts",
+      "row": "q",
+      "x": "u.J / 2",
+      "y": "0 mm",
+      "z": "-(0.4 * u.H)",
+      "direction": "out",
+      "pattern": {
+        "count": "2"
+      }
+    },
+    {
+      "id": "nut",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nuts",
+      "row": "n",
+      "x": "u.J / 2",
+      "y": "0 mm",
+      "z": "base.depth",
+      "direction": "in",
+      "pattern": {
+        "count": "2"
+      }
+    },
+    {
+      "id": "unit",
+      "type": "part",
+      "title": "Узел",
+      "table": "$unit",
+      "row": "u",
+      "z": "shaft.offset",
+      "direction": "frame"
+    }
+  ],
+  "source": [
+    {
+      "standard": "GB/T 7810-2017",
+      "table": "Таблицы узлов (пакеты библиотеки)",
+      "note": "d, H, L, J — из пакетов библиотеки; отверстие N = 0,4·(L − J) и толщина основания 0,4·H — правило модели узла (library.md §24)"
+    },
+    {
+      "standard": "ГОСТ 11284-75",
+      "table": "Сквозные отверстия под крепёжные детали (hole-tables.json)",
+      "note": "резьба болта — наибольшая, у которой проходное отверстие 2-го ряда (normal) не больше отверстия узла; болт ГОСТ Р ИСО 4014, гайка ГОСТ ISO 4032 — пакеты библиотеки"
+    }
+  ]
+}

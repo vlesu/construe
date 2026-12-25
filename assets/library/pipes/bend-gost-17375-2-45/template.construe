@@ -1,0 +1,79 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 8,
+    "constraint": 9,
+    "variable": 8
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "57×5", "comment": "Обозначение типоразмера: D × T"},
+    {"id": "v2", "name": "DN", "type": "string", "expr": "50", "comment": "Условный проход"},
+    {"id": "v3", "name": "D", "expr": "57 mm", "comment": "Наружный диаметр"},
+    {"id": "v4", "name": "T", "expr": "5 mm", "comment": "Толщина стенки"},
+    {"id": "v5", "name": "R", "expr": "75 mm", "comment": "Радиус гиба по оси (F = R)"},
+    {"id": "v6", "name": "H", "expr": "30 mm", "comment": "Длина H по таблице (справочно)"},
+    {"id": "v7", "name": "mass", "expr": "0.4", "comment": "Масса, кг (справочная; нет в таблице — пусто)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Отвод",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 28.5},
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "circle", "center": "e3", "r": 23.5},
+            {"id": "e5", "type": "point", "x": 75, "y": 0},
+            {"id": "e6", "type": "point", "x": 75, "y": 57},
+            {"id": "e7", "type": "line", "p1": "e5", "p2": "e6", "construction": true}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "coincident", "refs": ["e1", "origin"]},
+            {"id": "c2", "type": "coincident", "refs": ["e3", "origin"]},
+            {"id": "c3", "type": "diameter", "refs": ["e2"], "value": "D", "driving": true},
+            {"id": "c4", "type": "diameter", "refs": ["e4"], "value": "D - 2*T", "driving": true},
+            {"id": "c5", "type": "horizontal", "refs": ["origin", "e5"]},
+            {"id": "c6", "type": "distanceX", "refs": ["origin", "e5"], "value": "R", "driving": true},
+            {"id": "c7", "type": "vertical", "refs": ["e7"]},
+            {"id": "c8", "type": "length", "refs": ["e7"], "value": "D", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "sketchLine": "e7"
+          },
+          "angle": {
+            "type": "angle",
+            "value": "45 deg"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 6,
+    "entity": 3,
+    "constraint": 3,
+    "variable": 6
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "10 mm", "comment": "Номинальный диаметр резьбы"},
+    {"id": "v2", "name": "l", "expr": "50 mm", "comment": "Длина шпильки"},
+    {"id": "v3", "name": "b", "expr": "25 mm", "comment": "Длина резьбового конца"},
+    {"id": "v4", "name": "P", "expr": "1.5 mm", "comment": "Шаг резьбы (крупный)"},
+    {"id": "v5", "name": "pc", "type": "string", "expr": "58", "comment": "Класс прочности (для обозначения)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Шпилька",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 5}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "fix", "refs": ["e1"], "target": [0, 0]},
+            {"id": "c2", "type": "diameter", "refs": ["e2"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "l"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "chamfer",
+          "name": "Фаска1",
+          "suppressed": false,
+          "refHints": {
+            "E{f2.cap(start)|f2.side(e2)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                0,
+                0
+              ],
+              "measure": 31.415926536,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 5
+            },
+            "E{f2.cap(end)|f2.side(e2)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                50,
+                0
+              ],
+              "measure": 31.415926536,
+              "origin": [
+                0,
+                50,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 5
+            }
+          },
+          "edges": [
+            "E{f2.cap(start)|f2.side(e2)}",
+            "E{f2.cap(end)|f2.side(e2)}"
+          ],
+          "distance": "P"
+        },
+        {
+          "id": "f4",
+          "type": "thread",
+          "name": "Резьба1",
+          "suppressed": false,
+          "refHints": {
+            "f2.side(e2)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                25,
+                0
+              ],
+              "measure": 1476.5485471870002,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 5
+            }
+          },
+          "face": "f2.side(e2)",
+          "diameter": "d",
+          "length": "b - P"
+        },
+        {
+          "id": "f5",
+          "type": "thread",
+          "name": "Резьба2",
+          "suppressed": false,
+          "refHints": {
+            "f2.side(e2)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                25,
+                0
+              ],
+              "measure": 1476.5485471870002,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 5
+            }
+          },
+          "face": "f2.side(e2)",
+          "diameter": "d",
+          "length": "b - P",
+          "reverse": true
+        }
+      ]
+    }
+  ]
+}

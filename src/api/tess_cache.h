@@ -1,17 +1,41 @@
-// Session tessellation cache (spec/core-api.md §5.2): LRU of TESS_CACHE_MAX_ENTRIES entries keyed by
-// (state, body, chord, angle). An entry keeps the state alive while it is in the cache. Owner thread only.
-// Ready mesh (FX3-PERF-002): a request with acceptable chord a returns an entry of same state, body, angle, chord ≤ a
-// (among those - the one with the largest chord).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
-#include "io/stl.h"
-#include "regen/regen.h"
+#include "io_mesh/atomic_file.h"
+#include "io_mesh/body_mesh.h"
+#include "io_mesh/mesh_files.h"
+#include "base_error/error.h"
+#include "base_geom/math.h"
+#include "regen/assembly_model.h"
+#include "base_geom/approx.h"
+#include "base_json/json.h"
+#include "expr/expression.h"
+#include "expr/quantity.h"
+#include "expr/variables.h"
+#include "kernel/operation_params.h"
+#include "kernel/projection.h"
+#include "kernel/shape.h"
+#include "regen/names.h"
+#include "kernel/history.h"
+#include "kernel/kernel_fwd.h"
+#include "sheet/sheet_fwd.h"
+#include "sketch/projection.h"
+#include "sketch/result.h"
+#include "regen/part_model.h"
 
+#include <atomic>
 #include <list>
 #include <map>
+#include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <tuple>
+#include <utility>
+#include <vector>
 
 namespace construe::api {
 
@@ -25,19 +49,26 @@ public:
             return std::make_tuple(state.get(), std::cref(body), chord, angle) < std::make_tuple(o.state.get(), std::cref(o.body), o.chord, o.angle);
         }
     };
-    explicit TessCache(size_t maxEntries) : max_(maxEntries) {}
-    // A found entry becomes the most recent. acceptChord = 0 - exact key match only; otherwise - an entry of the same
-    // state, body and angle with the largest chord ≤ max(acceptChord, k.chord).
-    std::optional<io::BodyMesh> get(const Key& k, double acceptChord = 0);
-    // A new entry is the most recent; on overflow the oldest is evicted.
-    void put(const Key& k, io::BodyMesh mesh);
+    explicit TessCache(size_t maxEntries) : s_(std::make_shared<Store>(maxEntries)) {}
+    std::optional<exchange::BodyMesh> get(const Key& k, double acceptChord = 0);
+    void put(const Key& k, exchange::BodyMesh mesh);
     void clear();
-    size_t size() const { return lru_.size(); }
+    size_t size() const;
+    std::vector<std::pair<Key, exchange::BodyMesh>> entries() const;
+    void counted() { ++s_->computed; }
+    int computed() const { return s_->computed; }
+    void shareWith(const TessCache& other) { s_ = other.s_; }
 
 private:
-    size_t max_;
-    std::list<std::pair<Key, io::BodyMesh>> lru_;
-    std::map<Key, std::list<std::pair<Key, io::BodyMesh>>::iterator> index_;
+    struct Store {
+        explicit Store(size_t maxEntries) : max(maxEntries) {}
+        size_t max;
+        mutable std::mutex mu;
+        std::list<std::pair<Key, exchange::BodyMesh>> lru;
+        std::map<Key, std::list<std::pair<Key, exchange::BodyMesh>>::iterator> index;
+        std::atomic<int> computed{0};
+    };
+    std::shared_ptr<Store> s_;
 };
 
-}  // namespace construe::api
+}

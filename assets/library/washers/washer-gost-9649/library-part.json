@@ -1,0 +1,45 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-9649.washer",
+  "title": "Шайба стальная класса точности A для пальцев",
+  "description": "Упрощённая модель: кольцо — отверстие d1, наружный диаметр d2, толщина s над плоскостью «Сверху» (опорный торец).",
+  "section": [
+    "Крепёж",
+    "Шайбы"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 9649",
+      "year": 1978
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "12",
+  "designation": "Шайба {d}.{mat} ГОСТ 9649-78",
+  "source": [
+    {
+      "standard": "ГОСТ 9649-78",
+      "table": "Таблица (п. 1)",
+      "note": "d1, d2, s — номинальные; размеры в скобках (25, 28, 32) не включены; группа материала, марка и покрытие (01.08кп.05 — по примеру обозначения) — переменная mat"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорный торец"
+    }
+  ]
+}

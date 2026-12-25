@@ -1,9 +1,9 @@
 {
   "format": "construe-solution",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "id": "keyed-joint",
   "title": "Шпоночное соединение",
-  "description": "Пазы на валу и в ступице и призматическая шпонка ГОСТ 23360 или высокая ГОСТ 10748 по диаметру вала; длина шпонки — наибольшая стандартная, не длиннее ступицы (solutions.md §12.2).",
+  "description": "Пазы на валу и в ступице и призматическая шпонка ГОСТ 23360, высокая ГОСТ 10748 или направляющая ГОСТ 8790 (исполнения 1–3, с креплением на валу) по диаметру вала; длина шпонки — наибольшая стандартная, не длиннее ступицы, у направляющей — наименьшая не короче ступицы с ходом (solutions.md §12.2).",
   "section": [
     "Детали соединений"
   ],
@@ -30,13 +30,45 @@
       "type": "list",
       "options": [
         "23360",
-        "10748"
+        "10748",
+        "8790-1",
+        "8790-2",
+        "8790-3"
       ],
       "labels": [
         "Призматическая ГОСТ 23360",
-        "Призматическая высокая ГОСТ 10748"
+        "Призматическая высокая ГОСТ 10748",
+        "Направляющая ГОСТ 8790, исполнение 1",
+        "Направляющая ГОСТ 8790, исполнение 2",
+        "Направляющая ГОСТ 8790, исполнение 3"
       ],
       "default": "23360"
+    },
+    {
+      "id": "autoLength",
+      "title": "Подбирать длину автоматически",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "keyLength",
+      "title": "Длина шпонки, мм",
+      "type": "value",
+      "from": {
+        "table": "key23360",
+        "column": "l"
+      },
+      "label": "{value}",
+      "auto": {
+        "choice": "autoLength",
+        "row": "key"
+      }
+    },
+    {
+      "id": "travel",
+      "title": "Ход ступицы (направляющая шпонка)",
+      "type": "length",
+      "default": "0 mm"
     }
   ],
   "tables": [
@@ -51,6 +83,11 @@
       "file": "keyways-10748.csv"
     },
     {
+      "id": "keyways8790",
+      "title": "Пазы ГОСТ 8790",
+      "file": "keyways-8790.csv"
+    },
+    {
       "id": "key23360",
       "title": "Шпонка ГОСТ 23360",
       "library": "gost-23360.key"
@@ -59,6 +96,25 @@
       "id": "key10748",
       "title": "Шпонка ГОСТ 10748",
       "library": "gost-10748.key"
+    },
+    {
+      "id": "key8790e1",
+      "title": "Шпонка ГОСТ 8790, исполнение 1",
+      "library": "gost-8790-1.key"
+    },
+    {
+      "id": "key8790e2",
+      "title": "Шпонка ГОСТ 8790, исполнение 2",
+      "library": "gost-8790-2.key"
+    },
+    {
+      "id": "key8790e3",
+      "title": "Шпонка ГОСТ 8790, исполнение 3",
+      "library": "gost-8790-3.key"
+    },
+    {
+      "id": "drills",
+      "builtin": "tapDrills"
     }
   ],
   "rules": [
@@ -110,6 +166,46 @@
         "desc"
       ],
       "when": [
+        [
+          "autoLength",
+          "=",
+          true
+        ],
+        [
+          "standard",
+          "=",
+          "23360"
+        ]
+      ],
+      "nearest": true
+    },
+    {
+      "select": "key",
+      "table": "key23360",
+      "where": [
+        [
+          "b",
+          "=",
+          "k.b"
+        ],
+        [
+          "h",
+          "=",
+          "k.h"
+        ],
+        [
+          "l",
+          "=",
+          "keyLength"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          false
+        ],
         [
           "standard",
           "=",
@@ -166,9 +262,388 @@
       ],
       "when": [
         [
+          "autoLength",
+          "=",
+          true
+        ],
+        [
           "standard",
           "=",
           "10748"
+        ]
+      ],
+      "nearest": true
+    },
+    {
+      "select": "key",
+      "table": "key10748",
+      "where": [
+        [
+          "b",
+          "=",
+          "k.b"
+        ],
+        [
+          "h",
+          "=",
+          "k.h"
+        ],
+        [
+          "l",
+          "=",
+          "keyLength"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          false
+        ],
+        [
+          "standard",
+          "=",
+          "10748"
+        ]
+      ]
+    },
+    {
+      "select": "k",
+      "table": "keyways8790",
+      "where": [
+        [
+          "dmin",
+          "<=",
+          "shaft.diameter"
+        ],
+        [
+          "dmax",
+          ">=",
+          "shaft.diameter"
+        ]
+      ],
+      "when": [
+        [
+          "standard",
+          "=",
+          "8790-1"
+        ]
+      ]
+    },
+    {
+      "select": "key",
+      "table": "key8790e1",
+      "where": [
+        [
+          "b",
+          "=",
+          "k.b"
+        ],
+        [
+          "h",
+          "=",
+          "k.h"
+        ],
+        [
+          "l",
+          ">=",
+          "face.depth + travel"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "when": [
+        [
+          "autoLength",
+          "=",
+          true
+        ],
+        [
+          "standard",
+          "=",
+          "8790-1"
+        ]
+      ],
+      "nearest": true
+    },
+    {
+      "select": "key",
+      "table": "key8790e1",
+      "where": [
+        [
+          "b",
+          "=",
+          "k.b"
+        ],
+        [
+          "h",
+          "=",
+          "k.h"
+        ],
+        [
+          "l",
+          "=",
+          "keyLength"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          false
+        ],
+        [
+          "standard",
+          "=",
+          "8790-1"
+        ]
+      ]
+    },
+    {
+      "select": "th",
+      "table": "drills",
+      "where": [
+        [
+          "d",
+          "=",
+          "key.d0"
+        ]
+      ],
+      "when": [
+        [
+          "standard",
+          "=",
+          "8790-1"
+        ]
+      ]
+    },
+    {
+      "select": "k",
+      "table": "keyways8790",
+      "where": [
+        [
+          "dmin",
+          "<=",
+          "shaft.diameter"
+        ],
+        [
+          "dmax",
+          ">=",
+          "shaft.diameter"
+        ]
+      ],
+      "when": [
+        [
+          "standard",
+          "=",
+          "8790-2"
+        ]
+      ]
+    },
+    {
+      "select": "key",
+      "table": "key8790e2",
+      "where": [
+        [
+          "b",
+          "=",
+          "k.b"
+        ],
+        [
+          "h",
+          "=",
+          "k.h"
+        ],
+        [
+          "l",
+          ">=",
+          "face.depth + travel"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "when": [
+        [
+          "autoLength",
+          "=",
+          true
+        ],
+        [
+          "standard",
+          "=",
+          "8790-2"
+        ]
+      ],
+      "nearest": true
+    },
+    {
+      "select": "key",
+      "table": "key8790e2",
+      "where": [
+        [
+          "b",
+          "=",
+          "k.b"
+        ],
+        [
+          "h",
+          "=",
+          "k.h"
+        ],
+        [
+          "l",
+          "=",
+          "keyLength"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          false
+        ],
+        [
+          "standard",
+          "=",
+          "8790-2"
+        ]
+      ]
+    },
+    {
+      "select": "th",
+      "table": "drills",
+      "where": [
+        [
+          "d",
+          "=",
+          "key.d0"
+        ]
+      ],
+      "when": [
+        [
+          "standard",
+          "=",
+          "8790-2"
+        ]
+      ]
+    },
+    {
+      "select": "k",
+      "table": "keyways8790",
+      "where": [
+        [
+          "dmin",
+          "<=",
+          "shaft.diameter"
+        ],
+        [
+          "dmax",
+          ">=",
+          "shaft.diameter"
+        ]
+      ],
+      "when": [
+        [
+          "standard",
+          "=",
+          "8790-3"
+        ]
+      ]
+    },
+    {
+      "select": "key",
+      "table": "key8790e3",
+      "where": [
+        [
+          "b",
+          "=",
+          "k.b"
+        ],
+        [
+          "h",
+          "=",
+          "k.h"
+        ],
+        [
+          "l",
+          ">=",
+          "face.depth + travel"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "when": [
+        [
+          "autoLength",
+          "=",
+          true
+        ],
+        [
+          "standard",
+          "=",
+          "8790-3"
+        ]
+      ],
+      "nearest": true
+    },
+    {
+      "select": "key",
+      "table": "key8790e3",
+      "where": [
+        [
+          "b",
+          "=",
+          "k.b"
+        ],
+        [
+          "h",
+          "=",
+          "k.h"
+        ],
+        [
+          "l",
+          "=",
+          "keyLength"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          false
+        ],
+        [
+          "standard",
+          "=",
+          "8790-3"
+        ]
+      ]
+    },
+    {
+      "select": "th",
+      "table": "drills",
+      "where": [
+        [
+          "d",
+          "=",
+          "key.d0"
+        ]
+      ],
+      "when": [
+        [
+          "standard",
+          "=",
+          "8790-3"
         ]
       ]
     }
@@ -194,6 +669,136 @@
             "key.l"
           ]
         }
+      },
+      "when": [
+        [
+          "standard",
+          "!=",
+          "8790-1"
+        ],
+        [
+          "standard",
+          "!=",
+          "8790-2"
+        ]
+      ]
+    },
+    {
+      "id": "shaftSlotRound",
+      "type": "cut",
+      "title": "Паз вала",
+      "parts": "shaft",
+      "tool": {
+        "box": {
+          "x": [
+            "shaft.diameter / 2 - k.t1",
+            "shaft.diameter / 2 + 1 mm"
+          ],
+          "y": [
+            "-k.b / 2",
+            "k.b / 2"
+          ],
+          "z": [
+            "k.b / 2",
+            "key.l - k.b / 2"
+          ]
+        }
+      },
+      "when": [
+        [
+          "standard",
+          "=",
+          "8790-1"
+        ]
+      ]
+    },
+    {
+      "id": "shaftSlotRoundEnd",
+      "type": "cut",
+      "title": "Паз вала",
+      "parts": "shaft",
+      "tool": {
+        "box": {
+          "x": [
+            "shaft.diameter / 2 - k.t1",
+            "shaft.diameter / 2 + 1 mm"
+          ],
+          "y": [
+            "-k.b / 2",
+            "k.b / 2"
+          ],
+          "z": [
+            "0 mm",
+            "key.l - k.b / 2"
+          ]
+        }
+      },
+      "when": [
+        [
+          "standard",
+          "=",
+          "8790-2"
+        ]
+      ]
+    },
+    {
+      "id": "shaftSlotEnd1",
+      "type": "cut",
+      "title": "Паз вала",
+      "parts": "shaft",
+      "when": [
+        [
+          "standard",
+          "=",
+          "8790-1"
+        ]
+      ],
+      "tool": {
+        "disc": {
+          "center": [
+            "shaft.diameter / 2 + (1 mm - k.t1) / 2",
+            "0 mm",
+            "k.b / 2"
+          ],
+          "radius": "k.b / 2",
+          "width": "k.t1 + 1 mm",
+          "axis": "x"
+        }
+      }
+    },
+    {
+      "id": "shaftSlotEnd2",
+      "type": "cut",
+      "title": "Паз вала",
+      "parts": "shaft",
+      "when": [
+        [
+          "standard",
+          "!=",
+          "23360"
+        ],
+        [
+          "standard",
+          "!=",
+          "10748"
+        ],
+        [
+          "standard",
+          "!=",
+          "8790-3"
+        ]
+      ],
+      "tool": {
+        "disc": {
+          "center": [
+            "shaft.diameter / 2 + (1 mm - k.t1) / 2",
+            "0 mm",
+            "key.l - k.b / 2"
+          ],
+          "radius": "k.b / 2",
+          "width": "k.t1 + 1 mm",
+          "axis": "x"
+        }
       }
     },
     {
@@ -216,6 +821,76 @@
             "face.depth + 1 mm"
           ]
         }
+      }
+    },
+    {
+      "id": "screw1",
+      "type": "cut",
+      "title": "Отверстие под винт",
+      "parts": "shaft",
+      "when": [
+        [
+          "standard",
+          "!=",
+          "23360"
+        ],
+        [
+          "standard",
+          "!=",
+          "10748"
+        ]
+      ],
+      "tool": {
+        "disc": {
+          "center": [
+            "shaft.diameter / 2 - k.t1 - key.l2 / 2",
+            "0 mm",
+            "key.l5"
+          ],
+          "radius": "key.dd / 2",
+          "width": "key.l2",
+          "axis": "x"
+        }
+      },
+      "thread": {
+        "d": "key.d0",
+        "pitch": "th.P",
+        "length": "key.l2"
+      }
+    },
+    {
+      "id": "screw2",
+      "type": "cut",
+      "title": "Отверстие под винт",
+      "parts": "shaft",
+      "when": [
+        [
+          "standard",
+          "!=",
+          "23360"
+        ],
+        [
+          "standard",
+          "!=",
+          "10748"
+        ]
+      ],
+      "tool": {
+        "disc": {
+          "center": [
+            "shaft.diameter / 2 - k.t1 - key.l2 / 2",
+            "0 mm",
+            "key.l5 + key.l3"
+          ],
+          "radius": "key.dd / 2",
+          "width": "key.l2",
+          "axis": "x"
+        }
+      },
+      "thread": {
+        "d": "key.d0",
+        "pitch": "th.P",
+        "length": "key.l2"
       }
     },
     {
@@ -253,6 +928,78 @@
           "10748"
         ]
       ]
+    },
+    {
+      "id": "key8790e1",
+      "type": "part",
+      "title": "Шпонка",
+      "table": "key8790e1",
+      "row": "key",
+      "x": "shaft.diameter / 2 - k.t1",
+      "y": "-k.b / 2",
+      "z": "0 mm",
+      "direction": "in",
+      "when": [
+        [
+          "standard",
+          "=",
+          "8790-1"
+        ]
+      ]
+    },
+    {
+      "id": "key8790e2",
+      "type": "part",
+      "title": "Шпонка",
+      "table": "key8790e2",
+      "row": "key",
+      "x": "shaft.diameter / 2 - k.t1",
+      "y": "-k.b / 2",
+      "z": "0 mm",
+      "direction": "in",
+      "when": [
+        [
+          "standard",
+          "=",
+          "8790-2"
+        ]
+      ]
+    },
+    {
+      "id": "key8790e3",
+      "type": "part",
+      "title": "Шпонка",
+      "table": "key8790e3",
+      "row": "key",
+      "x": "shaft.diameter / 2 - k.t1",
+      "y": "-k.b / 2",
+      "z": "0 mm",
+      "direction": "in",
+      "when": [
+        [
+          "standard",
+          "=",
+          "8790-3"
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 23360-78",
+      "table": "Таблица 2 — keyways-23360.csv"
+    },
+    {
+      "standard": "ГОСТ 10748-79",
+      "table": "Таблица 2 — keyways-10748.csv"
+    },
+    {
+      "standard": "ГОСТ 8790-79",
+      "table": "Таблица 3 — keyways-8790.csv"
+    },
+    {
+      "standard": "ГОСТ 19257-73",
+      "note": "через hole-tables.json; обозначения стандартов в названиях таблиц и вариантов; размеры — только из пакетов библиотеки, своих таблиц и hole-tables.json"
     }
   ]
 }

@@ -1,9 +1,12 @@
-// Substitution, components, DogLeg, LM, homotopy, rank (spec/solver.md §4.4–§4.11).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "solver/algo.h"
 
-#include "base/log.h"
+#include "base_error/log.h"
 #include "solver/dual.h"
-#include "base/geom2.h"
+#include "base_geom/geom2.h"
 
 #include <algorithm>
 #include <cmath>
@@ -14,19 +17,16 @@
 
 namespace construe::solver {
 
-// ---------------------------------------------------------------- substitution §4.5
-
 namespace {
 
 struct UnionFind {
     std::vector<int> parent;
-    std::vector<double> off;  // x_u = x_parent + off[u]
+    std::vector<double> off;
 
     explicit UnionFind(int n) : parent(n), off(n, 0.0) {
         for (int i = 0; i < n; ++i) parent[i] = i;
     }
 
-    // Root and offset u relative to the root (with path compression).
     std::pair<int, double> find(int u) {
         if (parent[u] == u) return {u, 0.0};
         auto [r, o] = find(parent[u]);
@@ -36,7 +36,7 @@ struct UnionFind {
     }
 };
 
-}  // namespace
+}
 
 Substitution substitute(const Model& m, const std::vector<int>& eqs, const std::vector<double>& x0,
                         const std::vector<int>& dragParams) {
@@ -47,17 +47,16 @@ Substitution substitute(const Model& m, const std::vector<int>& eqs, const std::
     std::vector<bool> isDrag(P + 1, false);
     for (int d : dragParams) isDrag[d] = true;
 
-    // Root priority: G > dragged > smaller ParamKey.
-    auto better = [&](int a, int b) {  // true if a has priority over b
+    auto better = [&](int a, int b) {
         if (a == G || b == G) return a == G;
         if (isDrag[a] != isDrag[b]) return static_cast<bool>(isDrag[a]);
         return a < b;
     };
-    auto link = [&](int i, int j, double c) {  // x_i − x_j = c
+    auto link = [&](int i, int j, double c) {
         auto [ri, oi] = uf.find(i);
         auto [rj, oj] = uf.find(j);
         if (ri != rj) {
-            const double k = c + oj - oi;  // x_ri = x_rj + k
+            const double k = c + oj - oi;
             if (better(rj, ri)) {
                 uf.parent[ri] = rj;
                 uf.off[ri] = k;
@@ -66,7 +65,7 @@ Substitution substitute(const Model& m, const std::vector<int>& eqs, const std::
                 uf.off[rj] = -k;
             }
         } else {
-            s.depsFlag = true;  // dependency (consistent or not) — the equation is checked at the end
+            s.depsFlag = true;
         }
     };
 
@@ -93,7 +92,6 @@ Substitution substitute(const Model& m, const std::vector<int>& eqs, const std::
         s.unk[p] = rootToUnk[r];
         s.members[rootToUnk[r]].push_back(p);
     }
-    // Unknowns are ordered by root key.
     {
         std::vector<int> order(s.rootParam.size());
         for (size_t i = 0; i < order.size(); ++i) order[i] = static_cast<int>(i);
@@ -166,7 +164,6 @@ std::vector<Component> components(const Model& m, const Substitution& s) {
         comps[compOf[r]].unknowns.push_back(u);
     }
     for (size_t i = 0; i < s.generalEqs.size(); ++i) comps[compOf[find(eqFirstUnk[i])]].eqs.push_back(s.generalEqs[i]);
-    // Component order — by smallest root key (unknowns are already in ascending root order).
     std::sort(comps.begin(), comps.end(), [](const Component& a, const Component& b) { return a.unknowns[0] < b.unknowns[0]; });
     for (auto& c : comps) std::sort(c.eqs.begin(), c.eqs.end());
     return comps;
@@ -208,8 +205,6 @@ double maxResidual(const Model& m, const std::vector<int>& eqs, const std::vecto
     return mx;
 }
 
-// ---------------------------------------------------------------- DogLeg §4.7 and LM §4.8
-
 namespace {
 
 struct CompContext {
@@ -217,7 +212,7 @@ struct CompContext {
     const Model& m;
     const Substitution& s;
     const Component& comp;
-    std::vector<double> xBase;  // full vector onto which the component unknowns are overlaid
+    std::vector<double> xBase;
     const CancelToken* cancel;
 
     std::vector<double> apply(const Eigen::VectorXd& zt) const {
@@ -234,23 +229,19 @@ struct CompContext {
     bool finite(const Eigen::VectorXd& r) const { return r.allFinite(); }
 };
 
-struct IterResult {
-    IterOutcome outcome;
-    Eigen::VectorXd z;
-    int iterations;
-};
+}
 
-IterResult dogLeg(const CompContext& ctx, const Eigen::VectorXd& z0) {
+IterResult dogLeg(const IterSystem& sys, const Eigen::VectorXd& z0) {
     Eigen::VectorXd z = z0, r, rNew;
     Eigen::MatrixXd J;
     double delta = DL_DELTA0;
-    ctx.eval(z, r, &J);
+    sys.eval(z, r, &J);
     for (int k = 0;; ++k) {
         if (r.lpNorm<Eigen::Infinity>() <= TOL_CONV) return {IterOutcome::Converged, z, k};
         const Eigen::VectorXd g = J.transpose() * r;
         if (g.lpNorm<Eigen::Infinity>() <= TOL_GRAD) return {IterOutcome::Stationary, z, k};
         if (k >= DL_MAX_ITER) return {IterOutcome::IterLimit, z, k};
-        if (isCancelled(ctx.cancel)) return {IterOutcome::Cancelled, z, k};
+        if (isCancelled(sys.cancel)) return {IterOutcome::Cancelled, z, k};
 
         const Eigen::VectorXd hgn = minNormStep(J, r);
         const Eigen::VectorXd Jg = J * g;
@@ -272,10 +263,10 @@ IterResult dogLeg(const CompContext& ctx, const Eigen::VectorXd& z0) {
 
         const Eigen::VectorXd zNew = z + h;
         double rho;
-        if (!guardsAccept(ctx.m, ctx.p, ctx.apply(z), ctx.apply(zNew))) {
+        if (sys.accept && !sys.accept(z, zNew)) {
             rho = -1;
         } else {
-            ctx.eval(zNew, rNew, nullptr);
+            sys.eval(zNew, rNew, nullptr);
             if (!rNew.allFinite()) {
                 rho = -1;
             } else {
@@ -286,7 +277,7 @@ IterResult dogLeg(const CompContext& ctx, const Eigen::VectorXd& z0) {
         }
         if (rho > 0) {
             z = zNew;
-            ctx.eval(z, r, &J);
+            sys.eval(z, r, &J);
         }
         if (rho > RHO_HIGH) delta = std::max(delta, DL_GROW * h.norm());
         else if (rho < RHO_LOW) delta = DL_SHRINK * std::min(delta, h.norm());
@@ -294,10 +285,10 @@ IterResult dogLeg(const CompContext& ctx, const Eigen::VectorXd& z0) {
     }
 }
 
-IterResult levenbergMarquardt(const CompContext& ctx, const Eigen::VectorXd& z0) {
+IterResult levenbergMarquardt(const IterSystem& sys, const Eigen::VectorXd& z0) {
     Eigen::VectorXd z = z0, r, rNew;
     Eigen::MatrixXd J;
-    ctx.eval(z, r, &J);
+    sys.eval(z, r, &J);
     double nu = LM_NU0;
     double mu = LM_TAU * (J.transpose() * J).diagonal().maxCoeff();
     if (!(mu > 0)) mu = LM_TAU;
@@ -307,7 +298,7 @@ IterResult levenbergMarquardt(const CompContext& ctx, const Eigen::VectorXd& z0)
         const Eigen::VectorXd g = J.transpose() * r;
         if (g.lpNorm<Eigen::Infinity>() <= TOL_GRAD) return {IterOutcome::Stationary, z, k};
         if (k >= LM_MAX_ITER) return {IterOutcome::IterLimit, z, k};
-        if (isCancelled(ctx.cancel)) return {IterOutcome::Cancelled, z, k};
+        if (isCancelled(sys.cancel)) return {IterOutcome::Cancelled, z, k};
 
         Eigen::MatrixXd A(J.rows() + n, n);
         A << J, std::sqrt(mu) * Eigen::MatrixXd::Identity(n, n);
@@ -318,8 +309,8 @@ IterResult levenbergMarquardt(const CompContext& ctx, const Eigen::VectorXd& z0)
 
         const Eigen::VectorXd zNew = z + h;
         double rho = -1;
-        if (guardsAccept(ctx.m, ctx.p, ctx.apply(z), ctx.apply(zNew))) {
-            ctx.eval(zNew, rNew, nullptr);
+        if (!sys.accept || sys.accept(z, zNew)) {
+            sys.eval(zNew, rNew, nullptr);
             if (rNew.allFinite()) {
                 const double denom = 0.5 * h.dot(mu * h - g);
                 rho = denom > 0 ? (0.5 * r.squaredNorm() - 0.5 * rNew.squaredNorm()) / denom : -1;
@@ -327,7 +318,7 @@ IterResult levenbergMarquardt(const CompContext& ctx, const Eigen::VectorXd& z0)
         }
         if (rho > 0) {
             z = zNew;
-            ctx.eval(z, r, &J);
+            sys.eval(z, r, &J);
             mu *= std::max(1.0 / 3.0, 1.0 - std::pow(2.0 * rho - 1.0, 3));
             nu = LM_NU0;
         } else {
@@ -335,6 +326,16 @@ IterResult levenbergMarquardt(const CompContext& ctx, const Eigen::VectorXd& z0)
             nu *= 2;
         }
     }
+}
+
+namespace {
+
+IterSystem iterSystem(const CompContext& ctx) {
+    IterSystem sys;
+    sys.eval = [&ctx](const Eigen::VectorXd& z, Eigen::VectorXd& r, Eigen::MatrixXd* J) { ctx.eval(z, r, J); };
+    sys.accept = [&ctx](const Eigen::VectorXd& z, const Eigen::VectorXd& zNew) { return guardsAccept(ctx.m, ctx.p, ctx.apply(z), ctx.apply(zNew)); };
+    sys.cancel = ctx.cancel;
+    return sys;
 }
 
 struct StepsResult {
@@ -346,7 +347,6 @@ struct StepsResult {
     bool anyComp = false;
 };
 
-// Steps 1–4 of solveCore.
 StepsResult solveSteps(const Problem& p, const Model& m, const std::vector<int>& eqs, const std::vector<double>& x0,
                        const CancelToken* cancel) {
     StepsResult res;
@@ -360,7 +360,7 @@ StepsResult solveSteps(const Problem& p, const Model& m, const std::vector<int>&
         CompContext ctx{p, m, s, comp, x, cancel};
         Eigen::VectorXd zt0(static_cast<Eigen::Index>(comp.unknowns.size()));
         for (size_t c = 0; c < comp.unknowns.size(); ++c) zt0[static_cast<Eigen::Index>(c)] = s.z0[comp.unknowns[c]] / m.L;
-        IterResult dl = dogLeg(ctx, zt0);
+        IterResult dl = dogLeg(iterSystem(ctx), zt0);
         res.iterations += dl.iterations;
         IterResult best = dl;
         if (dl.outcome == IterOutcome::Cancelled) {
@@ -368,7 +368,7 @@ StepsResult solveSteps(const Problem& p, const Model& m, const std::vector<int>&
             return res;
         }
         if (dl.outcome != IterOutcome::Converged) {
-            IterResult lm = levenbergMarquardt(ctx, zt0);
+            IterResult lm = levenbergMarquardt(iterSystem(ctx), zt0);
             res.iterations += lm.iterations;
             if (lm.outcome == IterOutcome::Cancelled) {
                 res.cancelled = true;
@@ -387,30 +387,26 @@ StepsResult solveSteps(const Problem& p, const Model& m, const std::vector<int>&
     return res;
 }
 
-// Shape preservation (§4.9.1): driving equations are solved exactly (minimum-norm step), and the freedom of
-// their Jacobian's null space is spent on keeping segment lengths and radii as they were in xPrev.
 struct ShapeContext {
     const Problem& p;
     const Model& m;
     const std::vector<int>& eqs;
     std::vector<double> xBase;
-    std::vector<int> free;  // indices of free parameters
+    std::vector<int> free;
     const CancelToken* cancel;
     struct Soft {
-        int kind;  // 0 — distance between two points (segment, arc radius), 1 — circle radius or semi-axis b
-                   // of an ellipse, 2 — length of vector (ax, ay) — semi-axis a of an ellipse (§4.9.1)
+        int kind;
         int ax, ay, bx, by, pr;
         double len0;
     };
     std::vector<Soft> soft;
-    std::vector<int> col;  // column of the free parameter, or −1
+    std::vector<int> col;
 
     std::vector<double> apply(const Eigen::VectorXd& z) const {
         std::vector<double> x = xBase;
         for (size_t c = 0; c < free.size(); ++c) x[free[c]] = z[static_cast<Eigen::Index>(c)] * m.L;
         return x;
     }
-    // Driving equations: r̃ and Jacobian w.r.t. scaled z.
     void hard(const std::vector<double>& x, Eigen::VectorXd& r, Eigen::MatrixXd* J) const {
         r.resize(static_cast<Eigen::Index>(eqs.size()));
         if (J) J->setZero(static_cast<Eigen::Index>(eqs.size()), static_cast<Eigen::Index>(free.size()));
@@ -424,7 +420,6 @@ struct ShapeContext {
                 if (col[pi] >= 0) (*J)(static_cast<Eigen::Index>(i), col[pi]) += v * m.L;
         }
     }
-    // Soft terms q_k = (size − size in xPrev) / L and their Jacobian w.r.t. z.
     void shape(const std::vector<double>& x, Eigen::VectorXd& r, Eigen::MatrixXd* J) const {
         r.resize(static_cast<Eigen::Index>(soft.size()));
         if (J) J->setZero(static_cast<Eigen::Index>(soft.size()), static_cast<Eigen::Index>(free.size()));
@@ -456,7 +451,6 @@ struct ShapeContext {
     }
 };
 
-// Largest change of a segment length, arc or circle radius (except changing) between xa and xb.
 double shapeChange(const Model& m, const std::vector<double>& xa, const std::vector<double>& xb, const std::set<EntityId>& changing) {
     double mx = 0;
     auto len = [&](const std::vector<double>& x, EntityId a, EntityId b) {
@@ -476,6 +470,23 @@ double shapeChange(const Model& m, const std::vector<double>& xa, const std::vec
     return mx;
 }
 
+bool rigidAt(const Problem& p, const Model& m, const std::vector<int>& eqs, const std::vector<double>& x) {
+    if (eqs.empty()) return false;
+    ShapeContext ctx{p, m, eqs, x, {}, nullptr, {}, std::vector<int>(m.keys.size(), -1)};
+    for (size_t i = 0; i < m.keys.size(); ++i)
+        if (!m.fixed[i]) {
+            ctx.col[i] = static_cast<int>(ctx.free.size());
+            ctx.free.push_back(static_cast<int>(i));
+        }
+    if (ctx.free.empty()) return true;
+    Eigen::VectorXd r;
+    Eigen::MatrixXd J;
+    ctx.hard(x, r, &J);
+    bool fullRank = false;
+    (void)minNormStep(J, r, &fullRank);
+    return fullRank;
+}
+
 std::vector<double> shapeHold(const Problem& p, const Model& m, const std::vector<int>& eqs, const std::vector<double>& x,
                               const std::set<EntityId>& changing, const CancelToken* cancel, bool& cancelled) {
     ShapeContext ctx{p, m, eqs, x, {}, cancel, {}, std::vector<int>(m.keys.size(), -1)};
@@ -487,7 +498,7 @@ std::vector<double> shapeHold(const Problem& p, const Model& m, const std::vecto
     if (ctx.free.empty()) return x;
     const double eps = EPS_LEN * m.L;
     for (const auto& [id, e] : m.entities) {
-        if (changing.count(id)) continue;  // the size of this entity changes intentionally
+        if (changing.count(id)) continue;
         if (e.kind == EntityKind::Line || e.kind == EntityKind::Arc) {
             auto [ax, ay] = m.pointParams(e.kind == EntityKind::Line ? e.p1 : e.center);
             auto [bx, by] = m.pointParams(e.kind == EntityKind::Line ? e.p2 : e.start);
@@ -495,7 +506,7 @@ std::vector<double> shapeHold(const Problem& p, const Model& m, const std::vecto
             if (len0 >= eps) ctx.soft.push_back({0, ax, ay, bx, by, -1, len0});
         } else if (e.kind == EntityKind::Circle) {
             if (x[e.pr] >= eps) ctx.soft.push_back({1, -1, -1, -1, -1, e.pr, x[e.pr]});
-        } else if (isEllipseKind(e.kind)) {  // two soft links: ‖u‖ and b (§4.9.1)
+        } else if (isEllipseKind(e.kind)) {
             const double a0 = std::hypot(x[e.pux], x[e.puy]);
             if (a0 >= eps) ctx.soft.push_back({2, e.pux, e.puy, -1, -1, -1, a0});
             if (x[e.pb] >= eps) ctx.soft.push_back({1, -1, -1, -1, -1, e.pb, x[e.pb]});
@@ -508,7 +519,6 @@ std::vector<double> shapeHold(const Problem& p, const Model& m, const std::vecto
         ctx.shape(xv, rs, nullptr);
         return rh.squaredNorm() + SHAPE_WEIGHT * SHAPE_WEIGHT * rs.squaredNorm();
     };
-  // One least-squares pass from x with the current set of soft terms.
   auto run = [&]() -> std::vector<double> {
     Eigen::VectorXd z(n);
     for (Eigen::Index c = 0; c < n; ++c) z[c] = x[ctx.free[c]] / m.L;
@@ -523,15 +533,15 @@ std::vector<double> shapeHold(const Problem& p, const Model& m, const std::vecto
         Eigen::MatrixXd Jh, Js;
         ctx.hard(xc, rh, &Jh);
         ctx.shape(xc, rs, &Js);
-        // h = h_p + N·y: h_p — minimum-norm step for driving eqs, N — basis of ker Jh, y — LSQ for the soft terms.
-        Eigen::VectorXd h = eqs.empty() ? Eigen::VectorXd::Zero(n) : minNormStep(Jh, rh);
-        if (!ctx.soft.empty()) {
+        bool fullRank = false;
+        Eigen::VectorXd h = eqs.empty() ? Eigen::VectorXd::Zero(n) : minNormStep(Jh, rh, &fullRank);
+        if (!ctx.soft.empty() && !fullRank) {
             Eigen::MatrixXd N;
             if (eqs.empty()) {
                 N = Eigen::MatrixXd::Identity(n, n);
             } else {
                 const OrrqrResult q = orrqr(Jh.transpose());
-                N = q.Q.rightCols(n - q.rank);
+                N = q.Z;
             }
             if (N.cols() > 0) h += N * minNormSolve(Js * N, -(rs + Js * h));
         }
@@ -550,9 +560,6 @@ std::vector<double> shapeHold(const Problem& p, const Model& m, const std::vecto
     }
     return xc;
   };
-    // Two passes (§4.9.1): lengths and radii that the driving equations do not allow to keep (e.g. the slot lines
-    // at a new center distance) are excluded — otherwise an unreachable soft condition pulls the sketch along free
-    // directions (part 07: the slot drifted sideways).
     std::vector<double> xs = run();
     if (cancelled) return x;
     Eigen::VectorXd q;
@@ -566,13 +573,12 @@ std::vector<double> shapeHold(const Problem& p, const Model& m, const std::vecto
     return cancelled ? x : xs;
 }
 
-// Changed values for homotopy (§4.9): items and the initial number of steps N0.
 struct HomotopyItem {
     ConstraintId id;
     ConstraintType type;
-    double m0, v;               // for values
-    double phi0, phi;           // for angle
-    std::vector<double> t0, t;  // for fix
+    double m0, v;
+    double phi0, phi;
+    std::vector<double> t0, t;
 };
 
 struct HomotopyPlan {
@@ -584,7 +590,6 @@ HomotopyPlan homotopyPlan(const Problem& p, const Model& m, const std::vector<in
     using Item = HomotopyItem;
     HomotopyPlan plan;
     std::vector<Item>& items = plan.items;
-    // Which constraints are included in eqs.
     std::vector<ConstraintId> active;
     for (int e : eqs)
         if (m.equations[e].group == 1) active.push_back(m.equations[e].owner);
@@ -592,15 +597,30 @@ HomotopyPlan homotopyPlan(const Problem& p, const Model& m, const std::vector<in
     active.erase(std::unique(active.begin(), active.end()), active.end());
     for (ConstraintId cid : active) {
         const ConstraintSpec* cp = p.constraint(cid);
-        if (!cp) continue;  // general system (§3.8): no sketch constraints — no homotopy over values
+        if (!cp) continue;
         const ConstraintSpec& c = *cp;
         if (c.type == ConstraintType::Fix) {
             const ModelEntity& e = m.entities.at(c.refs[0]);
             std::vector<double> cur;
             if (e.kind == EntityKind::Point) cur = {x0[e.px], x0[e.py]};
-            else if (e.kind == EntityKind::Ellipse) {
+            else if (e.kind == EntityKind::Ellipse || e.kind == EntityKind::EllipseArc) {
                 auto [ox, oy] = m.pointParams(e.center);
                 cur = {x0[ox], x0[oy], x0[e.pux], x0[e.puy], x0[e.pb]};
+                if (e.kind == EntityKind::EllipseArc)
+                    for (EntityId q : {e.start, e.end}) {
+                        auto [qx, qy] = m.pointParams(q);
+                        cur.push_back(x0[qx]), cur.push_back(x0[qy]);
+                    }
+            } else if (e.kind == EntityKind::Line) {
+                for (EntityId q : {e.p1, e.p2}) {
+                    auto [qx, qy] = m.pointParams(q);
+                    cur.push_back(x0[qx]), cur.push_back(x0[qy]);
+                }
+            } else if (e.kind == EntityKind::Arc) {
+                for (EntityId q : {e.center, e.start, e.end}) {
+                    auto [qx, qy] = m.pointParams(q);
+                    cur.push_back(x0[qx]), cur.push_back(x0[qy]);
+                }
             } else {
                 auto [ox, oy] = m.pointParams(e.center);
                 cur = {x0[ox], x0[oy], x0[e.pr]};
@@ -610,7 +630,7 @@ HomotopyPlan homotopyPlan(const Problem& p, const Model& m, const std::vector<in
             if (differs) items.push_back({cid, c.type, 0, 0, 0, 0, cur, c.target});
             continue;
         }
-        if (!isDimension(c.type) || !c.driving || !c.value) continue;
+        if (!isDimension(c.type) || !c.driving || !c.value || p.bound(cid) != Bound::None) continue;
         const double m0 = measureAt(m, c, x0);
         if (c.type == ConstraintType::Angle) {
             const Branch br = c.branch.value_or(Branch{});
@@ -630,16 +650,13 @@ HomotopyPlan homotopyPlan(const Problem& p, const Model& m, const std::vector<in
             const double phi0 = phi + geom2::normalizeAngleSym(alpha0 - phi);
             if (std::abs(phi0 - phi) > TOL_CONV) items.push_back({cid, c.type, 0, 0, phi0, phi, {}, {}});
         } else if (c.type == ConstraintType::ArcAngle) {
-            // Central angle — radians: threshold and step as for angle (§4.9).
             if (std::abs(*c.value - m0) > TOL_CONV) items.push_back({cid, c.type, m0, *c.value, 0, 0, {}, {}});
         } else if (c.type == ConstraintType::EllipseAngle) {
-            // Ellipse rotation — modulo π: m0 is the one nearest to the value (§4.9, S4-SKT-004).
             double d = m0 - *c.value;
             while (d > PI / 2) d -= PI;
             while (d <= -PI / 2) d += PI;
             if (std::abs(d) > TOL_CONV) items.push_back({cid, ConstraintType::ArcAngle, *c.value + d, *c.value, 0, 0, {}, {}});
         } else if (std::abs(*c.value - m0) > TOL_CONV * m.L) {
-            // radius/diameter/distance — m0 in the same units as value
             items.push_back({cid, c.type, m0, *c.value, 0, 0, {}, {}});
         }
     }
@@ -662,7 +679,6 @@ HomotopyPlan homotopyPlan(const Problem& p, const Model& m, const std::vector<in
     return plan;
 }
 
-// Homotopy over dimension values with adaptive step (§4.9).
 bool homotopy(const Problem& p, const Model& m, const std::vector<int>& eqs, const std::vector<double>& x0,
               const HomotopyPlan& plan, int n0, const CancelToken* cancel, std::vector<double>& xOut, int& iterations,
               bool& cancelled) {
@@ -682,14 +698,14 @@ bool homotopy(const Problem& p, const Model& m, const std::vector<int>& eqs, con
             }
         }
         Model mk = buildModel(p, &ov);
-        mk.L = m.L;  // L is fixed for the whole call (§4.1); computeL does not depend on overrides
+        if (!m.origin.empty()) mk = subsetModel(mk, m.origin);
+        mk.L = m.L;
         return mk;
     };
-    // Entities whose size the changed constraints alter: references and segments between two reference points.
     std::set<EntityId> changing;
     for (const Item& it : items) {
         const ConstraintSpec& c = *p.constraint(it.id);
-        if (c.type == ConstraintType::EllipseAngle) continue;  // rotation keeps ellipse semi-axes (§4.9, S4-SKT-004)
+        if (c.type == ConstraintType::EllipseAngle) continue;
         std::set<EntityId> pts;
         for (EntityId r : c.refs) {
             changing.insert(r);
@@ -701,19 +717,15 @@ bool homotopy(const Problem& p, const Model& m, const std::vector<int>& eqs, con
     std::vector<double> x = x0;
     const double dtMax = 1.0 / n0;
     double t = 0, dt = dtMax;
-    int halvings = 0;  // consecutive failures
+    int halvings = 0;
     while (t < 1) {
         const double tn = t + dt >= 1 - 1e-12 ? 1.0 : t + dt;
         const Model mk = modelAt(tn);
-        // An intermediate point (t' < 1) needs no full precision — it only leads to the solution (§4.9). A step moving
-        // any value by more than HOMOTOPY_MOVE_MAX·L is an escape along a nearly degenerate "valley" (tangency), not a
-        // smooth change: it is not accepted.
         auto reached = [&](const StepsResult& r) {
             for (size_t i = 0; i < x.size(); ++i)
                 if (std::abs(r.x[i] - x[i]) > HOMOTOPY_MOVE_MAX * m.L) return false;
             return r.converged || (tn < 1 && maxResidual(mk, eqs, r.x) <= HOMOTOPY_TOL_MID);
         };
-        // Exact solve from x; if it already kept the shape of unconstrained parts, shape preservation is not needed.
         StepsResult direct = solveSteps(p, mk, eqs, x, cancel);
         iterations += direct.iterations;
         if (direct.cancelled) {
@@ -721,8 +733,7 @@ bool homotopy(const Problem& p, const Model& m, const std::vector<int>& eqs, con
             return false;
         }
         StepsResult sr = direct;
-        if (!reached(direct) || shapeChange(m, x, direct.x, changing) > SHAPE_TOL * m.L) {
-            // Shape preservation, then exact solve from its result; fallback — exact solve from x.
+        if (!reached(direct) || (shapeChange(m, x, direct.x, changing) > SHAPE_TOL * m.L && !rigidAt(p, mk, eqs, direct.x))) {
             const std::vector<double> xs = shapeHold(p, mk, eqs, x, changing, cancel, cancelled);
             if (cancelled) return false;
             sr = solveSteps(p, mk, eqs, xs, cancel);
@@ -750,7 +761,7 @@ bool homotopy(const Problem& p, const Model& m, const std::vector<int>& eqs, con
     return maxResidual(m, eqs, x) <= TOL_CONV;
 }
 
-}  // namespace
+}
 
 bool withinMoveLimit(const Model& m, const std::vector<double>& x0, const std::vector<double>& x) {
     for (size_t i = 0; i < x0.size() && i < x.size(); ++i)
@@ -763,8 +774,6 @@ CoreResult solveCore(const Problem& p, const Model& m, const std::vector<int>& e
     CoreResult res;
     HomotopyPlan plan;
     if (allowHomotopy) plan = homotopyPlan(p, m, eqs, x0);
-    // Values are changed in small steps with shape preservation: a large step may jump to another branch
-    // (§4.4.1 step 0, vision item 15). The direct pass is only a fallback if the steps did not get there.
     std::vector<double> xh;
     if (!plan.items.empty()) {
         bool cancelled = false;
@@ -787,7 +796,6 @@ CoreResult solveCore(const Problem& p, const Model& m, const std::vector<int>& e
         res.cancelled = true;
         return res;
     }
-    // A solution far outside the sketch is an escape along a near-degenerate "valley", not a solution (§4.4.1 step 4).
     if (limitMove && sr.converged && !withinMoveLimit(m, x0, sr.x)) {
         sr.converged = false;
         res.xFar = sr.x;
@@ -803,8 +811,6 @@ CoreResult solveCore(const Problem& p, const Model& m, const std::vector<int>& e
     res.method = SolveMethod::None;
     return res;
 }
-
-// ---------------------------------------------------------------- rank §4.11
 
 RankInfo fullRank(const Model& m, const std::vector<int>& eqs, const std::vector<double>& x) {
     RankInfo ri;
@@ -829,7 +835,7 @@ RankInfo fullRank(const Model& m, const std::vector<int>& eqs, const std::vector
     ri.dof = n - ri.rank;
     ri.freeParam.assign(P, false);
     for (int i = 0; i < n; ++i) {
-        const double rn = n > ri.rank ? ri.qr.Q.row(i).tail(n - ri.rank).norm() : 0.0;
+        const double rn = n > ri.rank ? ri.qr.Z.row(i).norm() : 0.0;
         ri.freeParam[ri.freeIdx[i]] = rn > TAU_FREE;
     }
     return ri;
@@ -841,7 +847,7 @@ RankInfo componentRank(const Model& m, const std::vector<int>& eqs, const std::v
     const std::vector<Component> comps = components(m, s);
     depsFlag = s.depsFlag;
     const int U = static_cast<int>(s.rootParam.size());
-    std::vector<bool> freeUnk(U, true);  // isolated ones are free
+    std::vector<bool> freeUnk(U, true);
     int rankSum = 0;
     for (const Component& c : comps) {
         Eigen::VectorXd r;
@@ -852,7 +858,7 @@ RankInfo componentRank(const Model& m, const std::vector<int>& eqs, const std::v
         if (q.rank < static_cast<int>(c.eqs.size())) depsFlag = true;
         const int n = static_cast<int>(c.unknowns.size());
         for (int i = 0; i < n; ++i) {
-            const double rn = n > q.rank ? q.Q.row(i).tail(n - q.rank).norm() : 0.0;
+            const double rn = n > q.rank ? q.Z.row(i).norm() : 0.0;
             freeUnk[c.unknowns[i]] = rn > TAU_FREE;
         }
     }
@@ -871,4 +877,4 @@ std::vector<ParamKey> freeKeys(const Model& m, const std::vector<bool>& freePara
     return out;
 }
 
-}  // namespace construe::solver
+}

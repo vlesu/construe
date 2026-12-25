@@ -1,0 +1,96 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 13,
+    "constraint": 13,
+    "variable": 17
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "32 mm", "comment": "Диаметр штока"},
+    {"id": "v2", "name": "d1", "expr": "31.7 mm", "comment": "Диаметр кромки"},
+    {"id": "v3", "name": "d2", "expr": "31.8 mm", "comment": "Наружный диаметр (для справок)"},
+    {"id": "v4", "name": "D", "expr": "43 mm", "comment": "Наружный диаметр (для справок)"},
+    {"id": "v5", "name": "b", "expr": "5.5 mm", "comment": "Ширина"},
+    {"id": "v6", "name": "b1", "expr": "1.5 mm", "comment": "Ширина скребка"},
+    {"id": "v7", "name": "b2", "expr": "3.5 mm", "comment": "Ширина основания под скребком"},
+    {"id": "v8", "name": "a", "expr": "2.1 mm", "comment": "Ширина вершины кромки"},
+    {"id": "v9", "name": "H", "expr": "7 mm", "comment": "Высота"},
+    {"id": "v10", "name": "h", "expr": "1.4 mm", "comment": "Высота кромки скребка"},
+    {"id": "v11", "name": "h1", "expr": "4 mm", "comment": "Высота скребка"},
+    {"id": "v12", "name": "h2", "expr": "1.5 mm", "comment": "Высота основания под скребком"},
+    {"id": "v13", "name": "Ds", "expr": "43 mm", "comment": "Диаметр гнезда (место)"},
+    {"id": "v14", "name": "D1s", "expr": "33 mm", "comment": "Диаметр отверстия у штока (место)"},
+    {"id": "v15", "name": "hs", "expr": "7.5 mm", "comment": "Глубина гнезда, исполнение 1 (место)"},
+    {"id": "v16", "name": "h1s", "expr": "7 mm", "comment": "Глубина гнезда, исполнения 2, 3 (место)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Грязесъёмник",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 16, "y": 0},
+            {"id": "e2", "type": "point", "x": 21.5, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 21.5, "y": 0},
+            {"id": "e5", "type": "point", "x": 21.5, "y": 7},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 21.5, "y": 7},
+            {"id": "e8", "type": "point", "x": 15.85, "y": 7},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 15.85, "y": 7},
+            {"id": "e11", "type": "point", "x": 16, "y": 0},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "D/2 - b", "driving": true},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "D/2", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "D/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "H", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "d1/2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "H", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c11", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c12", "type": "coincident", "refs": ["e11", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

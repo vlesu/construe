@@ -1,0 +1,151 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 15,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 6,
+    "entity": 17,
+    "constraint": 18,
+    "variable": 12
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "G160-1-50", "comment": "Обозначение цепи"},
+    {"id": "v2", "name": "type", "expr": "1", "comment": "Тип цепи"},
+    {"id": "v3", "name": "t", "expr": "50 mm", "comment": "Шаг цепи"},
+    {"id": "v4", "name": "b3", "expr": "35 mm", "comment": "Расстояние между внутренними пластинами"},
+    {"id": "v5", "name": "h", "expr": "38 mm", "comment": "Ширина пластины"},
+    {"id": "v6", "name": "d1", "expr": "22 mm", "comment": "Диаметр валика"},
+    {"id": "v7", "name": "b1", "expr": "95 mm", "comment": "Длина валика"},
+    {"id": "v8", "name": "s", "expr": "4.5 mm", "comment": "Толщина пластины"},
+    {"id": "v9", "name": "n", "expr": "4", "comment": "Число пластин"},
+    {"id": "v10", "name": "Q", "expr": "160", "comment": "Разрушающая нагрузка, кН"},
+    {"id": "v11", "name": "massPerM", "expr": "9.4", "comment": "Масса 1 м цепи, кг"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Звено",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 19},
+            {"id": "e2", "type": "point", "x": 50, "y": 19},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 50, "y": 19},
+            {"id": "e5", "type": "point", "x": 50, "y": -19},
+            {"id": "e6", "type": "point", "x": 50, "y": 0},
+            {"id": "e7", "type": "arc", "center": "e6", "start": "e5", "end": "e4"},
+            {"id": "e8", "type": "point", "x": 50, "y": -19},
+            {"id": "e9", "type": "point", "x": 0, "y": -19},
+            {"id": "e10", "type": "line", "p1": "e8", "p2": "e9"},
+            {"id": "e11", "type": "point", "x": 0, "y": -19},
+            {"id": "e12", "type": "point", "x": 0, "y": 19},
+            {"id": "e13", "type": "point", "x": 0, "y": 0},
+            {"id": "e14", "type": "arc", "center": "e13", "start": "e12", "end": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "vertical", "refs": ["origin", "e1"]},
+            {"id": "c2", "type": "distanceY", "refs": ["origin", "e1"], "value": "h/2", "driving": true},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "t", "driving": true},
+            {"id": "c4", "type": "distanceY", "refs": ["origin", "e4"], "value": "h/2", "driving": true},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e8"], "value": "t", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e8"], "value": "-h/2", "driving": true},
+            {"id": "c7", "type": "vertical", "refs": ["origin", "e11"]},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e11"], "value": "-h/2", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e8"]},
+            {"id": "c11", "type": "coincident", "refs": ["e9", "e11"]},
+            {"id": "c12", "type": "coincident", "refs": ["e12", "e1"]},
+            {"id": "c13", "type": "distanceX", "refs": ["origin", "e6"], "value": "t", "driving": true},
+            {"id": "c14", "type": "vertical", "refs": ["origin", "e13"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "n * s / 2"
+          },
+          "operation": "add",
+          "targets": "all",
+          "start": {
+            "offset": "b3 / 2"
+          }
+        },
+        {
+          "id": "f3",
+          "type": "extrude",
+          "name": "Выдавливание2",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "n * s / 2"
+          },
+          "operation": "add",
+          "targets": "all",
+          "start": {
+            "offset": "-b3 / 2 - n * s / 2"
+          }
+        },
+        {
+          "id": "f4",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e15", "type": "point", "x": 50, "y": 0},
+            {"id": "e16", "type": "circle", "center": "e15", "r": 11}
+          ],
+          "constraints": [
+            {"id": "c15", "type": "diameter", "refs": ["e16"], "value": "d1", "driving": true},
+            {"id": "c16", "type": "horizontal", "refs": ["origin", "e15"]},
+            {"id": "c17", "type": "distanceX", "refs": ["origin", "e15"], "value": "t", "driving": true}
+          ]
+        },
+        {
+          "id": "f5",
+          "type": "extrude",
+          "name": "Выдавливание3",
+          "suppressed": false,
+          "sketch": "f4",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "b1"
+          },
+          "operation": "add",
+          "targets": "all",
+          "start": {
+            "offset": "-b1 / 2"
+          }
+        }
+      ]
+    }
+  ]
+}

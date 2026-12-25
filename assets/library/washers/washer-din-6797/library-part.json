@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-6797.washer",
+  "title": "Шайба стопорная с внутренними зубьями",
+  "description": "Модель: плоское кольцо (внутренний диаметр d1, наружный d2, толщина s) на плоскости «Сверху»; зубья (число z) и их развод не моделируются.",
+  "section": [
+    "Крепёж",
+    "Шайбы"
+  ],
+  "standards": [
+    {
+      "code": "DIN 6797",
+      "year": 1988
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M8",
+  "designation": "Fächerscheibe DIN 6797 - J {d1}",
+  "kind": "springWasher",
+  "source": [
+    {
+      "standard": "DIN 6797:1988-07",
+      "table": "Таблица (форма J)",
+      "note": "стандарт отменён; форма J (внутренние зубья); d1, d2, s — номинальные, z — число зубьев; M1,6 — только у fasten.it, не включён; строки «M5*», «M8*» (только для винтов с шестигранной головкой) не включены; опечатки Aspen d1 у M3,5 и M27; источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

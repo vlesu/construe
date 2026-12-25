@@ -1,9 +1,9 @@
 {
   "format": "construe-solution",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "id": "eyebolt",
   "title": "Рым-болт",
-  "description": "Гнездо под рым-болт по приложению ГОСТ 4751 (цековка d1 × h, резьба на глубину l, сверло под резьбу — ГОСТ 19257 / ISO 2306) и рым-болт ГОСТ 4751 (solutions.md §12.2).",
+  "description": "Гнездо под рым-болт по приложению ГОСТ 4751 (цековка d1 × h, резьба на глубину l, сверло под резьбу — ГОСТ 19257 / ISO 2306) и рым-болт ГОСТ 4751 всех размеров; место — точка на грани или готовое резьбовое отверстие (solutions.md §12.2).",
   "section": [
     "Крепёж"
   ],
@@ -14,14 +14,22 @@
       "title": "Грань"
     },
     {
+      "id": "threadHole",
+      "type": "cylinder",
+      "title": "Резьбовое отверстие",
+      "optional": true
+    },
+    {
       "id": "point",
       "type": "point",
       "title": "Точка",
+      "optional": true,
       "face": "face"
     }
   ],
   "frame": {
     "face": "face",
+    "axis": "threadHole",
     "point": "point"
   },
   "choices": [
@@ -34,7 +42,44 @@
         "column": "d"
       },
       "label": "M{value}",
-      "default": "12 mm"
+      "default": "12 mm",
+      "auto": {
+        "choice": "byMass",
+        "row": "e"
+      }
+    },
+    {
+      "id": "byMass",
+      "title": "Подбор по массе груза",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "id": "mass",
+      "title": "Масса груза, кг",
+      "type": "number",
+      "default": "100"
+    },
+    {
+      "id": "count",
+      "title": "Число рым-болтов",
+      "type": "number",
+      "default": "1"
+    },
+    {
+      "id": "sling",
+      "title": "Стропы",
+      "type": "list",
+      "options": [
+        "vertical",
+        "plane45",
+        "cross45"
+      ],
+      "labels": [
+        "по оси рым-болта",
+        "под 45° в плоскости кольца",
+        "под 45° с отклонением от плоскости кольца"
+      ]
     }
   ],
   "tables": [
@@ -50,7 +95,7 @@
     },
     {
       "id": "holes",
-      "builtin": "holes"
+      "builtin": "tapDrills"
     }
   ],
   "rules": [
@@ -63,6 +108,94 @@
           "=",
           "d"
         ]
+      ],
+      "when": [
+        [
+          "byMass",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "select": "e",
+      "table": "eyebolt",
+      "where": [
+        [
+          "load",
+          ">=",
+          "mass / count"
+        ]
+      ],
+      "order": [
+        "d",
+        "asc"
+      ],
+      "when": [
+        [
+          "byMass",
+          "=",
+          true
+        ],
+        [
+          "sling",
+          "=",
+          "vertical"
+        ]
+      ]
+    },
+    {
+      "select": "e",
+      "table": "eyebolt",
+      "where": [
+        [
+          "load45",
+          ">=",
+          "mass / count"
+        ]
+      ],
+      "order": [
+        "d",
+        "asc"
+      ],
+      "when": [
+        [
+          "byMass",
+          "=",
+          true
+        ],
+        [
+          "sling",
+          "=",
+          "plane45"
+        ]
+      ]
+    },
+    {
+      "select": "e",
+      "table": "eyebolt",
+      "where": [
+        [
+          "load45x",
+          ">=",
+          "mass / count"
+        ]
+      ],
+      "order": [
+        "d",
+        "asc"
+      ],
+      "when": [
+        [
+          "byMass",
+          "=",
+          true
+        ],
+        [
+          "sling",
+          "=",
+          "cross45"
+        ]
       ]
     },
     {
@@ -72,7 +205,7 @@
         [
           "d",
           "=",
-          "d"
+          "e.d"
         ]
       ]
     },
@@ -83,7 +216,7 @@
         [
           "d",
           "=",
-          "d"
+          "e.d"
         ]
       ]
     },
@@ -127,7 +260,7 @@
         ]
       },
       "thread": {
-        "d": "d",
+        "d": "e.d",
         "pitch": "hole.P",
         "length": "s.l - s.h"
       }
@@ -140,6 +273,16 @@
       "row": "e",
       "z": "0 mm",
       "direction": "out"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 4751-73",
+      "table": "Приложение (гнёзда под рым-болты) — sockets-4751.csv"
+    },
+    {
+      "standard": "ГОСТ 19257-73",
+      "note": "через hole-tables.json; обозначения стандартов в названиях таблиц и вариантов; размеры — только из пакетов библиотеки, своих таблиц и hole-tables.json"
     }
   ]
 }

@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-22076.mold-washer",
+  "title": "Шайба опорная пресс-формы",
+  "description": "Модель: бурт D толщиной 8 мм на плоскости «Сверху», корпус d до высоты H; цековка d2 глубиной l со стороны бурта, сквозное отверстие d1 (фаски не моделируются).",
+  "section": [
+    "Пресс-формы",
+    "Направляющие"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 22076",
+      "year": 1976
+    }
+  ],
+  "keyVariables": [
+    "code",
+    "d"
+  ],
+  "defaultSize": "0602-0351",
+  "designation": "Шайба {code} ГОСТ 22076-76",
+  "source": [
+    {
+      "standard": "ГОСТ 22076-76",
+      "table": "Таблица (п. 1)",
+      "note": "D, H, d, d1, d2, l — по таблице (с. 2); бурт 8h12 — по чертежу"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность бурта"
+    }
+  ]
+}

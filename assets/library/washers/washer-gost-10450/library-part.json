@@ -19,6 +19,7 @@
   ],
   "defaultSize": "M10",
   "designation": "Шайба A.{d} ГОСТ 10450-78",
+  "kind": "washer",
   "source": [
     {
       "standard": "ГОСТ 10450-78",

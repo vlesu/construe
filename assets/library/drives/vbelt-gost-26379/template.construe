@@ -1,0 +1,88 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 15,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 13,
+    "constraint": 13,
+    "variable": 9
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "СВ-32-1250", "comment": "Обозначение ремня"},
+    {"id": "v2", "name": "section", "type": "string", "expr": "СВ-32", "comment": "Сечение ремня"},
+    {"id": "v3", "name": "Lp", "expr": "1250 mm", "comment": "Расчётная длина"},
+    {"id": "v4", "name": "Wp", "expr": "29 mm", "comment": "Расчётная ширина"},
+    {"id": "v5", "name": "W", "expr": "32 mm", "comment": "Ширина большего основания"},
+    {"id": "v6", "name": "T", "expr": "15 mm", "comment": "Высота ремня"},
+    {"id": "v7", "name": "dL", "expr": "65 mm", "comment": "Разность расчётной и внутренней длин"},
+    {"id": "v8", "name": "carcass", "type": "string", "expr": "Ш", "comment": "Несущий слой: Ш — кордшнур, Т — кордткань"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Ремень",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 188.8499577925954, "y": -11.414039778120095},
+            {"id": "e2", "type": "point", "x": 203.8499577925954, "y": -16},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 203.8499577925954, "y": -16},
+            {"id": "e5", "type": "point", "x": 203.8499577925954, "y": 16},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 203.8499577925954, "y": 16},
+            {"id": "e8", "type": "point", "x": 188.8499577925954, "y": 11.414039778120095},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 188.8499577925954, "y": 11.414039778120095},
+            {"id": "e11", "type": "point", "x": 188.8499577925954, "y": -11.414039778120095},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "Lp / (2 * pi) + (W - Wp) / (2 * tan(17 deg)) - T", "driving": true},
+            {"id": "c2", "type": "distanceY", "refs": ["origin", "e1"], "value": "-(W / 2 - T * tan(17 deg))", "driving": true},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "Lp / (2 * pi) + (W - Wp) / (2 * tan(17 deg))", "driving": true},
+            {"id": "c4", "type": "distanceY", "refs": ["origin", "e4"], "value": "-W/2", "driving": true},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "Lp / (2 * pi) + (W - Wp) / (2 * tan(17 deg))", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "W/2", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "Lp / (2 * pi) + (W - Wp) / (2 * tan(17 deg)) - T", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "W / 2 - T * tan(17 deg)", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c11", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c12", "type": "coincident", "refs": ["e11", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

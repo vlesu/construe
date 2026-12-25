@@ -19,6 +19,7 @@
   ],
   "defaultSize": "20",
   "designation": "Кольцо A{d} ГОСТ 13940-86",
+  "kind": "retainingRingShaft",
   "source": [
     {
       "standard": "ГОСТ 13940-86",

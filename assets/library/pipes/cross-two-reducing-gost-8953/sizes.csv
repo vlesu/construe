@@ -1,0 +1,6 @@
+name,DN,thread,thread1,thread2,d,s,l,d1,s1,l1,d2,s2,l2,L,L1,L2,sv,lv,t,tv,bb,sv1,lv1,t1,tv1,bb1,sv2,lv2,t2,tv2,bb2,mass
+20×15×15,20×15×15,3/4,1/2,1/2,26.442 mm,3 mm,13.5 mm,20.956 mm,2.8 mm,12 mm,20.956 mm,2.8 mm,12 mm,30 mm,31 mm,28 mm,3.5 mm,16 mm,4.4 mm,4.2 mm,4 mm,3.5 mm,14 mm,4.2 mm,4.2 mm,3.5 mm,3.5 mm,14 mm,4.2 mm,4.2 mm,3.5 mm,0.200
+20×20×15,20×20×15,3/4,3/4,1/2,26.442 mm,3 mm,13.5 mm,26.442 mm,3 mm,13.5 mm,20.956 mm,2.8 mm,12 mm,33 mm,33 mm,31 mm,3.5 mm,16 mm,4.4 mm,4.2 mm,4 mm,3.5 mm,16 mm,4.4 mm,4.2 mm,4 mm,3.5 mm,14 mm,4.2 mm,4.2 mm,3.5 mm,0.264
+25×15×20,25×15×20,1,1/2,3/4,33.25 mm,3.3 mm,15 mm,20.956 mm,2.8 mm,12 mm,26.442 mm,3 mm,13.5 mm,32 mm,34 mm,30 mm,4 mm,19 mm,5.2 mm,4.8 mm,4 mm,3.5 mm,14 mm,4.2 mm,4.2 mm,3.5 mm,3.5 mm,16 mm,4.4 mm,4.2 mm,4 mm,0.252
+25×20×20,25×20×20,1,3/4,3/4,33.25 mm,3.3 mm,15 mm,26.442 mm,3 mm,13.5 mm,26.442 mm,3 mm,13.5 mm,35 mm,36 mm,33 mm,4 mm,19 mm,5.2 mm,4.8 mm,4 mm,3.5 mm,16 mm,4.4 mm,4.2 mm,4 mm,3.5 mm,16 mm,4.4 mm,4.2 mm,4 mm,0.316
+32×20×25,32×20×25,1 1/4,3/4,1,41.912 mm,3.6 mm,17 mm,26.442 mm,3 mm,13.5 mm,33.25 mm,3.3 mm,15 mm,36 mm,41 mm,35 mm,4 mm,21 mm,5.4 mm,4.8 mm,4 mm,3.5 mm,16 mm,4.4 mm,4.2 mm,4 mm,4 mm,19 mm,5.2 mm,4.8 mm,4 mm,0.396

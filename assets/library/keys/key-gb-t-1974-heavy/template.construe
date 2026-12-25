@@ -1,0 +1,87 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 13,
+    "constraint": 13,
+    "variable": 9
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "100 mm", "comment": "Диаметр вала d"},
+    {"id": "v2", "name": "t", "expr": "10 mm", "comment": "Толщина шпонки t"},
+    {"id": "v3", "name": "b", "expr": "30 mm", "comment": "Расчётная ширина шпонки b"},
+    {"id": "v4", "name": "t1", "expr": "10 mm", "comment": "Глубина паза ступицы t1"},
+    {"id": "v5", "name": "t2", "expr": "10.3 mm", "comment": "Глубина паза вала t2"},
+    {"id": "v6", "name": "b1", "expr": "30 mm", "comment": "Расчётная ширина паза ступицы b1"},
+    {"id": "v7", "name": "b2", "expr": "30.4 mm", "comment": "Расчётная ширина паза вала b2"},
+    {"id": "v8", "name": "l", "expr": "d", "comment": "Длина шпонки L (задаёт конструктор; по умолчанию — диаметр вала)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Шпонка",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:right"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "point", "x": 0, "y": 100},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 0, "y": 100},
+            {"id": "e5", "type": "point", "x": 30, "y": 100},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 30, "y": 100},
+            {"id": "e8", "type": "point", "x": 30, "y": 0},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 30, "y": 0},
+            {"id": "e11", "type": "point", "x": 0, "y": 0},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "vertical", "refs": ["origin", "e1"]},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "vertical", "refs": ["origin", "e4"]},
+            {"id": "c4", "type": "distanceY", "refs": ["origin", "e4"], "value": "l", "driving": true},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "b", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "l", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "b", "driving": true},
+            {"id": "c8", "type": "horizontal", "refs": ["origin", "e10"]},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c11", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c12", "type": "coincident", "refs": ["e11", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "t"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

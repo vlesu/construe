@@ -1,4 +1,7 @@
-// Diagnosis: groups, removal candidates, Redundant/Conflicting (spec/solver.md §4.12).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "solver/algo.h"
 
 #include <algorithm>
@@ -20,7 +23,6 @@ Diagnosis diagnoseAt(const Problem& p, const Model& m, const std::vector<double>
     d.freeParams = freeKeys(m, ri.freeParam);
     d.underconstrainedEntities = underconstrained(m, ri.freeParam);
 
-    // Groups §4.12.3.
     struct RawGroup {
         std::vector<ConstraintId> constraints;
         std::set<EntityId> arcs;
@@ -57,10 +59,13 @@ Diagnosis diagnoseAt(const Problem& p, const Model& m, const std::vector<double>
     }
     d.degenerateArcs.assign(degenerateArcs.begin(), degenerateArcs.end());
 
-    // Choice of K §4.12.4.
     std::map<ConstraintId, int> eqCount;
     for (const Equation& q : m.equations)
         if (q.group == 1) ++eqCount[q.owner];
+    auto removeLast = [&](ConstraintId q) {
+        auto it = p.constraints().find(q);
+        return it != p.constraints().end() && it->second.removeLast;
+    };
     std::vector<ConstraintId> suggested(groups.size(), 0);
     std::vector<bool> covered(groups.size(), false);
     std::set<ConstraintId> K;
@@ -76,6 +81,11 @@ Diagnosis diagnoseAt(const Problem& p, const Model& m, const std::vector<double>
             if (!have) {
                 best = q;
                 have = true;
+                continue;
+            }
+            const bool lq = removeLast(q), lb = removeLast(best);
+            if (lq != lb) {
+                if (!lq) best = q;
                 continue;
             }
             const int cb = cover[best];
@@ -99,7 +109,6 @@ Diagnosis diagnoseAt(const Problem& p, const Model& m, const std::vector<double>
     }
     d.suggestedRemoval.assign(K.begin(), K.end());
 
-    // Redundant / Conflicting §4.12.5.
     std::vector<GroupKind> kinds(groups.size(), GroupKind::Redundant);
     if (!groups.empty() && maxResidual(m, E, x) > TOL_CONV) {
         std::vector<int> E2;
@@ -151,4 +160,4 @@ Diagnosis diagnoseAt(const Problem& p, const Model& m, const std::vector<double>
     return d;
 }
 
-}  // namespace construe::solver
+}

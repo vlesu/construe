@@ -1,0 +1,129 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 5,
+    "entity": 23,
+    "constraint": 23,
+    "variable": 4
+  },
+  "variables": [
+    {"id": "v1", "name": "b", "expr": "16 mm", "comment": "Ширина шпонки b"},
+    {"id": "v2", "name": "h", "expr": "10 mm", "comment": "Высота шпонки h (у толстого торца)"},
+    {"id": "v3", "name": "l", "expr": "100 mm", "comment": "Длина шпонки L"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Шпонка",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:right"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "point", "x": 0, "y": 92},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 0, "y": 92},
+            {"id": "e5", "type": "point", "x": 16, "y": 92},
+            {"id": "e6", "type": "point", "x": 8, "y": 92},
+            {"id": "e7", "type": "arc", "center": "e6", "start": "e5", "end": "e4"},
+            {"id": "e8", "type": "point", "x": 16, "y": 92},
+            {"id": "e9", "type": "point", "x": 16, "y": 0},
+            {"id": "e10", "type": "line", "p1": "e8", "p2": "e9"},
+            {"id": "e11", "type": "point", "x": 16, "y": 0},
+            {"id": "e12", "type": "point", "x": 0, "y": 0},
+            {"id": "e13", "type": "line", "p1": "e11", "p2": "e12"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "vertical", "refs": ["origin", "e1"]},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "vertical", "refs": ["origin", "e4"]},
+            {"id": "c4", "type": "distanceY", "refs": ["origin", "e4"], "value": "l - b / 2", "driving": true},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e8"], "value": "b", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e8"], "value": "l - b / 2", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e11"], "value": "b", "driving": true},
+            {"id": "c8", "type": "horizontal", "refs": ["origin", "e11"]},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e8"]},
+            {"id": "c11", "type": "coincident", "refs": ["e9", "e11"]},
+            {"id": "c12", "type": "coincident", "refs": ["e12", "e1"]},
+            {"id": "c13", "type": "distanceY", "refs": ["origin", "e6"], "value": "l - b / 2", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "h"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e14", "type": "point", "x": 10, "y": 0},
+            {"id": "e15", "type": "point", "x": 10, "y": 100},
+            {"id": "e16", "type": "line", "p1": "e14", "p2": "e15"},
+            {"id": "e17", "type": "point", "x": 10, "y": 100},
+            {"id": "e18", "type": "point", "x": 9, "y": 100},
+            {"id": "e19", "type": "line", "p1": "e17", "p2": "e18"},
+            {"id": "e20", "type": "point", "x": 9, "y": 100},
+            {"id": "e21", "type": "point", "x": 10, "y": 0},
+            {"id": "e22", "type": "line", "p1": "e20", "p2": "e21"}
+          ],
+          "constraints": [
+            {"id": "c14", "type": "distanceX", "refs": ["origin", "e14"], "value": "h", "driving": true},
+            {"id": "c15", "type": "horizontal", "refs": ["origin", "e14"]},
+            {"id": "c16", "type": "distanceX", "refs": ["origin", "e17"], "value": "h", "driving": true},
+            {"id": "c17", "type": "distanceY", "refs": ["origin", "e17"], "value": "l", "driving": true},
+            {"id": "c18", "type": "distanceX", "refs": ["origin", "e20"], "value": "h - l / 100", "driving": true},
+            {"id": "c19", "type": "distanceY", "refs": ["origin", "e20"], "value": "l", "driving": true},
+            {"id": "c20", "type": "coincident", "refs": ["e15", "e17"]},
+            {"id": "c21", "type": "coincident", "refs": ["e18", "e20"]},
+            {"id": "c22", "type": "coincident", "refs": ["e21", "e14"]}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "extrude",
+          "name": "Вырез1",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "throughAllBoth"
+          },
+          "operation": "cut",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

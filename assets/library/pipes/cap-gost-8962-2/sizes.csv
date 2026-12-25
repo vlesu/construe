@@ -1,0 +1,11 @@
+name,DN,thread,d,s,l,L,S,sv,lv,mass,mass2
+8,8,1/4,13.158 mm,2.5 mm,9 mm,15 mm,19 mm,3 mm,9 mm,"if(wall > 1, mass2, 0.038)",0.035
+10,10,3/8,16.663 mm,2.5 mm,10 mm,17 mm,22 mm,3 mm,11 mm,"if(wall > 1, mass2, 0.044)",0.042
+15,15,1/2,20.956 mm,2.8 mm,12 mm,19 mm,27 mm,3.5 mm,14 mm,"if(wall > 1, mass2, 0.053)",0.053
+20,20,3/4,26.442 mm,3 mm,13.5 mm,22 mm,32 mm,3.5 mm,16 mm,"if(wall > 1, mass2, 0.089)",0.083
+25,25,1,33.25 mm,3.3 mm,15 mm,24 mm,41 mm,4 mm,19 mm,"if(wall > 1, mass2, 0.138)",0.123
+32,32,1 1/4,41.912 mm,3.6 mm,17 mm,27 mm,50 mm,4 mm,21 mm,"if(wall > 1, mass2, 0.221)",0.186
+40,40,1 1/2,47.805 mm,4 mm,19 mm,27 mm,55 mm,4 mm,21 mm,"if(wall > 1, mass2, 0.251)",0.221
+50,50,2,59.616 mm,4.5 mm,21 mm,32 mm,70 mm,4.5 mm,24 mm,"if(wall > 1, mass2, 0.454)",0.411
+65,65,2 1/2,75.187 mm,4.5 mm,23.5 mm,35 mm,85 mm,4.5 mm,27 mm,,
+80,80,3,87.887 mm,4.5 mm,26 mm,38 mm,100 mm,4.5 mm,30 mm,,

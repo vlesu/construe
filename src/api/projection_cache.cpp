@@ -1,5 +1,10 @@
-// Drawing view projection cache (spec/core-api.md §5.4).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "api/projection_cache.h"
+#include "kernel/kernel_exchange.h"
+#include "kernel/kernel_fwd.h"
 
 namespace construe::api {
 
@@ -28,9 +33,10 @@ std::optional<BodyKey> ProjectionCache::bodyKey(const kernel::Kernel& k, const k
         const auto it = memo_.find(s.data());
         if (it != memo_.end() && it->second.first.lock().get() == s.data()) return it->second.second;
     }
-    // Dumped outside the lock: two threads may dump the same body, both get the same key.
-    auto blob = k.shapesToBlob({s});
+    auto blob = kernel::exchange(k).shapesToBlob({s});
     if (!blob) return std::nullopt;
+    if (auto back = kernel::exchange(k).shapesFromBlob(*blob); back && back->size() == 1)
+        if (auto again = kernel::exchange(k).shapesToBlob({back->front()})) blob = std::move(again);
     const BodyKey key{fnv1a64(*blob), uint64_t(blob->size())};
     std::lock_guard lk(mu_);
     if (memo_.size() >= DRAWING_BODY_KEY_MEMO_MAX) std::erase_if(memo_, [](const auto& e) { return e.second.first.expired(); });
@@ -71,6 +77,12 @@ void ProjectionCache::put(Key k, Value v) {
         }
     lru_.emplace_front(std::move(k), std::move(v));
     while (lru_.size() > max_) lru_.pop_back();
+    ++generation_;
+}
+
+uint64_t ProjectionCache::generation() const {
+    std::lock_guard lk(mu_);
+    return generation_;
 }
 
 void ProjectionCache::clear() {
@@ -78,6 +90,8 @@ void ProjectionCache::clear() {
     lru_.clear();
     sections_.clear();
     memo_.clear();
+    ++generation_;
+    memoBuild_->clear();
 }
 
 ProjectionCache::SectionValue ProjectionCache::getSection(const SectionKey& k) {
@@ -99,6 +113,7 @@ void ProjectionCache::putSection(SectionKey k, SectionValue v) {
         }
     sections_.emplace_front(std::move(k), std::move(v));
     while (sections_.size() > maxSections_) sections_.pop_back();
+    ++generation_;
 }
 
 size_t ProjectionCache::sectionSize() const {
@@ -121,9 +136,23 @@ void ProjectionCache::countSection() {
     ++sectionCuts_;
 }
 
+void ProjectionCache::setComputeHookForTest(std::function<void(bool section)> hook) {
+    std::lock_guard lk(mu_);
+    computeHook_ = std::move(hook);
+}
+
+void ProjectionCache::beforeCompute(bool section) const {
+    std::function<void(bool)> hook;
+    {
+        std::lock_guard lk(mu_);
+        hook = computeHook_;
+    }
+    if (hook) hook(section);
+}
+
 std::map<std::string, int> ProjectionCache::stats() const {
     std::lock_guard lk(mu_);
     return {{"projections", projections_}, {"sections", sectionCuts_}};
 }
 
-}  // namespace construe::api
+}

@@ -1,6 +1,6 @@
 {
   "format": "construe-document",
-  "schemaVersion": 3,
+  "schemaVersion": 6,
   "units": {
     "length": "mm",
     "angle": "deg"
@@ -138,7 +138,7 @@
         {
           "id": "f4",
           "type": "revolve",
-          "name": "Вращение1",
+          "name": "Вырез вращением1",
           "suppressed": false,
           "sketch": "f3",
           "profiles": "all",
@@ -188,6 +188,29 @@
           "type": "chamfer",
           "name": "Фаска1",
           "suppressed": false,
+          "refHints": {
+            "E{f6.cap(end)|f6.side(e33)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                -50,
+                0
+              ],
+              "measure": 31.415926536,
+              "origin": [
+                0,
+                -50,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 5
+            }
+          },
           "edges": [
             "E{f6.cap(end)|f6.side(e33)}"
           ],
@@ -198,6 +221,29 @@
           "type": "thread",
           "name": "Резьба1",
           "suppressed": false,
+          "refHints": {
+            "f6.side(e33)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                -24.25,
+                0
+              ],
+              "measure": 1523.672436991,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 5
+            }
+          },
           "face": "f6.side(e33)",
           "diameter": "d",
           "length": "b - P",

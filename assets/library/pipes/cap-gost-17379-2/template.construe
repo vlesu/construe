@@ -1,0 +1,118 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 29,
+    "constraint": 29,
+    "variable": 7
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "57×5", "comment": "Обозначение типоразмера: D × T"},
+    {"id": "v2", "name": "DN", "type": "string", "expr": "50", "comment": "Условный проход"},
+    {"id": "v3", "name": "D", "expr": "57 mm", "comment": "Наружный диаметр"},
+    {"id": "v4", "name": "T", "expr": "5 mm", "comment": "Толщина стенки"},
+    {"id": "v5", "name": "K", "expr": "30 mm", "comment": "Высота заглушки"},
+    {"id": "v6", "name": "mass", "expr": "0.3", "comment": "Масса, кг (справочная; нет в таблице — пусто)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Заглушка",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 23.5, "y": 0},
+            {"id": "e2", "type": "point", "x": 28.5, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 28.5, "y": 0},
+            {"id": "e5", "type": "point", "x": 28.5, "y": 15.75},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 28.5, "y": 15.75},
+            {"id": "e8", "type": "point", "x": 20.7972972972973, "y": 26.533783783783782},
+            {"id": "e9", "type": "point", "x": 17.099999999999998, "y": 15.75},
+            {"id": "e10", "type": "arc", "center": "e9", "start": "e7", "end": "e8"},
+            {"id": "e11", "type": "point", "x": 20.7972972972973, "y": 26.533783783783782},
+            {"id": "e12", "type": "point", "x": 0, "y": 30},
+            {"id": "e13", "type": "point", "x": 0, "y": -34.12499999999998},
+            {"id": "e14", "type": "arc", "center": "e13", "start": "e11", "end": "e12"},
+            {"id": "e15", "type": "point", "x": 0, "y": 30},
+            {"id": "e16", "type": "point", "x": 0, "y": 25},
+            {"id": "e17", "type": "line", "p1": "e15", "p2": "e16"},
+            {"id": "e18", "type": "point", "x": 0, "y": 25},
+            {"id": "e19", "type": "point", "x": 19.175675675675677, "y": 21.804054054054053},
+            {"id": "e20", "type": "point", "x": 0, "y": -34.124999999999986},
+            {"id": "e21", "type": "arc", "center": "e20", "start": "e19", "end": "e18"},
+            {"id": "e22", "type": "point", "x": 19.175675675675677, "y": 21.804054054054053},
+            {"id": "e23", "type": "point", "x": 23.5, "y": 15.75},
+            {"id": "e24", "type": "point", "x": 17.100000000000005, "y": 15.75},
+            {"id": "e25", "type": "arc", "center": "e24", "start": "e23", "end": "e22"},
+            {"id": "e26", "type": "point", "x": 23.5, "y": 15.75},
+            {"id": "e27", "type": "point", "x": 23.5, "y": 0},
+            {"id": "e28", "type": "line", "p1": "e26", "p2": "e27"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "D/2 - T", "driving": true},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "D/2", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "D/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "K - D/4", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e11"], "value": "27*D/74", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e11"], "value": "K - D/4 + 7*D/37", "driving": true},
+            {"id": "c9", "type": "vertical", "refs": ["origin", "e15"]},
+            {"id": "c10", "type": "distanceY", "refs": ["origin", "e15"], "value": "K", "driving": true},
+            {"id": "c11", "type": "vertical", "refs": ["origin", "e18"]},
+            {"id": "c12", "type": "distanceY", "refs": ["origin", "e18"], "value": "K - T", "driving": true},
+            {"id": "c13", "type": "distanceX", "refs": ["origin", "e22"], "value": "27*D/74 - 12*T/37", "driving": true},
+            {"id": "c14", "type": "distanceY", "refs": ["origin", "e22"], "value": "K - D/4 + 7*D/37 - 35*T/37", "driving": true},
+            {"id": "c15", "type": "distanceX", "refs": ["origin", "e26"], "value": "D/2 - T", "driving": true},
+            {"id": "c16", "type": "distanceY", "refs": ["origin", "e26"], "value": "K - D/4", "driving": true},
+            {"id": "c17", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c18", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c19", "type": "coincident", "refs": ["e8", "e11"]},
+            {"id": "c20", "type": "coincident", "refs": ["e12", "e15"]},
+            {"id": "c21", "type": "coincident", "refs": ["e16", "e18"]},
+            {"id": "c22", "type": "coincident", "refs": ["e19", "e22"]},
+            {"id": "c23", "type": "coincident", "refs": ["e23", "e26"]},
+            {"id": "c24", "type": "coincident", "refs": ["e27", "e1"]},
+            {"id": "c25", "type": "distanceY", "refs": ["origin", "e9"], "value": "K - D/4", "driving": true},
+            {"id": "c26", "type": "vertical", "refs": ["origin", "e13"]},
+            {"id": "c27", "type": "vertical", "refs": ["origin", "e20"]},
+            {"id": "c28", "type": "distanceY", "refs": ["origin", "e24"], "value": "K - D/4", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

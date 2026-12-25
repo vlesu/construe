@@ -1,6 +1,6 @@
 {
   "format": "construe-document",
-  "schemaVersion": 3,
+  "schemaVersion": 6,
   "units": {
     "length": "mm",
     "angle": "deg"
@@ -186,6 +186,50 @@
           "type": "chamfer",
           "name": "Фаска1",
           "suppressed": false,
+          "refHints": {
+            "E{f7.cap(end)|f7.side(e26)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                -30.000000000000004,
+                0
+              ],
+              "measure": 31.415926536,
+              "origin": [
+                0,
+                -30.000000000000004,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 5
+            },
+            "E{f2.cap(end)|f2.side(e2)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                10,
+                0
+              ],
+              "measure": 50.265482457000005,
+              "origin": [
+                0,
+                10,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 8
+            }
+          },
           "edges": [
             "E{f7.cap(end)|f7.side(e26)}",
             "E{f2.cap(end)|f2.side(e2)}"
@@ -197,6 +241,29 @@
           "type": "thread",
           "name": "Резьба1",
           "suppressed": false,
+          "refHints": {
+            "f7.side(e26)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                -14.25,
+                0
+              ],
+              "measure": 895.353906273,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 5
+            }
+          },
           "face": "f7.side(e26)",
           "diameter": "d",
           "length": "b - P",

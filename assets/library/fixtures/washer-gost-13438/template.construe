@@ -1,0 +1,89 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 14,
+    "constraint": 14,
+    "variable": 8
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "7019-0394", "comment": "Обозначение по стандарту"},
+    {"id": "v2", "name": "d", "expr": "13 mm", "comment": "Диаметр отверстия"},
+    {"id": "v3", "name": "D", "expr": "24 mm", "comment": "Наружный диаметр"},
+    {"id": "v4", "name": "b", "expr": "4.5 mm", "comment": "Толщина"},
+    {"id": "v5", "name": "b1", "expr": "1.2 mm", "comment": "Высота цилиндрического пояска (справочная)"},
+    {"id": "v6", "name": "r", "expr": "18 mm", "comment": "Радиус сферы"},
+    {"id": "v7", "name": "b1m", "expr": "b - sqrt(r^2 - d^2 / 4) + sqrt(r^2 - D^2 / 4)", "comment": "Высота цилиндрического пояска модели (расчётная: сфера r через кромку отверстия d на высоте b)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Шайба",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 6.5, "y": 0},
+            {"id": "e2", "type": "point", "x": 12, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 12, "y": 0},
+            {"id": "e5", "type": "point", "x": 12, "y": 1.1309975334042193},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 12, "y": 1.1309975334042193},
+            {"id": "e8", "type": "point", "x": 6.5, "y": 4.5},
+            {"id": "e9", "type": "point", "x": 0, "y": -12.285410331594516},
+            {"id": "e10", "type": "arc", "center": "e9", "start": "e7", "end": "e8"},
+            {"id": "e11", "type": "point", "x": 6.5, "y": 4.5},
+            {"id": "e12", "type": "point", "x": 6.5, "y": 0},
+            {"id": "e13", "type": "line", "p1": "e11", "p2": "e12"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "d/2", "driving": true},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "D/2", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "D/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "b1m", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e11"], "value": "d/2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e11"], "value": "b", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c11", "type": "coincident", "refs": ["e8", "e11"]},
+            {"id": "c12", "type": "coincident", "refs": ["e12", "e1"]},
+            {"id": "c13", "type": "vertical", "refs": ["origin", "e9"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

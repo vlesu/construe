@@ -1,6 +1,6 @@
 {
   "format": "construe-document",
-  "schemaVersion": 4,
+  "schemaVersion": 6,
   "units": {
     "length": "mm",
     "angle": "deg"
@@ -68,6 +68,92 @@
           "type": "chamfer",
           "name": "Фаска1",
           "suppressed": false,
+          "refHints": {
+            "E{f2.cap(start)|f2.side(e2)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                0,
+                0
+              ],
+              "measure": 163.362817987,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 26
+            },
+            "E{f2.cap(end)|f2.side(e2)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                15.000000000000002,
+                0
+              ],
+              "measure": 163.362817987,
+              "origin": [
+                0,
+                15.000000000000002,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 26
+            },
+            "E{f2.cap(start)|f2.side(e4)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                0,
+                0
+              ],
+              "measure": 78.53981634,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 12.5
+            },
+            "E{f2.cap(end)|f2.side(e4)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                15.000000000000002,
+                0
+              ],
+              "measure": 78.53981634,
+              "origin": [
+                0,
+                15.000000000000002,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 12.5
+            }
+          },
           "edges": [
             "E{f2.cap(start)|f2.side(e2)}",
             "E{f2.cap(end)|f2.side(e2)}",

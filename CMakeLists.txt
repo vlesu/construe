@@ -1,9 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+# Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 cmake_minimum_required(VERSION 3.25)
 
 project(construe VERSION 0.1.0 LANGUAGES CXX)
-# Pre-release label of the version (docs/dev/spec/update.md §2; SemVer: 0.1.0-alpha precedes 0.1.0); empty — a release.
-# CMake's project(VERSION) takes only numbers, so the label lives here; package scripts read this line.
 set(CONSTRUE_VERSION_PRERELEASE "alpha")
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/prerelease.cmake)
+construe_check_prerelease("${CONSTRUE_VERSION_PRERELEASE}")
 if(CONSTRUE_VERSION_PRERELEASE STREQUAL "")
   set(CONSTRUE_VERSION_FULL "${PROJECT_VERSION}")
 else()
@@ -16,8 +20,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(CONSTRUE_BUILD_APP "Build the Qt application and e2e tests" ON)
 option(CONSTRUE_BUILD_TESTS "Build unit and conformance tests" ON)
-# The public source snapshot has no tests/ folder (S8-REPO-002): the program is built without tests, the options above
-# stay harmless.
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/CMakeLists.txt)
   set(CONSTRUE_HAVE_TESTS ON)
 else()
@@ -25,28 +27,30 @@ else()
 endif()
 
 if(MSVC)
-  # /utf-8: sources and strings are UTF-8; /permissive-: strict standard conformance.
-  add_compile_options(/utf-8 /permissive- /W4 /EHsc /Zc:__cplusplus)
+  add_compile_options(/utf-8 /permissive- /W4 /EHsc /Zc:__cplusplus /bigobj)
   add_compile_definitions(_USE_MATH_DEFINES NOMINMAX)
 else()
   add_compile_options(-Wall -Wextra -Wpedantic)
+  option(CONSTRUE_MSVC_ERRORS "gcc/clang: -Werror for the diagnostics that are errors on MSVC" OFF)
+  if(CONSTRUE_MSVC_ERRORS)
+    add_compile_options(-Werror=narrowing -Werror=vla)
+  endif()
 endif()
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 find_package(Eigen3 CONFIG REQUIRED)
+add_compile_definitions(EIGEN_MAX_STATIC_ALIGN_BYTES=0)
 find_package(nlohmann_json CONFIG REQUIRED)
 
 include(cmake/ConstrueModule.cmake)
-include(cmake/ReleaseAsserts.cmake)  # Release keeps assert() (FX14-CI-002)
-# ccache and a fast linker of the cloud preset (FX14-CI-001); both optional.
+include(cmake/Instrument.cmake)
+include(cmake/ReleaseAsserts.cmake)
 include(cmake/BuildCache.cmake)
-# Ninja + localized MSVC: the /showIncludes lines are converted to the OEM encoding of the prefix
-# (tools/cl_launcher.py, docs/dev/setup.md «Header dependencies»).
+include(cmake/WriteIfChanged.cmake)
 if(MSVC AND CMAKE_GENERATOR MATCHES "Ninja")
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
-  # With CONSTRUE_CCACHE=ON the launcher runs ccache, which runs cl (cmake/BuildCache.cmake).
   set(CMAKE_CXX_COMPILER_LAUNCHER "${Python3_EXECUTABLE}" -I -E "${PROJECT_SOURCE_DIR}/tools/cl_launcher.py"
       ${CONSTRUE_CCACHE_LAUNCHER})
 endif()
@@ -54,11 +58,12 @@ endif()
 if(CONSTRUE_BUILD_APP)
   set(construe_qt_test)
   if(CONSTRUE_HAVE_TESTS)
-    set(construe_qt_test Test)  # e2e and unit tests of the application
+    set(construe_qt_test Test)
   endif()
   find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets OpenGL OpenGLWidgets Network PrintSupport ${construe_qt_test} GuiPrivate)
 endif()
 
+include(cmake/ModuleStore.cmake)
 add_subdirectory(src)
 
 if(CONSTRUE_BUILD_TESTS AND CONSTRUE_HAVE_TESTS)

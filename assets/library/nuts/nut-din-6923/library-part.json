@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-6923.nut",
+  "title": "Гайка шестигранная с фланцем",
+  "description": "Модель: шестигранная призма (размер под ключ s, высота h — m стандарта) на плоскости «Сверху» с гладким отверстием номинального диаметра d; фланец dc (его толщина c — только у Aspen, один пересказ) не моделируется; резьба и фаски не моделируются (крупный шаг P).",
+  "section": [
+    "Крепёж",
+    "Гайки"
+  ],
+  "standards": [
+    {
+      "code": "DIN 6923",
+      "year": 1983
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M10",
+  "designation": "Sechskantmutter DIN 6923 - M{d}",
+  "kind": "nut",
+  "source": [
+    {
+      "standard": "DIN 6923:1983-06",
+      "table": "Таблица (крупная резьба)",
+      "note": "стандарт отменён; крупная резьба M5…M20; s — номинальный, h — m наибольшая, dc — наибольший; c не включён (только у Aspen); источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или шпилька",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

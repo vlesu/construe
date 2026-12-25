@@ -1,0 +1,325 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "ball-detent",
+  "title": "Шариковый фиксатор",
+  "description": "Фиксатор положений поворотной детали: глухое резьбовое отверстие в корпусе (резьба установочного винта на всю глубину), в нём установочный винт — упор пружины, пружина сжатия ГОСТ 13165 и шарик ГОСТ 3722, выступающий из грани на четверть диаметра; сферические лунки в поворотной детали по числу положений на окружности вокруг её оси (solutions.md §12.13).",
+  "section": [
+    "Детали соединений"
+  ],
+  "standards": [
+    "ГОСТ 3722-2014",
+    "ГОСТ 13165-67"
+  ],
+  "inputs": [
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Грань корпуса"
+    },
+    {
+      "id": "point",
+      "type": "point",
+      "title": "Центр гнезда",
+      "face": "face"
+    },
+    {
+      "id": "part",
+      "type": "face",
+      "title": "Грань поворотной детали"
+    },
+    {
+      "id": "pivot",
+      "type": "cylinder",
+      "title": "Ось поворота"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "point": "point"
+  },
+  "choices": [
+    {
+      "id": "screw",
+      "title": "Установочный винт",
+      "type": "table",
+      "options": [
+        "screw1477"
+      ],
+      "labels": [
+        "Установочный с плоским концом ГОСТ 1477"
+      ],
+      "query": [
+        {
+          "kind": [
+            "setScrew"
+          ],
+          "columns": [
+            "d",
+            "l"
+          ]
+        }
+      ],
+      "default": "screw1477"
+    },
+    {
+      "id": "d",
+      "title": "Резьба",
+      "type": "value",
+      "from": {
+        "table": "$screw",
+        "column": "d"
+      },
+      "label": "M{value}",
+      "default": "10 mm"
+    },
+    {
+      "id": "positions",
+      "title": "Число положений",
+      "type": "number",
+      "default": "3"
+    },
+    {
+      "id": "step",
+      "title": "Угол между положениями, градусы",
+      "type": "number",
+      "default": "30"
+    }
+  ],
+  "tables": [
+    {
+      "id": "screw1477",
+      "title": "Винт ГОСТ 1477",
+      "library": "gost-1477.screw"
+    },
+    {
+      "id": "spring",
+      "title": "Пружина ГОСТ 13165",
+      "library": "gost-13165.spring"
+    },
+    {
+      "id": "ball",
+      "title": "Шарик ГОСТ 3722",
+      "library": "gost-3722.ball"
+    },
+    {
+      "id": "drills",
+      "builtin": "tapDrills"
+    }
+  ],
+  "rules": [
+    {
+      "select": "dr",
+      "table": "drills",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "let": "free",
+      "expr": "dr.drill - 0.3 mm"
+    },
+    {
+      "select": "s0",
+      "table": "spring",
+      "where": [
+        [
+          "D",
+          "<=",
+          "free"
+        ]
+      ],
+      "order": [
+        "D",
+        "desc"
+      ]
+    },
+    {
+      "select": "sp",
+      "table": "spring",
+      "where": [
+        [
+          "D",
+          "=",
+          "s0.D"
+        ]
+      ],
+      "order": [
+        "H0",
+        "asc"
+      ]
+    },
+    {
+      "select": "b",
+      "table": "ball",
+      "where": [
+        [
+          "Dw",
+          ">",
+          "sp.D - 2 * sp.d"
+        ],
+        [
+          "Dw",
+          "<=",
+          "free"
+        ]
+      ],
+      "order": [
+        "Dw",
+        "desc"
+      ]
+    },
+    {
+      "select": "sc",
+      "table": "$screw",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          ">=",
+          "d"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true
+    },
+    {
+      "let": "R",
+      "expr": "b.Dw / 2"
+    },
+    {
+      "let": "p",
+      "expr": "b.Dw / 4"
+    },
+    {
+      "let": "a",
+      "expr": "sqrt(R * R - (R - p) * (R - p))"
+    },
+    {
+      "let": "zs",
+      "expr": "b.Dw - p"
+    },
+    {
+      "let": "zc",
+      "expr": "zs + sp.H0"
+    },
+    {
+      "let": "depth",
+      "expr": "zc + sc.l"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "socket",
+      "type": "cut",
+      "title": "Гнездо фиксатора",
+      "parts": "face",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "dr.drill / 2",
+            "-1 mm"
+          ],
+          [
+            "dr.drill / 2",
+            "depth"
+          ],
+          [
+            "0 mm",
+            "depth"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "dr.P",
+        "length": "depth"
+      }
+    },
+    {
+      "id": "dimple",
+      "type": "cut",
+      "title": "Лунка",
+      "parts": "part",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-(p)"
+          ],
+          {
+            "to": [
+              "a",
+              "0 mm"
+            ],
+            "through": [
+              "a / 2",
+              "R - p - sqrt(R * R - a * a / 4)"
+            ]
+          },
+          [
+            "a",
+            "1 mm"
+          ],
+          [
+            "0 mm",
+            "1 mm"
+          ]
+        ],
+        "pattern": {
+          "count": "positions",
+          "angle": "positions * step * 1 deg",
+          "about": "pivot"
+        }
+      }
+    },
+    {
+      "id": "ball",
+      "type": "part",
+      "title": "Шарик",
+      "table": "ball",
+      "row": "b",
+      "z": "-(p)",
+      "direction": "in"
+    },
+    {
+      "id": "spring",
+      "type": "part",
+      "title": "Пружина",
+      "table": "spring",
+      "row": "sp",
+      "z": "zs",
+      "direction": "in"
+    },
+    {
+      "id": "screw",
+      "type": "part",
+      "title": "Установочный винт",
+      "table": "$screw",
+      "row": "sc",
+      "z": "zc",
+      "direction": "out"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 3722-2014, ГОСТ 13165-67, ГОСТ 1477-93",
+      "note": "размеры шарика, пружины и винта — из пакетов библиотеки; сверло под резьбу — hole-tables.json; выступ шарика (глубина лунки) — четверть его диаметра, радиальный зазор пружины и шарика в отверстии — 0,3 мм на диаметр"
+    }
+  ]
+}

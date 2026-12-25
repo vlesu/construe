@@ -1,0 +1,223 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "knurl",
+  "title": "Рифление прямое",
+  "description": "Прямое рифление по ГОСТ 21474: зубья с шагом P из ряда стандарта по накатываемой поверхности диаметром D от торца на ширину B; шаг по умолчанию — по рекомендуемому приложению стандарта (таблица 1, по D и B); высота h = P/2, угол 70° (сталь) или 90° (цветные металлы и сплавы) (solutions.md §12.4).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "standards": [
+    "ГОСТ 21474-75"
+  ],
+  "inputs": [
+    {
+      "id": "surface",
+      "type": "cylinder",
+      "title": "Накатываемая поверхность"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "surface"
+  },
+  "choices": [
+    {
+      "id": "autoPitch",
+      "title": "Шаг по ГОСТ 21474 (по D и B)",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "pitch",
+      "title": "Шаг рифлений P, мм",
+      "type": "value",
+      "from": {
+        "table": "pitches",
+        "column": "P"
+      },
+      "label": "{value}",
+      "default": "1 mm",
+      "auto": {
+        "choice": "autoPitch",
+        "row": "p"
+      }
+    },
+    {
+      "id": "material",
+      "title": "Материал",
+      "type": "list",
+      "options": [
+        "steel",
+        "nonferrous"
+      ],
+      "labels": [
+        "Сталь (угол 70°)",
+        "Цветные металлы и сплавы (угол 90°)"
+      ],
+      "default": "steel"
+    },
+    {
+      "id": "width",
+      "title": "Ширина накатываемой поверхности B",
+      "type": "length",
+      "default": "10 mm"
+    }
+  ],
+  "tables": [
+    {
+      "id": "pitches",
+      "title": "ГОСТ 21474, ряд шагов прямых рифлений",
+      "file": "pitches-21474.csv"
+    },
+    {
+      "id": "recommended",
+      "title": "ГОСТ 21474, шаг прямых рифлений по D и B (приложение, таблица 1)",
+      "file": "select-21474-1.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "rec",
+      "table": "recommended",
+      "where": [
+        [
+          "Dmin",
+          "<",
+          "surface.diameter"
+        ],
+        [
+          "Dmax",
+          ">=",
+          "surface.diameter"
+        ],
+        [
+          "Bmax",
+          ">=",
+          "width"
+        ],
+        [
+          "Bmin",
+          "<",
+          "width"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoPitch",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "pitches",
+      "where": [
+        [
+          "P",
+          "=",
+          "rec.P"
+        ]
+      ],
+      "when": [
+        [
+          "autoPitch",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "pitches",
+      "where": [
+        [
+          "P",
+          "=",
+          "pitch"
+        ]
+      ],
+      "when": [
+        [
+          "autoPitch",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "let": "R",
+      "expr": "surface.diameter / 2"
+    },
+    {
+      "let": "hd",
+      "expr": "p.P / 2"
+    },
+    {
+      "let": "half",
+      "expr": "35 deg"
+    },
+    {
+      "let": "half",
+      "expr": "45 deg",
+      "when": [
+        [
+          "material",
+          "=",
+          "nonferrous"
+        ]
+      ]
+    },
+    {
+      "let": "nz",
+      "expr": "round(pi * surface.diameter / p.P)"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "teeth",
+      "type": "cut",
+      "title": "Впадины рифления",
+      "parts": "surface",
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "R - hd",
+              "0 mm"
+            ],
+            [
+              "R + 1 mm",
+              "(hd + 1 mm) * tan(half)"
+            ],
+            [
+              "R + 1 mm",
+              "-(hd + 1 mm) * tan(half)"
+            ]
+          ],
+          "z": [
+            "-1 mm",
+            "width"
+          ]
+        },
+        "pattern": {
+          "count": "nz"
+        }
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 21474-75",
+      "table": "Пункт 3 (ряд шагов прямых рифлений) — pitches-21474.csv; рекомендуемое приложение, таблица 1 (шаг прямых рифлений по диаметру D и ширине B) — select-21474-1.csv",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из своих таблиц и hole-tables.json"
+    }
+  ]
+}

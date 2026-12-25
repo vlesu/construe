@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-22072.mold-pillar",
+  "title": "Колонка направляющая пресс-формы",
+  "description": "Модель: посадочная часть d от плоскости «Сверху» (торец) до бурта D толщиной 8 мм, направляющая часть d1 до длины L; в торце посадочной части отверстие dt глубиной l2 под резьбу d2 (резьба, канавки смазки и фаски не моделируются).",
+  "section": [
+    "Пресс-формы",
+    "Направляющие"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 22072",
+      "year": 1976
+    }
+  ],
+  "keyVariables": [
+    "code",
+    "d"
+  ],
+  "defaultSize": "0602-0301",
+  "designation": "Колонка {code} ГОСТ 22072-76",
+  "source": [
+    {
+      "standard": "ГОСТ 22072-76",
+      "table": "Таблица (п. 1)",
+      "note": "L, D, d, d1, d2, l, l1, l2, l3, c — по таблице (с. 2, 3); бурт 8h12 — по чертежу; dt — номинальный диаметр резьбы d2"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Торец"
+    }
+  ]
+}

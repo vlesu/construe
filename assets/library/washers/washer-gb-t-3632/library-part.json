@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gb-t-3632.washer",
+  "title": "Шайба высокопрочная для стальных конструкций",
+  "description": "Упрощённая модель: кольцо d1 … d2 толщиной h на плоскости «Сверху» (опорная поверхность) с фаской 45° внутренней кромки верхнего торца до диаметра d3 — сторона фаски обращена к опорной поверхности гайки (п. 6.5.3).",
+  "section": [
+    "Крепёж",
+    "Шайбы"
+  ],
+  "standards": [
+    {
+      "code": "GB/T 3632",
+      "year": 2008
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "20",
+  "designation": "{title} GB/T 3632 {d}",
+  "kind": "washer",
+  "source": [
+    {
+      "standard": "GB/T 3632-2008",
+      "table": "Таблица 5",
+      "note": "все размеры 16…30, в том числе (22), (27); d — размер (диаметр резьбы); d1 — min, d2 — max, h — номинальная, d3 — max; масса не вводится"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

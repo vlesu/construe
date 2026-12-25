@@ -1,0 +1,188 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 3,
+  "id": "segment-key",
+  "title": "Шпонка сегментная",
+  "description": "Сегментная шпонка ГОСТ 24071 и пазы под неё в валу (паз-диск) и в ступице; размер — по диаметру вала в серии 1 (передача момента) или 2 (фиксация); шпонка — посередине ступицы со смещением offset (solutions.md §12.4).",
+  "section": [
+    "Детали соединений"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец ступицы"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "series",
+      "title": "Назначение",
+      "type": "list",
+      "options": [
+        "1",
+        "2"
+      ],
+      "labels": [
+        "Передача крутящего момента",
+        "Фиксация элементов"
+      ],
+      "default": "1"
+    },
+    {
+      "id": "offset",
+      "title": "Смещение шпонки от середины ступицы",
+      "type": "length",
+      "default": "0 mm"
+    }
+  ],
+  "tables": [
+    {
+      "id": "keyways",
+      "title": "ГОСТ 24071",
+      "file": "keyways-24071.csv"
+    },
+    {
+      "id": "key24071",
+      "title": "Шпонка ГОСТ 24071",
+      "library": "gost-24071.key"
+    }
+  ],
+  "rules": [
+    {
+      "select": "k",
+      "table": "keyways",
+      "where": [
+        [
+          "d1min",
+          "<",
+          "shaft.diameter"
+        ],
+        [
+          "d1max",
+          ">=",
+          "shaft.diameter"
+        ]
+      ],
+      "when": [
+        [
+          "series",
+          "=",
+          "1"
+        ]
+      ]
+    },
+    {
+      "select": "k",
+      "table": "keyways",
+      "where": [
+        [
+          "d2min",
+          "<",
+          "shaft.diameter"
+        ],
+        [
+          "d2max",
+          ">=",
+          "shaft.diameter"
+        ]
+      ],
+      "when": [
+        [
+          "series",
+          "=",
+          "2"
+        ]
+      ]
+    },
+    {
+      "select": "key",
+      "table": "key24071",
+      "where": [
+        [
+          "b",
+          "=",
+          "k.b"
+        ],
+        [
+          "h1",
+          "=",
+          "k.h1"
+        ]
+      ]
+    },
+    {
+      "let": "zc",
+      "expr": "face.depth / 2 + offset"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "shaftSlot",
+      "type": "cut",
+      "title": "Паз вала",
+      "parts": "shaft",
+      "tool": {
+        "disc": {
+          "center": [
+            "shaft.diameter / 2 - k.t1 + k.D / 2",
+            "0 mm",
+            "zc"
+          ],
+          "radius": "k.D / 2",
+          "width": "k.b",
+          "axis": "y"
+        }
+      }
+    },
+    {
+      "id": "hubSlot",
+      "type": "cut",
+      "title": "Паз ступицы",
+      "parts": "face",
+      "tool": {
+        "box": {
+          "x": [
+            "shaft.diameter / 2 - 1 mm",
+            "shaft.diameter / 2 + k.t2"
+          ],
+          "y": [
+            "-k.b / 2",
+            "k.b / 2"
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "key",
+      "type": "part",
+      "title": "Шпонка",
+      "table": "key24071",
+      "row": "key",
+      "x": "shaft.diameter / 2 - k.t1 + k.h1",
+      "y": "-k.b / 2",
+      "z": "zc",
+      "direction": "yr"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 24071-97",
+      "table": "Таблицы 1–3 (пазы сегментных шпонок) — keyways-24071.csv",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из своих таблиц и hole-tables.json"
+    }
+  ]
+}

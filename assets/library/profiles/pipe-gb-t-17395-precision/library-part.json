@@ -1,0 +1,43 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gb-t-17395-precision.pipe",
+  "title": "Труба стальная бесшовная прецизионная",
+  "description": "Профиль для рам: кольцо с наружным диаметром D и толщиной стенки s, центр — в начале координат эскиза; строки — все сочетания D × S таблицы 3 стандарта (ячейка с массой или знаком «●»). Вставленный как деталь — отрезок длиной 1 м.",
+  "section": [
+    "Профили",
+    "Трубы"
+  ],
+  "standards": [
+    {
+      "code": "GB/T 17395",
+      "year": 2024
+    }
+  ],
+  "keyVariables": [
+    "D",
+    "s"
+  ],
+  "defaultSize": "20×2",
+  "designation": "{title} {D}×{s} GB/T 17395",
+  "source": [
+    {
+      "standard": "GB/T 17395-2024",
+      "table": "Таблица 3",
+      "note": "все сочетания D × S таблицы 3, включая толщины в скобках (не рекомендуемые); масса 1 м не вводится"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Торец"
+    }
+  ],
+  "profile": {
+    "sketch": "f1",
+    "defaultAnchor": "bbox:mc"
+  }
+}

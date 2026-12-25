@@ -1,8 +1,10 @@
-// Program clipboard of document objects (app-ux §8а, assembly.md §5б.2, FX7-ASM-008): copy in one window, paste in
-// another window of the same program; the data also goes to the system clipboard under its own MIME type.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
-#include "doc/json_text.h"
+#include "base_json/json.h"
 
 #include <optional>
 
@@ -12,14 +14,10 @@ inline constexpr const char* ELEMENT_MIME_TYPE = "application/x-construe-element
 
 class ElementClipboard {
 public:
-    // Data of api::copyElement: kept in the program and put into the system clipboard.
-    static void put(const doc::Json& data);
-    // Data to paste: the system clipboard if it holds construe data (copied last, possibly in another program
-    // instance), otherwise the program's own copy; nullopt — nothing to paste.
-    static std::optional<doc::Json> get();
-    // The program's own copy (tests check it: the system clipboard may be busy, for example under Windows).
-    static const std::optional<doc::Json>& internal();
-    static void clear();  // tests
+    static void put(const Json& data);
+    static std::optional<Json> get();
+    static const std::optional<Json>& internal();
+    static void clear();
 };
 
-}  // namespace construe::app
+}

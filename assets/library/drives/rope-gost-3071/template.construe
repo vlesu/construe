@@ -1,0 +1,69 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 15,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 3,
+    "constraint": 3,
+    "variable": 11
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "6,7-1570", "comment": "Диаметр и маркировочная группа"},
+    {"id": "v2", "name": "dtext", "type": "string", "expr": "6,7", "comment": "Диаметр каната в обозначении"},
+    {"id": "v3", "name": "d", "expr": "6.7 mm", "comment": "Диаметр каната"},
+    {"id": "v4", "name": "grade", "expr": "1570", "comment": "Маркировочная группа, Н/мм²"},
+    {"id": "v5", "name": "area", "expr": "15.75", "comment": "Расчётная площадь сечения всех проволок, мм²"},
+    {"id": "v6", "name": "massPer1000", "expr": "153.5", "comment": "Масса 1000 м смазанного каната, кг"},
+    {"id": "v7", "name": "F", "expr": "20200", "comment": "Разрывное усилие каната в целом, Н"},
+    {"id": "v8", "name": "purpose", "type": "string", "expr": "Г", "comment": "Назначение: Г — грузовой, ГЛ — грузолюдской"},
+    {"id": "v9", "name": "mark", "type": "string", "expr": "1", "comment": "Марка проволоки: В, 1, 2"},
+    {"id": "v10", "name": "L", "expr": "1000 mm", "comment": "Длина каната"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Канат",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 3.35}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "coincident", "refs": ["e1", "origin"]},
+            {"id": "c2", "type": "diameter", "refs": ["e2"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "L"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

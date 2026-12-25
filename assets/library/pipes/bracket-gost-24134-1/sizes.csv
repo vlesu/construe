@@ -1,0 +1,22 @@
+name,D,A,B,s,H,L,d,l,mass
+4,4 mm,26 mm,16 mm,1 mm,3 mm,42 mm,5.8 mm,8 mm,0.0052
+5,5 mm,27 mm,16 mm,1 mm,4 mm,43 mm,5.8 mm,10 mm,0.0055
+6,6 mm,32 mm,16 mm,1 mm,5 mm,48 mm,5.8 mm,12 mm,0.0062
+8,8 mm,34 mm,16 mm,1 mm,6 mm,50 mm,5.8 mm,16 mm,0.0067
+10,10 mm,38 mm,16 mm,1 mm,8 mm,54 mm,5.8 mm,20 mm,0.0076
+12,12 mm,42 mm,16 mm,1 mm,10 mm,58 mm,5.8 mm,24 mm,0.0085
+14,14 mm,52 mm,18 mm,1.6 mm,12 mm,70 mm,7 mm,28 mm,0.0186
+16,16 mm,56 mm,18 mm,1.6 mm,14 mm,74 mm,7 mm,32 mm,0.02
+18,18 mm,60 mm,18 mm,1.6 mm,16 mm,78 mm,7 mm,36 mm,0.0218
+20,20 mm,65 mm,18 mm,1.6 mm,18 mm,83 mm,7 mm,41 mm,0.0236
+22,22 mm,75 mm,22 mm,1.6 mm,20 mm,97 mm,9 mm,45 mm,0.0329
+25,25 mm,85 mm,22 mm,1.6 mm,22 mm,104 mm,9 mm,55 mm,0.0366
+28,28 mm,90 mm,22 mm,1.6 mm,24 mm,112 mm,9 mm,60 mm,0.0387
+32,32 mm,100 mm,22 mm,1.6 mm,28 mm,122 mm,9 mm,70 mm,0.0432
+36,36 mm,105 mm,22 mm,1.6 mm,32 mm,127 mm,9 mm,75 mm,0.0463
+40,40 mm,120 mm,30 mm,2 mm,35 mm,150 mm,9 mm,85 mm,0.0922
+45,45 mm,130 mm,30 mm,2 mm,40 mm,160 mm,9 mm,95 mm,0.1007
+50,50 mm,140 mm,30 mm,2 mm,45 mm,170 mm,9 mm,105 mm,0.109
+55,55 mm,150 mm,30 mm,2 mm,50 mm,180 mm,11 mm,115 mm,0.1165
+60,60 mm,160 mm,30 mm,2 mm,55 mm,190 mm,11 mm,125 mm,0.1248
+65,65 mm,170 mm,30 mm,2 mm,60 mm,200 mm,11 mm,135 mm,0.1332

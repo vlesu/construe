@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-22075.mold-bush",
+  "title": "Втулка центрирующая пресс-формы",
+  "description": "Модель: труба D × d длиной L на плоскости «Сверху».",
+  "section": [
+    "Пресс-формы",
+    "Направляющие"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 22075",
+      "year": 1976
+    }
+  ],
+  "keyVariables": [
+    "code",
+    "D"
+  ],
+  "defaultSize": "0602-0422",
+  "designation": "Втулка {code} ГОСТ 22075-76",
+  "source": [
+    {
+      "standard": "ГОСТ 22075-76",
+      "table": "Таблица (п. 1)",
+      "note": "L, D, d — по таблице (с. 2)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "D"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Торец"
+    }
+  ]
+}

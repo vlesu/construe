@@ -1,7 +1,19 @@
-// Hypothesis tree over the construction history (spec/reconstruction.md §4.10; FX10-REC-002). When the obvious removals
-// end without a simple base, the recognizer guesses «here may be a cut / an extrusion / a revolution», applies the guess
-// backwards and goes on from the simpler body; the simplest bodies are deepened first, the others wait in the queue.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "rec/rec_internal.h"
+#include "kernel/algorithms.h"
+#include "kernel/kernel_boolean.h"
+#include "kernel/kernel_build.h"
+#include "kernel/kernel_fwd.h"
+#include "kernel/kernel_geometry.h"
+#include "kernel/kernel_healing.h"
+#include "kernel/kernel_mass.h"
+#include "kernel/kernel_measure.h"
+#include "kernel/kernel_projection.h"
+#include "kernel/kernel_topology.h"
+#include "kernel/profile.h"
 
 #include <algorithm>
 #include <chrono>
@@ -21,11 +33,7 @@ namespace {
 using SK = kernel::SurfaceInfo::Kind;
 using C2 = kernel::Curve2::Kind;
 
-// Search trace for the dataset cycle (FX10-REC-003): CONSTRUE_REC_TRACE=1, to stderr.
-bool tracing() {
-    static const bool on = std::getenv("CONSTRUE_REC_TRACE") != nullptr;
-    return on;
-}
+bool tracing() { return std::getenv("CONSTRUE_REC_TRACE") != nullptr; }
 std::string describe(const std::vector<Op>& ops) {
     std::string out;
     for (const auto& o : ops) {
@@ -47,13 +55,13 @@ void traceBody(const kernel::Kernel& k, const kernel::Shape& s) {
         const auto& si = t.surf[size_t(f)];
         static const char* names[] = {"plane", "cyl", "cone", "sphere", "torus", "other"};
         std::fprintf(stderr, "    f%d %s p(%.4g %.4g %.4g) d(%.4g %.4g %.4g) r %.4g area %.5g convex %d edges", f, names[int(si.kind)], si.point.x(), si.point.y(), si.point.z(),
-                     si.dir.x(), si.dir.y(), si.dir.z(), si.radius, k.faceArea(s, f), int(si.convex));
+                     si.dir.x(), si.dir.y(), si.dir.z(), si.radius, kernel::measure(k).faceArea(s, f), int(si.convex));
         for (int le : t.faceLE[size_t(f)]) std::fprintf(stderr, " %d%s", t.other(le, f), concaveEdge(t, le) ? "v" : "");
         std::fprintf(stderr, "\n");
     }
 }
 
-}  // namespace
+}
 
 void tracePlan(const kernel::Kernel& k, const Plan& plan) {
     if (!tracing()) return;
@@ -62,7 +70,7 @@ void tracePlan(const kernel::Kernel& k, const Plan& plan) {
         const Op& o = plan.ops[i];
         std::fprintf(stderr, "  op %zu kind %d cut %d rev %d through %d both %d depth %.5g curves %zu points %zu target %d plane o(%.5g %.5g %.5g) n(%.4g %.4g %.4g) after V %.6g resume %zu\n", i, int(o.kind),
                      int(o.cut), int(o.reverse), int(o.through), int(o.both), o.depth, o.curves.size(), o.points.size(), o.target, o.plane.origin.x(), o.plane.origin.y(), o.plane.origin.z(),
-                     o.plane.normal.x(), o.plane.normal.y(), o.plane.normal.z(), k.massProperties(plan.after[i]).volume, plan.resume[i]);
+                     o.plane.normal.x(), o.plane.normal.y(), o.plane.normal.z(), kernel::mass(k).volume(plan.after[i]), plan.resume[i]);
         if (std::getenv("CONSTRUE_REC_TRACE_CURVES"))
             for (const auto& c : o.curves)
                 std::fprintf(stderr, "    curve %d p1(%.6g %.6g) p2(%.6g %.6g) c(%.6g %.6g) r %.6g s(%.6g %.6g) e(%.6g %.6g)\n", int(c.kind), c.p1.x(), c.p1.y(), c.p2.x(), c.p2.y(),
@@ -72,14 +80,63 @@ void tracePlan(const kernel::Kernel& k, const Plan& plan) {
 
 namespace {
 
-// Plan cost (§4.10 item 5): operations weigh 1, sketch curves REC_SEARCH_CURVE_COST each.
+int hiddenChamfers(const Op& op) {
+    if (op.kind != Op::Kind::Extrude) return 0;
+    using C2 = kernel::Curve2::Kind;
+    const double tol = REC_LIN_TOL * 10;
+    std::vector<const kernel::Curve2*> lines;
+    for (const auto& c : op.curves)
+        if (c.kind == C2::Line && (c.p2 - c.p1).norm() > tol) lines.push_back(&c);
+    auto neighbour = [&](const kernel::Curve2* l, const Point2& p) -> const kernel::Curve2* {
+        const kernel::Curve2* found = nullptr;
+        for (const auto* m : lines) {
+            if (m == l || ((m->p1 - p).norm() > tol && (m->p2 - p).norm() > tol)) continue;
+            if (found) return nullptr;
+            found = m;
+        }
+        return found;
+    };
+    auto away = [&](const kernel::Curve2* m, const Point2& p) {
+        const Point2 q = (m->p1 - p).norm() <= tol ? m->p2 : m->p1;
+        return Vec2((q - p).normalized());
+    };
+    int n = 0;
+    for (const auto* l : lines) {
+        const auto* a = neighbour(l, l->p1);
+        const auto* b = neighbour(l, l->p2);
+        if (!a || !b || a == b) continue;
+        const double len = (l->p2 - l->p1).norm();
+        if (len > REC_SEARCH_HIDDEN_FINISH_LEN * std::min((a->p2 - a->p1).norm(), (b->p2 - b->p1).norm())) continue;
+        const Vec2 u = Vec2((l->p2 - l->p1) / len);
+        const Vec2 da = away(a, l->p1), db = away(b, l->p2);
+        const double ca = da.dot(-u), cb = db.dot(u);
+        if (std::abs(ca - cb) > 1e-6 || std::abs(da.x() * db.y() - da.y() * db.x()) < 1e-6) continue;
+        const double sa = u.x() * da.y() - u.y() * da.x(), sb = u.x() * db.y() - u.y() * db.x();
+        if (sa * sb <= 0) continue;
+        ++n;
+    }
+    return n;
+}
+
 double opCost(const Op& op) {
-    return 1 + REC_SEARCH_CURVE_COST * double(op.curves.size() + op.curves2.size());
+    if (op.kind == Op::Kind::Pattern || op.kind == Op::Kind::Mirror) return 1;
+    return 1 + REC_SEARCH_CURVE_COST * double(op.curves.size() + op.curves2.size()) + REC_SEARCH_HIDDEN_FINISH_COST * hiddenChamfers(op);
 }
 double opsCost(const std::vector<Op>& ops) {
     double c = 0;
     for (const auto& o : ops) c += opCost(o);
     return c;
+}
+double hypothesisCost(const std::vector<Op>& ops) {
+    double c = opsCost(ops);
+    for (const auto& o : ops)
+        if ((o.kind == Op::Kind::Extrude || o.kind == Op::Kind::Revolve) && !o.cut) c += REC_SEARCH_ADD_COST;
+    return c;
+}
+int queueRank(int simple, const std::vector<Op>& ops) {
+    int adds = 0;
+    for (const auto& o : ops) adds += (o.kind == Op::Kind::Extrude || o.kind == Op::Kind::Revolve) && !o.cut;
+    return simple + REC_SEARCH_ADD_RANK * adds;
 }
 double peelCost(const Peel& p) {
     double c = opsCost(p.holes);
@@ -89,17 +146,23 @@ double peelCost(const Peel& p) {
     return c;
 }
 
-// Simplicity of a body (§4.10 item 3): faces plus logical edges.
-int simplicity(const kernel::Kernel& k, const kernel::Shape& s) {
-    return k.counts(s).faces + int(kernel::canonicalTopology(k, s).logicalEdges.size());
+double baseCost(const std::vector<Op>& base, bool layered) {
+    double c = opsCost(base);
+    if (layered) {
+        int layers = 0;
+        for (const auto& o : base) layers += o.kind == Op::Kind::Extrude && !o.cut;
+        if (layers > 1) c += REC_SEARCH_LAYER_COST * (layers - 1);
+    }
+    return c;
 }
 
-// Work spent (§4.10 item 7): kernel attempts weighed by the faces of the body they run on.
+int simplicity(const kernel::Kernel& k, const kernel::Shape& s) {
+    return kernel::topology(k).counts(s).faces + int(kernel::canonicalTopology(k, s).logicalEdges.size());
+}
+
 struct Work {
     long spent = 0;
-    std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
-    bool timeUp() const { return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() > REC_SEARCH_MAX_SECONDS * REC_TIME_SCALE; }
-    bool over() const { return spent > REC_SEARCH_MAX_WORK || stopped() || timeUp(); }
+    bool over() const { return spent > REC_SEARCH_MAX_WORK || stopped(); }
 };
 
 bool extrudeFace(const Topo& t, int f, const Vec3& d) {
@@ -119,14 +182,13 @@ bool revolveFace(const Topo& t, int f, const Point3& o, const Vec3& a) {
     return revolutionAxis(si, o2, a2) && coaxial(o, a, o2, a2);
 }
 
-// Directions (§4.10 item 2 а): normals of planes and axes of cylinders, in face order, by decreasing total area.
 std::vector<Vec3> searchDirs(const Topo& t) {
     std::vector<std::pair<Vec3, double>> dirs;
     for (int f = 0; f < t.faces(); ++f) {
         const auto& si = t.surf[size_t(f)];
         if (si.kind != SK::Plane && si.kind != SK::Cylinder) continue;
         const Vec3 d = canonicalAxis(si.dir);
-        const double area = t.k.faceArea(t.s, f);
+        const double area = kernel::measure(t.k).faceArea(t.s, f);
         bool seen = false;
         for (auto& x : dirs)
             if (parallel(x.first, d)) x.second += area, seen = true;
@@ -157,30 +219,26 @@ std::vector<AxisLine> searchAxes(const Topo& t) {
     return out;
 }
 
-// Radius of a sphere around the center of mass that holds the body.
 double bodyReach(const kernel::Kernel& k, const Topo& t, const Point3& c) {
     double r = 0;
     for (const auto& e : t.ct.logicalEdges)
-        for (int v : e.ends) r = std::max(r, (k.vertexPoint(t.s, v) - c).norm());
-    for (int f = 0; f < t.faces(); ++f) r = std::max(r, (k.faceCentroid(t.s, f) - c).norm());
+        for (int v : e.ends) r = std::max(r, (kernel::measure(k).vertexPoint(t.s, v) - c).norm());
+    for (int f = 0; f < t.faces(); ++f) r = std::max(r, (kernel::measure(k).faceCentroid(t.s, f) - c).norm());
     for (const auto& si : t.surf) r = std::max(r, si.radius + (si.kind == SK::Plane ? 0 : (si.point - c).norm()));
     return r * 2 + 10;
 }
 
 struct Child {
-    std::vector<Op> ops;      // built on restored, they give the node's core
+    std::vector<Op> ops;
     kernel::Shape restored;
 };
 
-double volumeOf(const kernel::Kernel& k, const kernel::Shape& s) { return k.massProperties(s).volume; }
+double volumeOf(const kernel::Kernel& k, const kernel::Shape& s) { return kernel::mass(k).volume(s); }
 
-// A prism with curved ends (§4.10 item 4 б): the walls of the solid T are ∥ d, its ends are the surface of the body. A tool
-// from the planar cap (or through both ways, if there is no cap) gives the same result: a keyway in a shaft, a boss on a
-// curved face. S — the body with the removed volume: restored for a cut, the body itself for an addition.
 std::optional<Op> prismWithEnds(const kernel::Kernel& k, const kernel::Shape& T, const kernel::Shape& restored, bool cut, Work& w) {
     Topo t(k, T);
     const auto dirs = searchDirs(t);
-    const double reach = bodyReach(k, Topo(k, restored), k.massProperties(T).centroid);
+    const double reach = bodyReach(k, Topo(k, restored), kernel::mass(k).massProperties(T).centroid);
     const double vT = volumeOf(k, T);
     for (const auto& d : dirs) {
         if (tracing()) std::fprintf(stderr, "  prism d (%.3g %.3g %.3g)\n", d.x(), d.y(), d.z()), std::fflush(stderr);
@@ -202,16 +260,14 @@ std::optional<Op> prismWithEnds(const kernel::Kernel& k, const kernel::Shape& T,
         std::sort(capLevels.begin(), capLevels.end());
         capLevels.erase(std::unique(capLevels.begin(), capLevels.end(), [](double a, double b) { return std::abs(a - b) <= REC_LIN_TOL * 10; }), capLevels.end());
         if (capLevels.size() > 1) continue;
-        // Extent along d and the widest section.
         double lo = std::numeric_limits<double>::max(), hi = -lo;
         std::vector<double> levels;
         for (const auto& e : t.ct.logicalEdges)
-            for (int v : e.ends) levels.push_back(k.vertexPoint(T, v).dot(d));
-        for (int f = 0; f < t.faces(); ++f) levels.push_back(k.closestPointOnFace(T, f, k.faceCentroid(T, f)).dot(d));
-        // The extreme points of the edges: an intersection curve bulges between its vertices.
+            for (int v : e.ends) levels.push_back(kernel::measure(k).vertexPoint(T, v).dot(d));
+        for (int f = 0; f < t.faces(); ++f) levels.push_back(kernel::geometry(k).closestPointOnFace(T, f, kernel::measure(k).faceCentroid(T, f)).dot(d));
         for (int le = 0; le < int(t.ct.logicalEdges.size()); ++le)
             for (const double sgn : {1.0, -1.0})
-                if (auto q = k.extremePoint(T, kernel::CurveSet{le, -1, Vec3::Zero()}, sgn * d)) levels.push_back(q->dot(d));
+                if (auto q = kernel::geometry(k).extremePoint(T, kernel::CurveSet{le, -1, Vec3::Zero()}, sgn * d)) levels.push_back(q->dot(d));
         std::sort(levels.begin(), levels.end());
         levels.erase(std::unique(levels.begin(), levels.end(), [](double a, double b) { return std::abs(a - b) <= REC_LIN_TOL * 10; }), levels.end());
         if (levels.size() < 2) continue;
@@ -219,7 +275,7 @@ std::optional<Op> prismWithEnds(const kernel::Kernel& k, const kernel::Shape& T,
         std::vector<kernel::Curve2> curves;
         double best = -1;
         for (size_t i = 0; i + 1 < levels.size(); ++i) {
-            auto sec = k.planeSection(T, planeFrom(((levels[i] + levels[i + 1]) / 2) * d, d));
+            auto sec = kernel::projection(k).planeSection(T, planeFrom(((levels[i] + levels[i + 1]) / 2) * d, d));
             ++w.spent;
             if (!sec || sec->empty()) continue;
             auto pr = profileFromCurves(planeFrom(((levels[i] + levels[i + 1]) / 2) * d, d), mergePieces(*sec));
@@ -233,18 +289,16 @@ std::optional<Op> prismWithEnds(const kernel::Kernel& k, const kernel::Shape& T,
         op.cut = cut;
         kernel::Extent ext{kernel::Extent::Kind::Blind, reach * 4, {}};
         if (capLevels.empty()) {
-            if (!cut) continue;  // an addition needs a cap to start from
+            if (!cut) continue;
             op.plane = planeFrom(((lo + hi) / 2) * d, d);
             op.through = op.both = true;
             ext.kind = kernel::Extent::Kind::Symmetric;
         } else {
-            // From the cap towards the open ends.
             const double zc = capLevels[0];
             const Vec3 u = zc <= (lo + hi) / 2 ? d : Vec3(-d);
             op.plane = planeFrom(zc * d, u);
             if (u.dot(d) < 0) {
-                // The same curves seen from the other side: section once more in that plane.
-                auto sec = k.planeSection(T, planeFrom(((lo + hi) / 2) * d, u));
+                auto sec = kernel::projection(k).planeSection(T, planeFrom(((lo + hi) / 2) * d, u));
                 if (!sec || sec->empty()) continue;
                 curves = mergePieces(*sec);
             }
@@ -260,23 +314,20 @@ std::optional<Op> prismWithEnds(const kernel::Kernel& k, const kernel::Shape& T,
         if (!pr || !kernel::validateProfile(*pr)) continue;
         w.spent += t.faces();
         if (tracing()) std::fprintf(stderr, "  prism tool\n"), std::fflush(stderr);
-        auto tool = k.extrude(*pr, ext, false);
+        auto tool = kernel::build(k).extrude(*pr, ext, false);
         if (!tool) continue;
-        // The tool takes exactly the volume of T from the restored body (cut), or adds exactly it.
-        auto res = cut ? k.boolean(kernel::BoolKind::Intersect, restored, tool->shape) : k.boolean(kernel::BoolKind::Subtract, tool->shape, restored);
+        auto res = cut ? kernel::booleans(k).boolean(kernel::BoolKind::Intersect, restored, tool->shape) : kernel::booleans(k).boolean(kernel::BoolKind::Subtract, tool->shape, restored);
         if (!res || res->shape.null()) continue;
-        if (std::abs(volumeOf(k, res->shape) - vT) > REC_MATCH_DIST * k.massProperties(T).area) continue;
+        if (std::abs(volumeOf(k, res->shape) - vT) > REC_MATCH_DIST * kernel::mass(k).massProperties(T).area) continue;
         return op;
     }
     return std::nullopt;
 }
 
-// A piece of a revolved cut (§4.10 item 4 в): the corners of a hexagon under a conical chamfer are pieces of one ring. The profile
-// is the section of the piece by the half-plane through the axis and its center of mass.
 std::optional<Op> ringOfPiece(const kernel::Kernel& k, const kernel::Shape& T, const std::vector<AxisLine>& axes) {
     if (tracing()) std::fprintf(stderr, "  ring\n"), std::fflush(stderr);
     Topo t(k, T);
-    const Point3 c = k.massProperties(T).centroid;
+    const Point3 c = kernel::mass(k).massProperties(T).centroid;
     for (const auto& ax : axes) {
         bool coaxialFace = false;
         for (int f = 0; f < t.faces(); ++f) coaxialFace = coaxialFace || (t.surf[size_t(f)].kind != SK::Plane && revolveFace(t, f, ax.o, ax.a));
@@ -289,7 +340,7 @@ std::optional<Op> ringOfPiece(const kernel::Kernel& k, const kernel::Shape& T, c
         p.y = ax.a;
         p.x = r.normalized();
         p.normal = p.x.cross(p.y).normalized();
-        auto sec = k.planeSection(T, p, true);
+        auto sec = kernel::projection(k).planeSection(T, p, true);
         if (!sec || sec->empty()) continue;
         std::vector<kernel::Curve2> half;
         for (const auto& q : mergePieces(*sec)) {
@@ -320,7 +371,6 @@ bool sameProfile(const Op& a, const Op& b) {
     return true;
 }
 
-// Extrusions of one plane, direction and end among the operations of a hypothesis are one operation with all the contours.
 std::vector<Op> sameLevelTogether(std::vector<Op> ops) {
     std::vector<Op> out;
     for (auto& o : ops) {
@@ -338,19 +388,17 @@ std::vector<Op> sameLevelTogether(std::vector<Op> ops) {
     return out;
 }
 
-// The operations of a removed volume (§4.10 item 4): every solid of T is one extrusion or one revolution; restored — the body
-// with the volume T (a cut) or the body without it (an addition).
 std::optional<std::vector<Op>> deltaOps(const kernel::Kernel& k, const kernel::Shape& T, const kernel::Shape& restored, bool cut, Work& w) {
     std::vector<kernel::Shape> parts;
-    if (k.counts(T).solids == 1) parts.push_back(T);
+    if (kernel::topology(k).counts(T).solids == 1) parts.push_back(T);
     else
-        for (auto& [sol, faces] : k.components(T)) parts.push_back(sol);
+        for (auto& [sol, faces] : kernel::booleans(k).components(T)) parts.push_back(sol);
     if (parts.empty() || int(parts.size()) > REC_SEARCH_MAX_PIECES) return std::nullopt;
     std::vector<Op> ops;
     for (const auto& p : parts) {
         std::string kind;
         std::vector<Note> notes;
-        if (tracing()) std::fprintf(stderr, "  piece: %d faces\n", k.counts(p).faces), std::fflush(stderr);
+        if (tracing()) std::fprintf(stderr, "  piece: %d faces\n", kernel::topology(k).counts(p).faces), std::fflush(stderr);
         auto base = decomposeBase(k, p, kind, notes, true);
         if (tracing()) std::fprintf(stderr, "  piece base %zu\n", base.size()), std::fflush(stderr);
         if (base.size() == 1) {
@@ -359,7 +407,6 @@ std::optional<std::vector<Op>> deltaOps(const kernel::Kernel& k, const kernel::S
         } else if (auto prism = prismWithEnds(k, p, restored, cut, w)) {
             ops.push_back(*prism);
         } else if (auto ring = cut ? ringOfPiece(k, p, searchAxes(Topo(k, p))) : std::nullopt) {
-            // The pieces of one ring are one operation.
             if (std::none_of(ops.begin(), ops.end(), [&](const Op& o) { return sameProfile(o, *ring); })) ops.push_back(*ring);
         } else {
             return std::nullopt;
@@ -368,35 +415,32 @@ std::optional<std::vector<Op>> deltaOps(const kernel::Kernel& k, const kernel::S
     return ops;
 }
 
-// The operations built on restored give the body s (§4.10 item 4): by the kernel, tool after tool.
 bool opsGive(const kernel::Kernel& k, const kernel::Shape& restored, const std::vector<Op>& ops, const kernel::Shape& s, Work& w) {
     kernel::Shape cur = restored;
     for (const auto& op : ops) {
-        w.spent += k.counts(cur).faces;
+        w.spent += kernel::topology(k).counts(cur).faces;
         auto r = applyOp(k, cur, op);
         if (!r) return false;
         cur = *r;
     }
-    const auto ma = k.massProperties(s), mb = k.massProperties(cur);
+    const auto ma = kernel::mass(k).massProperties(s), mb = kernel::mass(k).massProperties(cur);
     return std::abs(ma.volume - mb.volume) <= REC_MATCH_REL * ma.volume + ma.area * REC_MATCH_SKIN * 10 &&
            std::abs(ma.area - mb.area) <= REC_MATCH_REL * 10 * ma.area;
 }
 
-// A hypothesis from a body with the same outline: restored is the body before the operation.
 std::optional<Child> childFrom(const kernel::Kernel& k, const kernel::Shape& s, const kernel::Shape& restored, Work& w) {
-    const int nf = k.counts(s).faces;
+    const int nf = kernel::topology(k).counts(s).faces;
     w.spent += nf;
     const double v0 = volumeOf(k, s), v1 = volumeOf(k, restored);
     if (!(v1 > 0) || std::abs(v1 - v0) <= REC_REMOVE_MIN_REL * v0) return std::nullopt;
     const bool cut = v1 > v0;
-    auto T = cut ? k.boolean(kernel::BoolKind::Subtract, restored, s) : k.boolean(kernel::BoolKind::Subtract, s, restored);
-    if (!T || T->shape.null() || k.counts(T->shape).solids < 1) return std::nullopt;
+    auto T = cut ? kernel::booleans(k).boolean(kernel::BoolKind::Subtract, restored, s) : kernel::booleans(k).boolean(kernel::BoolKind::Subtract, s, restored);
+    if (!T || T->shape.null() || kernel::topology(k).counts(T->shape).solids < 1) return std::nullopt;
     auto ops = deltaOps(k, T->shape, restored, cut, w);
-    if (!ops || !opsGive(k, restored, *ops, s, w)) return std::nullopt;  // before merging: separate contours are separate tools
+    if (!ops || !opsGive(k, restored, *ops, s, w)) return std::nullopt;
     return Child{splitPatterns(sameLevelTogether(std::move(*ops))), restored};
 }
 
-// Groups of faces connected by the edges for which join is true, among the allowed faces.
 std::vector<std::vector<int>> components(const Topo& t, const std::vector<char>& allowed, const std::function<bool(int)>& join) {
     const int n = t.faces();
     std::vector<int> parent(static_cast<size_t>(n));
@@ -415,7 +459,6 @@ std::vector<std::vector<int>> components(const Topo& t, const std::vector<char>&
     return out;
 }
 
-// Rectangle profile around the point c in plane p, half-size h.
 kernel::Profile squareProfile(const Plane& p, double h) {
     kernel::Profile pr;
     pr.plane = p;
@@ -431,7 +474,6 @@ kernel::Profile squareProfile(const Plane& p, double h) {
     return pr;
 }
 
-// Levels of the planes ⊥ d.
 std::vector<double> planeLevels(const Topo& t, const Vec3& d) {
     std::vector<double> lv;
     for (const auto& si : t.surf)
@@ -441,8 +483,6 @@ std::vector<double> planeLevels(const Topo& t, const Vec3& d) {
     return lv;
 }
 
-// Finishing applied forward (§4.10 item 2 г): the edges of the envelope E missing from the body are rounded or chamfered, the
-// kernel fillets them on E; the sizes come from the faces of S next to the edges. nullopt — the result is not S.
 std::optional<std::vector<Op>> finishForward(const kernel::Kernel& k, const kernel::Shape& s, const kernel::Shape& E, Work& w, kernel::Shape& finished) {
     Topo ts(k, s);
     std::vector<Op> ops;
@@ -450,17 +490,16 @@ std::optional<std::vector<Op>> finishForward(const kernel::Kernel& k, const kern
     for (int pass = 0; pass < 2; ++pass) {
         Topo te(k, cur);
         w.spent += te.faces();
-        std::map<long, std::vector<int>> fillets, chamfers;  // size in 1e-6 mm → edges
+        std::map<long, std::vector<int>> fillets, chamfers;
         for (size_t le = 0; le < te.ct.logicalEdges.size(); ++le) {
-            if (te.smooth(int(le))) continue;  // a seam between pieces of one surface left by the booleans, no edge at all
+            if (te.smooth(int(le))) continue;
             const Point3 p = te.edgePoint(int(le));
-            const double d = k.distanceToShape(s, p);
+            const double d = kernel::measure(k).distanceToShape(s, p);
             if (d <= REC_MATCH_DIST) continue;
-            // The nearest face of S names the finishing.
             int best = -1;
             double bestD = std::numeric_limits<double>::max();
             for (int f = 0; f < ts.faces(); ++f) {
-                const double x = k.distanceToFace(s, f, p);
+                const double x = kernel::geometry(k).distanceToFace(s, f, p);
                 if (x < bestD - 1e-9) bestD = x, best = f;
             }
             if (best < 0) return std::nullopt;
@@ -489,7 +528,7 @@ std::optional<std::vector<Op>> finishForward(const kernel::Kernel& k, const kern
             }
         }
         w.spent += 4 * te.faces();
-        auto r = isFillet ? k.fillet(cur, refs, refs[0].size) : k.chamfer(cur, refs, refs[0].size);
+        auto r = isFillet ? kernel::booleans(k).fillet(cur, refs, refs[0].size) : kernel::booleans(k).chamfer(cur, refs, refs[0].size);
         if (tracing()) std::fprintf(stderr, "  forward %s %zu edges size %.4g: %s\n", isFillet ? "fillet" : "chamfer", refs.size(), refs[0].size, r ? "ok" : r.error().code.c_str());
         if (!r) return std::nullopt;
         cur = r->shape;
@@ -499,20 +538,19 @@ std::optional<std::vector<Op>> finishForward(const kernel::Kernel& k, const kern
     return ops;
 }
 
-// Hypothesis в (§4.10 item 2): the body is the envelope E (an extrusion or a revolution) plus added and minus cut solids.
 void envelopeChild(const kernel::Kernel& k, const kernel::Shape& s, const kernel::Shape& E, Work& w, std::vector<Child>& out) {
-    w.spent += 2 * k.counts(s).faces;
+    w.spent += 2 * kernel::topology(k).counts(s).faces;
     const double vs = volumeOf(k, s), ve = volumeOf(k, E);
     if (!(ve > 0)) return;
-    auto U = k.boolean(kernel::BoolKind::Subtract, s, E);
-    auto V = k.boolean(kernel::BoolKind::Subtract, E, s);
+    auto U = kernel::booleans(k).boolean(kernel::BoolKind::Subtract, s, E);
+    auto V = kernel::booleans(k).boolean(kernel::BoolKind::Subtract, E, s);
     if (!U || !V) return;
     const double tiny = REC_REMOVE_MIN_REL * 1000 * vs;
-    const bool hasU = !U->shape.null() && k.counts(U->shape).solids >= 1 && volumeOf(k, U->shape) > tiny;
-    const bool hasV = !V->shape.null() && k.counts(V->shape).solids >= 1 && volumeOf(k, V->shape) > tiny;
+    const bool hasU = !U->shape.null() && kernel::topology(k).counts(U->shape).solids >= 1 && volumeOf(k, U->shape) > tiny;
+    const bool hasV = !V->shape.null() && kernel::topology(k).counts(V->shape).solids >= 1 && volumeOf(k, V->shape) > tiny;
     if (tracing()) std::fprintf(stderr, "  envelope V(E) %.5g V(S) %.5g U %d V %d\n", ve, vs, int(hasU), int(hasV));
     if (!hasU && !hasV) {
-        out.push_back({{}, E});  // the body is this revolution, in surfaces no rule reads
+        out.push_back({{}, E});
         return;
     }
     std::vector<Op> ops;
@@ -537,12 +575,11 @@ void envelopeChild(const kernel::Kernel& k, const kernel::Shape& s, const kernel
     auto f = finishForward(k, s, E, w, finished);
     if (tracing()) std::fprintf(stderr, "  finish forward %d\n", int(f.has_value()));
     if (!f) return;
-    const auto ma = k.massProperties(s), mb = k.massProperties(finished);
+    const auto ma = kernel::mass(k).massProperties(s), mb = kernel::mass(k).massProperties(finished);
     const double tol = ma.area * REC_MATCH_DIST;
     if (std::abs(ma.volume - mb.volume) > tol || std::abs(ma.area - mb.area) > tol * 100) {
-        // Pockets beyond the finishing: what is left is taken from the finished body.
-        auto D = k.boolean(kernel::BoolKind::Subtract, finished, s);
-        if (!D || D->shape.null() || k.counts(D->shape).solids < 1) return;
+        auto D = kernel::booleans(k).boolean(kernel::BoolKind::Subtract, finished, s);
+        if (!D || D->shape.null() || kernel::topology(k).counts(D->shape).solids < 1) return;
         auto rest = deltaOps(k, D->shape, finished, true, w);
         if (!rest || !opsGive(k, finished, *rest, s, w)) return;
         f->insert(f->end(), rest->begin(), rest->end());
@@ -550,19 +587,17 @@ void envelopeChild(const kernel::Kernel& k, const kernel::Shape& s, const kernel
     out.push_back({std::move(*f), E});
 }
 
-// Envelopes of the body (§4.10 item 2 в): for an axis — the revolution of the half profile free of foreign faces; for a
-// direction — the extrusion of a section over the whole extent.
 void proposeEnvelopes(const kernel::Kernel& k, const kernel::Shape& s, const Topo& t, const std::vector<Vec3>& dirs, const std::vector<AxisLine>& axes, Work& w,
                       std::vector<Child>& out) {
     const double tol = REC_LIN_TOL * 10 + axisTol();
-    const double total = k.massProperties(s).area;
+    const double total = kernel::mass(k).massProperties(s).area;
     for (const auto& ax : axes) {
         if (w.over()) return;
         std::vector<int> compat;
         double area = 0;
         for (int f = 0; f < t.faces(); ++f)
-            if (revolveFace(t, f, ax.o, ax.a)) compat.push_back(f), area += k.faceArea(s, f);
-        if (area < total * REC_SEARCH_ENVELOPE_AREA) continue;  // the axis of a rounded corner is no axis of the body
+            if (revolveFace(t, f, ax.o, ax.a)) compat.push_back(f), area += kernel::measure(k).faceArea(s, f);
+        if (area < total * REC_SEARCH_ENVELOPE_AREA) continue;
         const Point3 origin = ax.o - ax.o.dot(ax.a) * ax.a;
         Vec3 e = Vec3::UnitX();
         double best = 2;
@@ -571,8 +606,8 @@ void proposeEnvelopes(const kernel::Kernel& k, const kernel::Shape& s, const Top
         const Vec3 x0 = (e - e.dot(ax.a) * ax.a).normalized(), y0 = ax.a.cross(x0).normalized();
         bool tried = false;
         for (int j = 0; j <= REC_SEARCH_ENVELOPE_ANGLES && !tried && !w.over(); ++j) {
-            const bool last = j == REC_SEARCH_ENVELOPE_ANGLES;  // none is free of foreign faces: the first one all the same
-            const double th = 2 * PI * ((last ? 0.0 : double(j)) + 0.37) / REC_SEARCH_ENVELOPE_ANGLES;  // off the usual symmetry planes
+            const bool last = j == REC_SEARCH_ENVELOPE_ANGLES;
+            const double th = 2 * PI * ((last ? 0.0 : double(j)) + 0.37) / REC_SEARCH_ENVELOPE_ANGLES;
             Plane p;
             p.origin = origin;
             p.y = ax.a;
@@ -582,18 +617,22 @@ void proposeEnvelopes(const kernel::Kernel& k, const kernel::Shape& s, const Top
             auto half = halfProfile(k, s, p);
             if (tracing() && (last || j == 0)) {
                 std::fprintf(stderr, "  envelope axis (%.3g %.3g %.3g) half %d curves %zu\n", ax.a.x(), ax.a.y(), ax.a.z(), int(half.has_value()), half ? half->size() : 0);
-                if (auto sec = k.planeSection(s, p, true); sec) {
+                if (auto sec = kernel::projection(k).planeSection(s, p, true); sec) {
                     for (const auto& c : *sec) std::fprintf(stderr, "    sec kind %d (%.5g %.5g)-(%.5g %.5g) arc (%.5g %.5g)-(%.5g %.5g) r %.4g\n", int(c.kind), c.p1.x(), c.p1.y(), c.p2.x(), c.p2.y(), c.start.x(), c.start.y(), c.end.x(), c.end.y(), c.radius);
                 } else {
                     std::fprintf(stderr, "    sec failed: %s\n", sec.error().code.c_str());
                 }
             }
             if (!half) continue;
+            if (half->size() > REC_SEARCH_ENVELOPE_CURVES) {
+                if (tracing()) std::fprintf(stderr, "  envelope axis skipped: half profile of %zu curves\n", half->size());
+                break;
+            }
             bool clean = true;
             for (const auto& c : *half) {
                 if (c.kind == C2::Line && c.p1.x() == 0 && c.p2.x() == 0) continue;
                 const Point3 at = p.toWorld(c.kind == C2::Line ? Point2((c.p1 + c.p2) / 2) : c.kind == C2::Spline ? c.p1 : Point2(c.kind == C2::Arc ? c.start : c.center));
-                clean = clean && std::any_of(compat.begin(), compat.end(), [&](int f) { return k.distanceToFace(s, f, at) <= tol * 100; });
+                clean = clean && std::any_of(compat.begin(), compat.end(), [&](int f) { return kernel::geometry(k).distanceToFace(s, f, at) <= tol * 100; });
             }
             if (!clean && !last) continue;
             tried = true;
@@ -606,17 +645,16 @@ void proposeEnvelopes(const kernel::Kernel& k, const kernel::Shape& s, const Top
             envelopeChild(k, s, *R, w, out);
         }
     }
-    const Point3 center = k.massProperties(s).centroid;
+    const Point3 center = kernel::mass(k).massProperties(s).centroid;
     const double reach = bodyReach(k, t, center);
     for (const auto& d : dirs) {
         auto lv = planeLevels(t, d);
         if (lv.size() < 2) continue;
-        // Sections of the slabs between the levels; equal areas are one section.
         std::vector<double> tried;
         int made = 0;
         for (size_t i = 0; i + 1 < lv.size() && made < REC_SEARCH_ENVELOPES && !w.over(); ++i) {
             const Plane mid = planeFrom(((lv[i] + lv[i + 1]) / 2) * d, d);
-            auto sec = k.planeSection(s, mid);
+            auto sec = kernel::projection(k).planeSection(s, mid);
             w.spent += t.faces();
             if (!sec || sec->empty()) continue;
             auto pr = profileFromCurves(planeFrom(lv.front() * d, d), mergePieces(*sec));
@@ -625,7 +663,7 @@ void proposeEnvelopes(const kernel::Kernel& k, const kernel::Shape& s, const Top
             if (!info) continue;
             if (std::any_of(tried.begin(), tried.end(), [&](double a) { return std::abs(a - info->area) <= 1e-6 * reach * reach; })) continue;
             tried.push_back(info->area);
-            auto E = k.extrude(*pr, kernel::Extent{kernel::Extent::Kind::Blind, lv.back() - lv.front(), {}}, false);
+            auto E = kernel::build(k).extrude(*pr, kernel::Extent{kernel::Extent::Kind::Blind, lv.back() - lv.front(), {}}, false);
             if (!E) continue;
             ++made;
             envelopeChild(k, s, E->shape, w, out);
@@ -633,19 +671,16 @@ void proposeEnvelopes(const kernel::Kernel& k, const kernel::Shape& s, const Top
     }
 }
 
-// Pockets and bosses by a planar face (§4.10 item 2 д): the outline of the face swept along its walls gives the tool directly, no
-// face removal: the bottom of a pocket (concave walls) is filled up, the top of a boss (convex walls) is taken off.
 void proposeByFace(const kernel::Kernel& k, const kernel::Shape& s, const Topo& t, const std::vector<char>& concave, Work& w, std::vector<Child>& out) {
     std::vector<std::pair<double, int>> planes;
     for (int f = 0; f < t.faces(); ++f)
-        if (t.surf[size_t(f)].kind == SK::Plane) planes.push_back({k.faceArea(s, f), f});
+        if (t.surf[size_t(f)].kind == SK::Plane) planes.push_back({kernel::measure(k).faceArea(s, f), f});
     std::stable_sort(planes.begin(), planes.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     int tried = 0;
     for (const auto& [area, f] : planes) {
         if (tried >= REC_SEARCH_MAX_FACE_TOOLS || w.over()) return;
-        const Vec3 n = k.faceNormalAt(s, f, k.closestPointOnFace(s, f, k.faceCentroid(s, f))).normalized();
+        const Vec3 n = kernel::geometry(k).faceNormalAt(s, f, kernel::geometry(k).closestPointOnFace(s, f, kernel::measure(k).faceCentroid(s, f))).normalized();
         const double z0 = t.surf[size_t(f)].point.dot(n);
-        // Walls: the neighbours ∥ n, all of one kind of edge; the sweep goes up to where the nearest of them ends.
         int conc = 0, conv = 0;
         double reach = std::numeric_limits<double>::max();
         for (int le : t.faceLE[size_t(f)]) {
@@ -655,7 +690,7 @@ void proposeByFace(const kernel::Kernel& k, const kernel::Shape& s, const Topo& 
             double lo = std::numeric_limits<double>::max(), hi = -lo;
             for (int e : t.faceLE[size_t(g)])
                 for (int v : t.ct.logicalEdges[size_t(e)].ends) {
-                    const double z = k.vertexPoint(s, v).dot(n);
+                    const double z = kernel::measure(k).vertexPoint(s, v).dot(n);
                     lo = std::min(lo, z), hi = std::max(hi, z);
                 }
             for (int e : t.faceLE[size_t(g)]) {
@@ -672,7 +707,7 @@ void proposeByFace(const kernel::Kernel& k, const kernel::Shape& s, const Topo& 
         std::vector<kernel::Curve2> curves;
         bool ok = true;
         for (int le : t.faceLE[size_t(f)]) {
-            auto c = k.projectEdge(s, le, base);
+            auto c = kernel::projection(k).projectEdge(s, le, base);
             if (!c) ok = false;
             else curves.push_back(*c);
         }
@@ -683,12 +718,11 @@ void proposeByFace(const kernel::Kernel& k, const kernel::Shape& s, const Topo& 
         op.plane = base;
         op.curves = curves;
         op.depth = reach;
-        op.cut = false;  // the tool: added to fill a pocket, taken away from a boss
+        op.cut = false;
         if (boss) op.cut = true;
         w.spent += 2 * t.faces();
         auto r = applyOp(k, s, op);
-        if (!r || k.counts(*r).solids != 1) continue;
-        // The operation of the history is the opposite one, built on the changed body.
+        if (!r || kernel::topology(k).counts(*r).solids != 1) continue;
         Op hist = op;
         hist.cut = pocket;
         if (!opsGive(k, *r, {hist}, s, w)) continue;
@@ -696,7 +730,83 @@ void proposeByFace(const kernel::Kernel& k, const kernel::Shape& s, const Topo& 
     }
 }
 
-// Hypotheses of one body (§4.10 item 2), a kernel attempt each; the list is ordered and bounded.
+void proposeThroughLoops(const kernel::Kernel& k, const kernel::Shape& s, const Topo& t, Work& w, std::vector<Child>& out) {
+    std::vector<std::pair<double, int>> planes;
+    for (int f = 0; f < t.faces(); ++f)
+        if (t.surf[size_t(f)].kind == SK::Plane) planes.push_back({kernel::measure(k).faceArea(s, f), f});
+    std::stable_sort(planes.begin(), planes.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    int tried = 0;
+    for (const auto& [area, f] : planes) {
+        if (tried >= REC_SEARCH_MAX_FACE_TOOLS || w.over()) return;
+        const auto& les = t.faceLE[size_t(f)];
+        std::vector<int> loop(les.size(), -1);
+        int loops = 0;
+        for (size_t a = 0; a < les.size(); ++a) {
+            if (loop[a] >= 0) continue;
+            loop[a] = loops;
+            for (bool grown = true; grown;) {
+                grown = false;
+                for (size_t b = 0; b < les.size(); ++b) {
+                    if (loop[b] >= 0) continue;
+                    const auto& eb = t.ct.logicalEdges[size_t(les[b])].ends;
+                    for (size_t c = 0; c < les.size() && loop[b] < 0; ++c) {
+                        if (loop[c] != loops) continue;
+                        const auto& ec = t.ct.logicalEdges[size_t(les[c])].ends;
+                        for (int v : eb)
+                            if (std::find(ec.begin(), ec.end(), v) != ec.end()) loop[b] = loops, grown = true;
+                    }
+                }
+            }
+            ++loops;
+        }
+        if (loops < 2) continue;
+        const Point3 c = kernel::measure(k).faceCentroid(s, f);
+        int outer = 0;
+        double far = -1;
+        for (size_t a = 0; a < les.size(); ++a)
+            if (const double d = (t.edgePoint(les[a]) - c).norm(); d > far) far = d, outer = loop[a];
+        const Vec3 n = kernel::geometry(k).faceNormalAt(s, f, kernel::geometry(k).closestPointOnFace(s, f, c)).normalized();
+        const double z0 = t.surf[size_t(f)].point.dot(n);
+        double depth = std::numeric_limits<double>::max();
+        for (int g = 0; g < t.faces(); ++g) {
+            const auto& sg = t.surf[size_t(g)];
+            if (g == f || sg.kind != SK::Plane || !parallel(sg.dir, n)) continue;
+            const Vec3 ng = kernel::geometry(k).faceNormalAt(s, g, kernel::geometry(k).closestPointOnFace(s, g, kernel::measure(k).faceCentroid(s, g))).normalized();
+            const double h = z0 - sg.point.dot(n);
+            if (ng.dot(n) < 0 && h > REC_LIN_TOL * 10) depth = std::min(depth, h);
+        }
+        if (depth == std::numeric_limits<double>::max()) continue;
+        for (int l = 0; l < loops && tried < REC_SEARCH_MAX_FACE_TOOLS && !w.over(); ++l) {
+            if (l == outer) continue;
+            const Plane base = planeFrom(z0 * n, -n);
+            std::vector<kernel::Curve2> curves;
+            bool ok = true;
+            for (size_t a = 0; a < les.size() && ok; ++a) {
+                if (loop[a] != l) continue;
+                auto cv = kernel::projection(k).projectEdge(s, les[a], base);
+                if (!cv) ok = false;
+                else curves.push_back(*cv);
+            }
+            if (!ok || curves.empty()) continue;
+            ++tried;
+            Op op;
+            op.kind = Op::Kind::Extrude;
+            op.plane = base;
+            op.curves = mergePieces(curves);
+            op.depth = depth;
+            op.cut = false;
+            w.spent += 2 * t.faces();
+            auto r = applyOp(k, s, op);
+            if (!r || kernel::topology(k).counts(*r).solids != 1 || !(volumeOf(k, *r) > volumeOf(k, s) * (1 + REC_REMOVE_MIN_REL))) continue;
+            Op hist = op;
+            hist.cut = true;
+            if (!opsGive(k, *r, {hist}, s, w)) continue;
+            if (tracing()) std::fprintf(stderr, "  through loop of face %d: %zu curves, depth %g\n", f, hist.curves.size(), depth);
+            out.push_back({{hist}, *r});
+        }
+    }
+}
+
 std::vector<Child> propose(const kernel::Kernel& k, const kernel::Shape& s, Work& w, bool cheap) {
     std::vector<Child> out;
     Topo t(k, s);
@@ -705,12 +815,10 @@ std::vector<Child> propose(const kernel::Kernel& k, const kernel::Shape& s, Work
     for (size_t le = 0; le < concave.size(); ++le) concave[le] = concaveEdge(t, int(le));
     const auto dirs = searchDirs(t);
     const auto axes = searchAxes(t);
-    // The envelopes first: a few booleans, and an answer at once where they fit; the rest waits for its turn in the queue.
     if (cheap) {
         proposeEnvelopes(k, s, t, dirs, axes, w, out);
         return out;
     }
-    // а. Groups of faces whose removal closes a pocket or takes away a boss.
     std::vector<std::vector<int>> groups;
     auto add = [&](std::vector<int> g) {
         if (g.empty() || int(g.size()) >= n) return;
@@ -719,6 +827,7 @@ std::vector<Child> propose(const kernel::Kernel& k, const kernel::Shape& s, Work
     auto isConcave = [&](int le) { return concave[size_t(le)] != 0; };
     auto notConcave = [&](int le) { return concave[size_t(le)] == 0; };
     proposeByFace(k, s, t, concave, w, out);
+    proposeThroughLoops(k, s, t, w, out);
     std::vector<std::vector<int>> pockets, bosses, rings;
     for (const auto& d : dirs) {
         std::vector<char> allowed(static_cast<size_t>(n), 0);
@@ -740,9 +849,8 @@ std::vector<Child> propose(const kernel::Kernel& k, const kernel::Shape& s, Work
     for (auto& g : pockets) add(std::move(g));
     for (auto& g : rings) add(std::move(g));
     for (auto& g : bosses) add(std::move(g));
-    // Single faces: the smallest first — a wall the neighbours close over.
     std::vector<std::pair<double, int>> byArea;
-    for (int f = 0; f < n; ++f) byArea.push_back({k.faceArea(s, f), f});
+    for (int f = 0; f < n; ++f) byArea.push_back({kernel::measure(k).faceArea(s, f), f});
     std::stable_sort(byArea.begin(), byArea.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     for (const auto& [area, f] : byArea) add({f});
     int tried = 0;
@@ -760,9 +868,7 @@ std::vector<Child> propose(const kernel::Kernel& k, const kernel::Shape& s, Work
         if (auto c = childFrom(k, s, r->shape, w)) out.push_back(std::move(*c));
         else if (tracing()) std::fprintf(stderr, "    not an operation\n");
     }
-    // б. Splitting by the plane of a face: the part beyond it is one extrusion or revolution (a boss whose removal the
-    // kernel does not close).
-    const Point3 center = k.massProperties(s).centroid;
+    const Point3 center = kernel::mass(k).massProperties(s).centroid;
     const double reach = bodyReach(k, t, center);
     for (const auto& d : dirs) {
         const auto lv = planeLevels(t, d);
@@ -770,13 +876,13 @@ std::vector<Child> propose(const kernel::Kernel& k, const kernel::Shape& s, Work
             if (w.over()) return out;
             for (const double sgn : {1.0, -1.0}) {
                 const Point3 at = center + (lv[i] - center.dot(d)) * d;
-                auto tool = k.extrude(squareProfile(planeFrom(at, sgn * d), reach), kernel::Extent{kernel::Extent::Kind::Blind, reach * 2, {}}, false);
+                auto tool = kernel::build(k).extrude(squareProfile(planeFrom(at, sgn * d), reach), kernel::Extent{kernel::Extent::Kind::Blind, reach * 2, {}}, false);
                 if (!tool) continue;
                 w.spent += 2 * n;
-                auto top = k.boolean(kernel::BoolKind::Intersect, s, tool->shape);
-                if (!top || top->shape.null() || k.counts(top->shape).solids < 1 || !(volumeOf(k, top->shape) > 0)) continue;
-                auto rest = k.boolean(kernel::BoolKind::Subtract, s, tool->shape);
-                if (!rest || rest->shape.null() || k.counts(rest->shape).solids != 1 || !(volumeOf(k, rest->shape) > 0)) continue;
+                auto top = kernel::booleans(k).boolean(kernel::BoolKind::Intersect, s, tool->shape);
+                if (!top || top->shape.null() || kernel::topology(k).counts(top->shape).solids < 1 || !(volumeOf(k, top->shape) > 0)) continue;
+                auto rest = kernel::booleans(k).boolean(kernel::BoolKind::Subtract, s, tool->shape);
+                if (!rest || rest->shape.null() || kernel::topology(k).counts(rest->shape).solids != 1 || !(volumeOf(k, rest->shape) > 0)) continue;
                 auto ops = deltaOps(k, top->shape, rest->shape, false, w);
                 if (!ops || !opsGive(k, rest->shape, *ops, s, w)) continue;
                 out.push_back({std::move(*ops), rest->shape});
@@ -786,21 +892,20 @@ std::vector<Child> propose(const kernel::Kernel& k, const kernel::Shape& s, Work
     return out;
 }
 
-// Search node: a body after the obvious removals.
 struct Node {
     Peel peel;
     std::vector<Note> notes;
-    std::vector<Op> ops;                // the hypothesis that led from the parent's core to this body
-    kernel::Shape body;                 // the body before the peel
+    std::vector<Op> ops;
+    kernel::Shape body;
     std::shared_ptr<const Node> parent;
-    double cost = 0;                    // plan cost from the source body down to this node (peel included)
-    int simple = 0;                     // simplicity of the core
+    double cost = 0;
+    int simple = 0;
 };
 using NodeP = std::shared_ptr<const Node>;
 
 std::string signature(const kernel::Kernel& k, const kernel::Shape& s) {
-    const auto m = k.massProperties(s);
-    const auto c = k.counts(s);
+    const auto m = kernel::mass(k).massProperties(s);
+    const auto c = kernel::topology(k).counts(s);
     char buf[128];
     (void)c;
     std::snprintf(buf, sizeof buf, "%.5g/%.5g", m.volume, m.area);
@@ -827,14 +932,13 @@ SearchResult resultOf(const NodeP& leaf, CoreSplit split, const std::vector<Note
     return r;
 }
 
-}  // namespace
+}
 
 double planCost(const Peel& peel, const std::vector<Op>& base) { return peelCost(peel) + opsCost(base); }
 
 bool needsSearch(const CoreSplit& split) {
     if (split.base.empty()) return true;
     if (!split.layered) return false;
-    // Layers are a fine plan as long as they are few or arranged in a pattern.
     int extrusions = 0;
     for (const auto& o : split.base) {
         if (o.kind == Op::Kind::Pattern || o.kind == Op::Kind::Mirror) return false;
@@ -843,9 +947,9 @@ bool needsSearch(const CoreSplit& split) {
     return extrusions >= 3;
 }
 
-std::optional<SearchResult> searchHistory(const kernel::Kernel& k, const Peel& root, const CoreSplit& split, std::vector<Note>& notes) {
-    if (k.counts(root.core).faces > REC_SEARCH_MAX_FACES) return std::nullopt;
-    // A free-form face that is no wall of any direction (a loft, a sweep): no hypothesis explains it, do not spend the time.
+std::optional<SearchResult> searchHistory(const kernel::Kernel& k, const Peel& root, const CoreSplit& split, std::vector<Note>& notes,
+                                          SearchStats* stats) {
+    if (kernel::topology(k).counts(root.core).faces > REC_SEARCH_MAX_FACES) return std::nullopt;
     {
         Topo t(k, root.core);
         const auto dirs = searchDirs(t);
@@ -861,8 +965,7 @@ std::optional<SearchResult> searchHistory(const kernel::Kernel& k, const Peel& r
     rootNode->body = root.core;
     rootNode->cost = peelCost(root);
     rootNode->simple = simplicity(k, root.core);
-    // The incumbent: the layers of the obvious way, if any (§4.10 item 5); a complete plan always beats a partial one.
-    double bestCost = split.base.empty() ? std::numeric_limits<double>::max() : rootNode->cost + opsCost(split.base);
+    double bestCost = split.base.empty() ? std::numeric_limits<double>::max() : rootNode->cost + baseCost(split.base, split.layered);
     std::optional<SearchResult> best;
     NodeP bestPartial = rootNode;
     struct Item {
@@ -870,10 +973,10 @@ std::optional<SearchResult> searchHistory(const kernel::Kernel& k, const Peel& r
         double cost;
         size_t seq;
         NodeP node;
-        bool cheap;  // the envelopes of the node; otherwise its slower hypotheses
-        bool operator<(const Item& o) const {  // the priority queue gives the largest
-            if (cheap != o.cheap) return o.cheap;
+        bool cheap;
+        bool operator<(const Item& o) const {
             if (simple != o.simple) return simple > o.simple;
+            if (cheap != o.cheap) return o.cheap;
             if (cost != o.cost) return cost > o.cost;
             return seq > o.seq;
         }
@@ -883,29 +986,30 @@ std::optional<SearchResult> searchHistory(const kernel::Kernel& k, const Peel& r
     queue.push({rootNode->simple, rootNode->cost, seq++, rootNode, true});
     std::set<std::string> seen{signature(k, root.core)};
     int expanded = 0;
-    long solvedAt = -1;  // work when the first complete plan was found: the rest of the search is bounded by it (item 7)
+    long solvedAt = split.base.empty() ? -1 : 0;
+    long lastExpansion = -1;
+    auto hopeless = [&](double cost) { return cost + REC_SEARCH_MIN_BASE_COST >= bestCost; };
     while (!queue.empty() && !w.over() && expanded < REC_SEARCH_MAX_NODES) {
         if (solvedAt >= 0 && w.spent > solvedAt * REC_SEARCH_AFTER_PLAN + 2000) break;
         const NodeP cur = queue.top().node;
         const bool cheap = queue.top().cheap;
         queue.pop();
-        if (cur->cost >= bestCost) continue;
-        if (cheap) queue.push({cur->simple, cur->cost, seq++, cur, false});
+        if (hopeless(cur->cost)) continue;
+        lastExpansion = w.spent;
+        if (cheap) queue.push({queueRank(cur->simple, cur->ops), cur->cost, seq++, cur, false});
         else ++expanded;
         if (tracing()) std::fprintf(stderr, "expand #%d simple %d cost %.2f work %ld best %.2f\n", expanded, cur->simple, cur->cost, w.spent, bestCost);
         if (tracing()) traceBody(k, cur->peel.core);
-        budget().removals = 0;  // the removal budget of §3 is per attempt here, the search has its own limit
+        budget().removals = 0;
         for (auto& c : propose(k, cur->peel.core, w, cheap)) {
-            // What was found is looked at even when the limit has just passed: it cost the most.
-            const double hyp = opsCost(c.ops);
-            if (cur->cost + hyp >= bestCost) continue;
+            const double hyp = hypothesisCost(c.ops);
+            if (hopeless(cur->cost + hyp)) continue;
             const std::string sig = signature(k, c.restored);
             if (!seen.insert(sig).second) continue;
             auto node = std::make_shared<Node>();
             budget().removals = 0;
-            w.spent += k.counts(c.restored).faces * 4;
-            // The booleans of the hypotheses leave faces cut along the tools: one surface is one face again.
-            if (auto u = k.unifyFaces(c.restored)) c.restored = *u;
+            w.spent += kernel::topology(k).counts(c.restored).faces * 4;
+            if (auto u = kernel::healing(k).unifyFaces(c.restored)) c.restored = *u;
             node->peel = peelBody(k, c.restored, node->notes);
             node->ops = std::move(c.ops);
             node->body = c.restored;
@@ -913,8 +1017,7 @@ std::optional<SearchResult> searchHistory(const kernel::Kernel& k, const Peel& r
             node->cost = cur->cost + hyp + peelCost(node->peel);
             node->simple = simplicity(k, node->peel.core);
             if (tracing()) std::fprintf(stderr, "  child simple %d cost %.2f %s\n", node->simple, node->cost, describe(node->ops).c_str());
-            if (node->simple > cur->simple + REC_SEARCH_MAX_RISE) continue;  // not a way towards a simpler body
-            // A simple base ends the branch; layers end it only if they are the cheapest way so far.
+            if (node->simple > cur->simple + REC_SEARCH_MAX_RISE) continue;
             std::string kind;
             std::vector<Note> baseNotes;
             auto base = decomposeBase(k, node->peel.core, kind, baseNotes, true);
@@ -925,7 +1028,8 @@ std::optional<SearchResult> searchHistory(const kernel::Kernel& k, const Peel& r
             }
             if (!base.empty()) {
                 base = splitPatterns(base);
-                const double total = node->cost + opsCost(base);
+                const double total = node->cost + baseCost(base, layered);
+                if (tracing()) std::fprintf(stderr, "  complete %.2f%s base %s\n", total, layered ? " layered" : "", describe(base).c_str());
                 if (total < bestCost) {
                     bestCost = total;
                     if (solvedAt < 0) solvedAt = w.spent;
@@ -939,19 +1043,20 @@ std::optional<SearchResult> searchHistory(const kernel::Kernel& k, const Peel& r
                 if (!layered) continue;
             }
             if (node->simple < bestPartial->simple) bestPartial = node;
-            queue.push({node->simple, node->cost, seq++, node, true});
+            queue.push({queueRank(node->simple, node->ops), node->cost, seq++, node, true});
         }
     }
     budget().removals = 0;
     budget().exhausted = false;
-    if (w.over() && !cancelled(budget().cancel)) notes.push_back({"limit", "search budget spent"});
+    if (stats) *stats = {w.spent, solvedAt, lastExpansion, expanded};
+    if (w.over() && !cancelled(budget().cancel)) notes.push_back({"limit", "search budget spent", {}});
     if (best) return best;
     if (split.base.empty() && bestPartial != rootNode) {
         CoreSplit cs;
         cs.core = bestPartial->peel.core;
-        return resultOf(bestPartial, std::move(cs), {{"base", "core not decomposed"}});
+        return resultOf(bestPartial, std::move(cs), {{"base", "core not decomposed", {}}});
     }
     return std::nullopt;
 }
 
-}  // namespace construe::rec::detail
+}

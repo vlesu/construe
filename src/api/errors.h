@@ -1,8 +1,11 @@
-// CoreApi command errors (spec/core-api.md §7): shared constructors for the session and pure command functions.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
-#include "base/error.h"
-#include "doc/json_text.h"
+#include "base_error/error.h"
+#include "base_json/json.h"
 
 #include <string>
 
@@ -14,6 +17,11 @@ inline Error badArg(const std::string& name) { return Error("API_INVALID_ARGUMEN
 inline Error invalidItems(const std::string& id, const std::string& detail) {
     return Error("API_INVALID_ITEMS").with("id", id).with("detail", detail);
 }
+inline Error notPart(const std::string& id) { return Error("API_NOT_PART").with("id", id); }
+inline Error notAssembly(const std::string& id) { return Error("API_NOT_ASSEMBLY").with("id", id); }
+inline Error notDrawing(const std::string& id) { return Error("API_NOT_DRAWING").with("id", id); }
+inline Error notSpecification(const std::string& id) { return Error("API_NOT_SPECIFICATION").with("id", id); }
+inline Error notBody(const std::string& id) { return Error("API_NOT_BODY").with("id", id); }
 inline Error invalidDefinition(const std::string& detail, const std::string& path = {}) {
     Error e("API_INVALID_DEFINITION");
     e.with("detail", detail);
@@ -21,28 +29,16 @@ inline Error invalidDefinition(const std::string& detail, const std::string& pat
     return e;
 }
 
-// Merge-patch of a definition into an object (core-api.md §7а): a key with null removes the field, otherwise the value
-// replaces it whole (no recursion into nested objects).
-inline void mergePatch(doc::Json& target, const doc::Json& patch) {
+inline void mergePatch(Json& target, const Json& patch) {
     for (auto it = patch.begin(); it != patch.end(); ++it) {
         if (it.value().is_null()) target.erase(it.key());
         else target[it.key()] = it.value();
     }
 }
 
-// Path of a document error relative to the object at prefix (core-api.md §7а): the remainder after prefix if the error
-// path starts with it, otherwise empty (the error is outside the object).
 inline std::string schemaPathIn(const Error& e, const std::string& prefix) {
     const std::string p = e.path.value_or("");
     return p.rfind(prefix, 0) == 0 ? p.substr(prefix.size()) : std::string();
 }
 
-// Document schema error of an object at prefix → API_INVALID_DEFINITION (core-api.md §7а): detail — the schema detail
-// or "schema", path — schemaPathIn (none if empty). Other errors are returned unchanged.
-inline Error schemaErrorAt(const Error& e, const std::string& prefix) {
-    if (e.code != "DOC_SCHEMA") return e;
-    const std::string* detail = e.stringParam("detail");
-    return invalidDefinition(detail ? *detail : std::string("schema"), schemaPathIn(e, prefix));
 }
-
-}  // namespace construe::api

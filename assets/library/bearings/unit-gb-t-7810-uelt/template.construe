@@ -1,0 +1,94 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 15,
+    "constraint": 15,
+    "variable": 12
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "UELT 205", "comment": "Обозначение узла по GB/T 7810"},
+    {"id": "v2", "name": "d", "expr": "25 mm", "comment": "Диаметр отверстия вставного подшипника d"},
+    {"id": "v3", "name": "B", "expr": "44.4 mm", "comment": "Ширина внутреннего кольца вставного подшипника B (B1 — с эксцентриковым кольцом), max"},
+    {"id": "v4", "name": "S", "expr": "17.5 mm", "comment": "Расстояние от торца внутреннего кольца до середины шара S"},
+    {"id": "v5", "name": "A", "expr": "51 mm", "comment": "Ширина корпуса A, max"},
+    {"id": "v6", "name": "A1min", "expr": "12 mm", "comment": "Ширина паза под направляющую A1, min (справочно)"},
+    {"id": "v7", "name": "A1max", "expr": "14 mm", "comment": "Ширина паза под направляющую A1, max (справочно)"},
+    {"id": "v8", "name": "H", "expr": "94 mm", "comment": "Высота корпуса H, max"},
+    {"id": "v9", "name": "H1", "expr": "76 mm", "comment": "Расстояние между направляющими H1 (справочно)"},
+    {"id": "v10", "name": "L", "expr": "104 mm", "comment": "Длина корпуса L, max"},
+    {"id": "v11", "name": "L1", "expr": "69 mm", "comment": "Расстояние от оси до торца выступа L1, max (справочно)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Узел",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": -52, "y": -47},
+            {"id": "e2", "type": "point", "x": 52, "y": -47},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 52, "y": -47},
+            {"id": "e5", "type": "point", "x": 52, "y": 47},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 52, "y": 47},
+            {"id": "e8", "type": "point", "x": -52, "y": 47},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": -52, "y": 47},
+            {"id": "e11", "type": "point", "x": -52, "y": -47},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"},
+            {"id": "e13", "type": "point", "x": 0, "y": 0},
+            {"id": "e14", "type": "circle", "center": "e13", "r": 12.5}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c2", "type": "distanceX", "refs": ["e1", "origin"], "value": "L / 2", "driving": true},
+            {"id": "c3", "type": "distanceY", "refs": ["e1", "origin"], "value": "H / 2", "driving": true},
+            {"id": "c4", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e4"], "value": "L / 2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["e4", "origin"], "value": "H / 2", "driving": true},
+            {"id": "c7", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c8", "type": "distanceX", "refs": ["origin", "e7"], "value": "L / 2", "driving": true},
+            {"id": "c9", "type": "distanceY", "refs": ["origin", "e7"], "value": "H / 2", "driving": true},
+            {"id": "c10", "type": "coincident", "refs": ["e11", "e1"]},
+            {"id": "c11", "type": "distanceX", "refs": ["e10", "origin"], "value": "L / 2", "driving": true},
+            {"id": "c12", "type": "distanceY", "refs": ["origin", "e10"], "value": "H / 2", "driving": true},
+            {"id": "c13", "type": "coincident", "refs": ["e13", "origin"]},
+            {"id": "c14", "type": "diameter", "refs": ["e14"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "symmetric",
+            "depth": "A"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

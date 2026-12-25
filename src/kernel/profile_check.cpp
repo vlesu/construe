@@ -1,9 +1,16 @@
-// Profile check (spec/kernel-interface.md §4.1). Independent of the kernel implementation.
-#include "kernel/kernel.h"
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
 
-#include "base/geom2.h"
-#include "base/ids.h"
-#include "base/spline.h"
+#include "base_error/error.h"
+#include "kernel/algorithms.h"
+#include "kernel/kernel_fwd.h"
+#include "kernel/profile.h"
+#include "kernel/tolerances.h"
+
+#include "base_geom/geom2.h"
+#include "base_geom/spline.h"
+#include "base_ids/ids.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,18 +25,17 @@ constexpr double GAP = KERNEL_PROFILE_GAP_TOL;
 
 using geom2::cross2;
 
-// Segment in the plane's local coordinates.
 struct Seg2 {
     const Segment3* src = nullptr;
     Segment3::Kind kind = Segment3::Kind::Line;
-    Point2 a = Point2::Zero(), b = Point2::Zero();  // natural start/end (line p1,p2; arc start,end)
+    Point2 a = Point2::Zero(), b = Point2::Zero();
     Point2 c = Point2::Zero();
     double r = 0, alpha = 0;
-    double rb = 0;                // Ellipse, EllipseArc: second semi-axis (S4-SKT-004)
-    Point2 u = Point2(1, 0);      // Ellipse, EllipseArc: unit direction of semi-axis r
-    double t0 = 0;                // EllipseArc: start parameter; alpha — parameter sweep (S4-SKT-007)
-    std::shared_ptr<const spline::Flat> sp;  // Spline in local coordinates (S4A-SPL-003)
-    mutable std::shared_ptr<const std::vector<struct Seg2>> chordCache;  // chords of a curved segment, computed once
+    double rb = 0;
+    Point2 u = Point2(1, 0);
+    double t0 = 0;
+    std::shared_ptr<const spline::Flat> sp;
+    mutable std::shared_ptr<const std::vector<struct Seg2>> chordCache;
     bool reversed = false;
     Point2 from() const { return reversed ? b : a; }
     Point2 to() const { return reversed ? a : b; }
@@ -47,7 +53,6 @@ bool finite3(const Point3& p) {
     return std::isfinite(p.x()) && std::isfinite(p.y()) && std::isfinite(p.z()) && std::abs(p.x()) <= KERNEL_MAX_COORD &&
            std::abs(p.y()) <= KERNEL_MAX_COORD && std::abs(p.z()) <= KERNEL_MAX_COORD;
 }
-
 
 bool onArc(const Seg2& s, const Point2& X) {
     if (s.kind == Segment3::Kind::Circle) return true;
@@ -73,7 +78,6 @@ double pointSegDistance(const Point2& p, const Point2& a, const Point2& b) {
 
 bool closedKind(Segment3::Kind k) { return k == Segment3::Kind::Circle || k == Segment3::Kind::Ellipse; }
 
-// Ellipse parameter of a point and the Sampson distance to the ellipse (S4-SKT-007).
 double ellipseParamOf(const Seg2& s, const Point2& P) {
     const Point2 w = P - s.c, v(-s.u.y(), s.u.x());
     return std::atan2(w.dot(v) / s.rb, w.dot(s.u) / s.r);
@@ -91,7 +95,6 @@ bool insideEllipse(const Seg2& s, const Point2& P) {
     return a * a + b * b < 1;
 }
 
-// Ellipse — a closed polyline of KERNEL_ELLIPSE_CHECK_CHORDS chords for intersection checks (§4.1 items 5–6).
 std::vector<Seg2> ellipseChords(const Seg2& s) {
     std::vector<Seg2> out;
     const Point2 v(-s.u.y(), s.u.x());
@@ -110,8 +113,6 @@ std::vector<Seg2> ellipseChords(const Seg2& s) {
     return out;
 }
 
-// Ellipse arc — a polyline of ⌈KERNEL_ELLIPSE_CHECK_CHORDS·α/2π⌉ chords from start to end (§4.1 item 5, S4-SKT-007);
-// the ends are exactly the arc ends.
 std::vector<Seg2> ellipseArcChords(const Seg2& s) {
     std::vector<Seg2> out;
     const Point2 v(-s.u.y(), s.u.x());
@@ -133,7 +134,6 @@ std::vector<Seg2> ellipseArcChords(const Seg2& s) {
     return out;
 }
 
-// Common points of two segments (candidates + overlap flag).
 struct Contact {
     std::vector<Point2> points;
     bool overlap = false;
@@ -145,7 +145,7 @@ Contact contact(const Seg2& p, const Seg2& q) {
     if (pl && ql) {
         const Point2 d = (p.b - p.a).normalized();
         const double da = std::abs(cross2(d, q.a - p.a)), db = std::abs(cross2(d, q.b - p.a));
-        if (da <= GAP && db <= GAP) {  // collinear
+        if (da <= GAP && db <= GAP) {
             const double len = (p.b - p.a).norm();
             double t0 = (q.a - p.a).dot(d), t1 = (q.b - p.a).dot(d);
             if (t0 > t1) std::swap(t0, t1);
@@ -154,7 +154,6 @@ Contact contact(const Seg2& p, const Seg2& q) {
             else if (hi - lo >= -GAP) c.points.push_back(p.a + 0.5 * (lo + hi) * d);
             return c;
         }
-        // Closest point: intersection or ends.
         const Point2 r = p.b - p.a, s = q.b - q.a;
         const double den = cross2(r, s);
         if (std::abs(den) > 0) {
@@ -190,7 +189,6 @@ Contact contact(const Seg2& p, const Seg2& q) {
         const Point2 v = q.c - p.c;
         const double d = v.norm();
         if (d <= GAP && std::abs(p.r - q.r) <= GAP) {
-            // Same carrier: overlap if the common part is not a single point.
             const int N = 360;
             int common = 0;
             const Seg2& k = p.kind == Segment3::Kind::Circle ? q : p;
@@ -223,7 +221,6 @@ Contact contact(const Seg2& p, const Seg2& q) {
     return c;
 }
 
-// Spline — the polyline of its flattening with KERNEL_SPLINE_CHECK_TOL (§4.1 item 5, S4A-SPL-003); ends exact.
 std::vector<Seg2> splineChords(const Seg2& s) {
     std::vector<Seg2> out;
     const std::vector<double> ts = spline::flattenParams(*s.sp, KERNEL_SPLINE_CHECK_TOL);
@@ -238,8 +235,6 @@ std::vector<Seg2> splineChords(const Seg2& s) {
     return out;
 }
 
-// Bounding box of a segment, enlarged by 2·GAP: arcs — ends and axis extremes, circles and ellipses — the full curve,
-// splines — the poles (convex hull property). Disjoint boxes — no common points (pruning of §4.1 items 5, 6; the result does not change).
 Eigen::AlignedBox2d segBox(const Seg2& s) {
     Eigen::AlignedBox2d b;
     switch (s.kind) {
@@ -249,7 +244,7 @@ Eigen::AlignedBox2d segBox(const Seg2& s) {
         case Segment3::Kind::Spline:
             for (const auto& q : s.sp->P) b.extend(q);
             break;
-        case Segment3::Kind::Arc:  // ends and the axis extremes within the sweep
+        case Segment3::Kind::Arc:
             b.extend(s.a), b.extend(s.b);
             for (const Point2& d : {Point2(1, 0), Point2(0, 1), Point2(-1, 0), Point2(0, -1)})
                 if (onArc(s, s.c + s.r * d)) b.extend(Point2(s.c + s.r * d));
@@ -265,7 +260,6 @@ Eigen::AlignedBox2d segBox(const Seg2& s) {
     return b;
 }
 
-// Whether there are common points other than the allowed ones (shared ends of neighbors).
 bool intersects(const Seg2& p, const Seg2& q, const std::vector<Point2>& allowed) {
     const Eigen::AlignedBox2d pb = segBox(p), qb = segBox(q);
     if (!pb.intersects(qb)) return false;
@@ -316,11 +310,11 @@ double signedArea(const std::vector<Seg2>& loop) {
             sum += a.x() * b.y() - b.x() * a.y();
             continue;
         }
-        if (s.kind == Segment3::Kind::Spline) {  // 2·area: Green over the curve (S4A-SPL-003)
+        if (s.kind == Segment3::Kind::Spline) {
             sum += (s.reversed ? -2.0 : 2.0) * spline::greenArea(*s.sp, s.sp->a, s.sp->b);
             continue;
         }
-        if (s.kind == Segment3::Kind::EllipseArc) {  // 2·area: cross(c, e − s) + r·rb·α (S4-SKT-007)
+        if (s.kind == Segment3::Kind::EllipseArc) {
             sum += (s.reversed ? -1.0 : 1.0) * (cross2(s.c, s.b - s.a) + s.r * s.rb * s.alpha);
             continue;
         }
@@ -347,7 +341,7 @@ int winding(const std::vector<Seg2>& loop, const Point2& P) {
             if (insideEllipse(s, P)) sum += (s.reversed ? -2 : 2) * PI;
             continue;
         }
-        if (s.kind == Segment3::Kind::Spline) {  // by its polyline (S4A-SPL-003)
+        if (s.kind == Segment3::Kind::Spline) {
             double w = 0;
             for (const Seg2& c : splineChords(s)) w += std::atan2(cross2(c.a - P, c.b - P), (c.a - P).dot(c.b - P));
             sum += s.reversed ? -w : w;
@@ -385,11 +379,10 @@ std::string minId(const std::vector<Seg2>& loop) {
     return m;
 }
 
-}  // namespace
+}
 
 Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
     const Plane& pl = p.plane;
-    // 0. ID format and canonical order.
     std::vector<const Loop3*> loops3{&p.outer};
     for (const auto& h : p.holes) loops3.push_back(&h);
     for (const Loop3* l : loops3)
@@ -398,10 +391,9 @@ Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
                 Error e("KERNEL_PROFILE_INVALID_LOOP");
                 std::vector<std::string> ids;
                 for (const auto& x : l->segments) ids.push_back(x.id);
-                e.with("ids", ids).with("detail", std::string("badSegmentId")).with("id", s.id);
+                e.with("ids", ids).with("detail", std::string("badSegmentId")).withObject(s.id);
                 return e;
             }
-    // 1. Numbers and plane.
     for (const Point3* v : {&pl.origin})
         if (!finite3(*v)) return err("KERNEL_INVALID_ARGUMENT").with("name", std::string("coordinate"));
     if (std::abs(pl.x.norm() - 1) > 1e-9 || std::abs(pl.y.norm() - 1) > 1e-9 || std::abs(pl.x.dot(pl.y)) > 1e-9 ||
@@ -410,10 +402,23 @@ Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
     auto toLocal = [&](const Point3& q) { return Point2((q - pl.origin).dot(pl.x), (q - pl.origin).dot(pl.y)); };
     auto planeDist = [&](const Point3& q) { return std::abs((q - pl.origin).dot(pl.normal)); };
 
+    auto startOf = [](const Loop3& l) {
+        size_t m = 0;
+        for (size_t i = 1; i < l.segments.size(); ++i)
+            if (compareIds(l.segments[i].id, l.segments[m].id) < 0) m = i;
+        return m;
+    };
+    std::stable_sort(loops3.begin() + 1, loops3.end(), [&](const Loop3* a, const Loop3* b) {
+        if (a->segments.empty() || b->segments.empty()) return !a->segments.empty() && b->segments.empty();
+        return compareIds(a->segments[startOf(*a)].id, b->segments[startOf(*b)].id) < 0;
+    });
+
     std::vector<std::vector<Seg2>> loops;
     for (const Loop3* l : loops3) {
         std::vector<Seg2> loop;
-        for (const auto& s : l->segments) {
+        const size_t n = l->segments.size(), start = n ? startOf(*l) : 0;
+        for (size_t k = 0; k < n; ++k) {
+            const Segment3& s = l->segments[(start + k) % n];
             std::vector<const Point3*> pts;
             if (s.kind == Segment3::Kind::Line) pts = {&s.p1, &s.p2};
             else if (s.kind == Segment3::Kind::Spline)
@@ -422,12 +427,12 @@ Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
             else pts = {&s.center};
             if ((s.kind == Segment3::Kind::Ellipse || s.kind == Segment3::Kind::EllipseArc) &&
                 (!std::isfinite(s.minorRadius) || !s.xDir.allFinite() || std::abs(s.xDir.norm() - 1) > 1e-9 || std::abs(s.xDir.dot(pl.normal)) > 1e-9))
-                return err("KERNEL_INVALID_ARGUMENT").with("name", std::string("xDir")).with("id", s.id);
+                return err("KERNEL_INVALID_ARGUMENT").with("name", std::string("xDir")).withObject(s.id);
             for (const Point3* q : pts) {
                 if (!finite3(*q) || !std::isfinite(s.radius))
-                    return err("KERNEL_INVALID_ARGUMENT").with("name", std::string("coordinate")).with("id", s.id);
+                    return err("KERNEL_INVALID_ARGUMENT").with("name", std::string("coordinate")).withObject(s.id);
                 if (planeDist(*q) > GAP)
-                    return err("KERNEL_PROFILE_NOT_PLANAR").with("id", s.id).with("actual", planeDist(*q));
+                    return err("KERNEL_PROFILE_NOT_PLANAR").withObject(s.id).with("actual", planeDist(*q));
             }
             Seg2 g;
             g.src = &s;
@@ -436,7 +441,7 @@ Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
             if (s.kind == Segment3::Kind::Line) {
                 g.a = toLocal(s.p1);
                 g.b = toLocal(s.p2);
-            } else if (s.kind == Segment3::Kind::Spline) {  // open clamped NURBS (§2.5, S4A-SPL-003)
+            } else if (s.kind == Segment3::Kind::Spline) {
                 spline::Curve c;
                 c.degree = s.degree;
                 for (const auto& q : s.poles) c.poles.push_back(toLocal(q));
@@ -444,7 +449,7 @@ Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
                 c.knots = s.knots;
                 c.mults = s.mults;
                 if (!spline::validate(c).empty() || c.poles.size() < 2)
-                    return err("KERNEL_INVALID_ARGUMENT").with("name", std::string("spline")).with("id", s.id);
+                    return err("KERNEL_INVALID_ARGUMENT").with("name", std::string("spline")).withObject(s.id);
                 g.sp = std::make_shared<const spline::Flat>(spline::expand(c));
                 g.a = c.poles.front();
                 g.b = c.poles.back();
@@ -454,7 +459,7 @@ Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
                 g.rb = s.minorRadius;
                 g.u = Point2(s.xDir.dot(pl.x), s.xDir.dot(pl.y)).normalized();
                 g.a = g.b = g.c + g.r * g.u;
-            } else if (s.kind == Segment3::Kind::EllipseArc) {  // S4-SKT-007
+            } else if (s.kind == Segment3::Kind::EllipseArc) {
                 g.c = toLocal(s.center);
                 g.r = s.radius;
                 g.rb = s.minorRadius;
@@ -481,13 +486,11 @@ Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
         rotateToMin(loop);
         loops.push_back(loop);
     }
-    // Holes — by the smallest SegmentId (non-empty; empty ones are checked by item 2).
     std::stable_sort(loops.begin() + 1, loops.end(), [](const auto& a, const auto& b) {
         if (a.empty() || b.empty()) return !a.empty() && b.empty();
         return compareIds(minId(a), minId(b)) < 0;
     });
 
-    // 2. Loop composition.
     std::set<std::string> seen;
     for (const auto& loop : loops) {
         Error e("KERNEL_PROFILE_INVALID_LOOP");
@@ -499,11 +502,10 @@ Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
         for (const auto& s : loop)
             if (!seen.insert(s.src->id).second) return e.with("detail", std::string("duplicateId")).with("id", s.src->id);
     }
-    // 3. Degenerate segments.
     for (const auto& loop : loops)
         for (const auto& s : loop) {
             Error e("KERNEL_PROFILE_DEGENERATE_SEGMENT");
-            e.with("id", s.src->id);
+            e.withObject(s.src->id);
             if (s.kind == Segment3::Kind::Line) {
                 if ((s.b - s.a).norm() < KERNEL_MIN_SEGMENT) return e.with("detail", std::string("length"));
                 continue;
@@ -515,7 +517,7 @@ Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
             if (s.r < KERNEL_MIN_DIMENSION) return e.with("detail", std::string("radius"));
             if ((s.kind == Segment3::Kind::Ellipse || s.kind == Segment3::Kind::EllipseArc) && s.rb < KERNEL_MIN_DIMENSION)
                 return e.with("detail", std::string("radius"));
-            if (s.kind == Segment3::Kind::EllipseArc) {  // ends on the ellipse, length (S4-SKT-007)
+            if (s.kind == Segment3::Kind::EllipseArc) {
                 if (std::abs(ellipseSampson(s, s.a)) > GAP || std::abs(ellipseSampson(s, s.b)) > GAP)
                     return e.with("detail", std::string("arcRadiusMismatch"));
                 if (s.alpha * std::min(s.r, s.rb) < KERNEL_MIN_SEGMENT) return e.with("detail", std::string("length"));
@@ -526,7 +528,6 @@ Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
                 if (s.alpha * s.r < KERNEL_MIN_SEGMENT) return e.with("detail", std::string("length"));
             }
         }
-    // 4. Closedness.
     for (const auto& loop : loops) {
         if (closedKind(loop[0].kind)) continue;
         for (size_t i = 0; i < loop.size(); ++i) {
@@ -537,7 +538,6 @@ Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
                 return err("KERNEL_PROFILE_OPEN").with("ids", std::vector<std::string>{s.src->id, n.src->id}).with("actual", gap);
         }
     }
-    // 5. Loop simplicity; a spline must not cross itself (its non-adjacent chords, S4A-SPL-003).
     for (const auto& loop : loops) {
         for (const auto& s : loop) {
             if (s.kind != Segment3::Kind::Spline) continue;
@@ -559,7 +559,6 @@ Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
                         .with("ids", std::vector<std::string>{loop[i].src->id, loop[j].src->id});
             }
     }
-    // 6. Loops pairwise.
     for (size_t a = 0; a < loops.size(); ++a)
         for (size_t b = a + 1; b < loops.size(); ++b)
             for (const auto& s : loops[a])
@@ -567,7 +566,6 @@ Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
                     if (intersects(s, t, {}))
                         return err("KERNEL_PROFILE_LOOPS_INTERSECT")
                             .with("ids", std::vector<std::string>{s.src->id, t.src->id});
-    // 7. Nesting.
     for (size_t h = 1; h < loops.size(); ++h) {
         const Point2 probe = loops[h][0].kind == Segment3::Kind::Circle    ? loops[h][0].c + Point2(loops[h][0].r, 0)
                              : loops[h][0].kind == Segment3::Kind::Ellipse ? loops[h][0].c + loops[h][0].r * loops[h][0].u
@@ -577,7 +575,6 @@ Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
             if (o != h && winding(loops[o], probe) != 0)
                 return err("KERNEL_PROFILE_NESTED_HOLE").with("ids", idsOf(loops[h])).with("containerIds", idsOf(loops[o]));
     }
-    // 8. Orientation.
     ProfileInfo info;
     const double a0 = signedArea(loops[0]);
     info.outerCCW = a0 > 0;
@@ -613,4 +610,4 @@ Result<ProfileInfo> validateProfile(const Profile& p, Profile* normalized) {
     return info;
 }
 
-}  // namespace construe::kernel
+}

@@ -1,0 +1,788 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 1,
+  "id": "riveted-joint",
+  "title": "Заклёпочное соединение",
+  "description": "Заклёпка библиотеки любого вида (с полукруглой, плоской, потайной головкой; сплошные и повышенной точности; «слепые» с вытяжным сердечником) через пакет деталей: отверстие на 0,1 мм больше диаметра стержня, под потайную головку — с зенковкой по головке; длина — наименьшая стандартная, не меньше толщины пакета плюс выступ под замыкающую полукруглую головку 1,25·d (Анурьев В. И., т. III, «Заклёпочные соединения»), у «слепой» — строка по диапазону толщины пакета таблицы стандарта (ГОСТ Р ИСО 15977…15982). Заклёпки повышенной точности (ГОСТ 14797, 14798, 14801) — по ГОСТ 14802: отверстие d0, длина по таблице приложения (диапазон толщины пакета), замыкающая головка моделируется — плоская D × h стандарта или потайная (конус 90° в зенковке дальней грани, длина — по объёму зенковки). У остальных заклёпок замыкающая головка не моделируется: заклёпка — заготовка до клёпки.",
+  "section": [
+    "Крепёж"
+  ],
+  "inputs": [
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Грань под закладную головку"
+    },
+    {
+      "id": "hole",
+      "type": "cylinder",
+      "title": "Ось отверстия",
+      "optional": true
+    },
+    {
+      "id": "point",
+      "type": "point",
+      "title": "Точка на грани",
+      "optional": true,
+      "face": "face"
+    },
+    {
+      "id": "farFace",
+      "type": "face",
+      "title": "Дальняя грань пакета",
+      "optional": true
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "hole",
+    "point": "point",
+    "packEnd": "farFace",
+    "packEndRequired": true
+  },
+  "pack": {
+    "probe": "d"
+  },
+  "choices": [
+    {
+      "id": "rivet",
+      "title": "Заклёпка",
+      "type": "table",
+      "query": [
+        {
+          "kind": [
+            "rivet"
+          ],
+          "columns": [
+            "d",
+            "L"
+          ]
+        },
+        {
+          "kind": [
+            "rivetPrecise"
+          ],
+          "columns": [
+            "d",
+            "L",
+            "d0",
+            "Du",
+            "hu",
+            "smin",
+            "smax"
+          ]
+        },
+        {
+          "kind": [
+            "countersunkRivet"
+          ],
+          "columns": [
+            "d",
+            "L",
+            "D",
+            "H"
+          ]
+        },
+        {
+          "kind": [
+            "countersunkRivetStepped"
+          ],
+          "columns": [
+            "d",
+            "L",
+            "D1",
+            "H1",
+            "b",
+            "d0",
+            "Du",
+            "hu",
+            "smin",
+            "smax"
+          ]
+        },
+        {
+          "kind": [
+            "blindRivet"
+          ],
+          "columns": [
+            "d",
+            "L",
+            "D",
+            "H",
+            "gmin",
+            "gmax"
+          ]
+        },
+        {
+          "kind": [
+            "blindRivetCountersunk"
+          ],
+          "columns": [
+            "d",
+            "L",
+            "D",
+            "H",
+            "gmin",
+            "gmax"
+          ]
+        }
+      ],
+      "default": "lib:gost-10299.rivet"
+    },
+    {
+      "id": "d",
+      "title": "Диаметр",
+      "type": "value",
+      "from": {
+        "table": "$rivet",
+        "column": "d"
+      },
+      "label": "{value}",
+      "default": "4 mm"
+    },
+    {
+      "id": "upset",
+      "title": "Замыкающая головка (повышенной точности)",
+      "type": "list",
+      "options": [
+        "flat",
+        "countersunk"
+      ],
+      "labels": [
+        "Плоская (ГОСТ 14802)",
+        "Потайная"
+      ],
+      "default": "flat"
+    }
+  ],
+  "rules": [
+    {
+      "let": "dh",
+      "expr": "d + 0.1 mm"
+    },
+    {
+      "let": "Lmin",
+      "expr": "pack.thickness + 1.25 * d",
+      "when": [
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivetCountersunk"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "rivetPrecise"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivetStepped"
+        ]
+      ]
+    },
+    {
+      "select": "f",
+      "table": "$rivet",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "L",
+          ">=",
+          "Lmin"
+        ]
+      ],
+      "order": [
+        "L",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivetCountersunk"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "rivetPrecise"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivetStepped"
+        ]
+      ]
+    },
+    {
+      "select": "f",
+      "table": "$rivet",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "gmin",
+          "<=",
+          "pack.thickness"
+        ],
+        [
+          "gmax",
+          ">=",
+          "pack.thickness"
+        ]
+      ],
+      "order": [
+        "gmax",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "rivet.kind",
+          "!=",
+          "rivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivetStepped"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "rivetPrecise"
+        ]
+      ]
+    },
+    {
+      "select": "f",
+      "table": "$rivet",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "smin",
+          "<=",
+          "pack.thickness"
+        ],
+        [
+          "smax",
+          ">=",
+          "pack.thickness"
+        ]
+      ],
+      "order": [
+        "smax",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "rivet.kind",
+          "!=",
+          "rivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivetCountersunk"
+        ],
+        [
+          "upset",
+          "=",
+          "flat"
+        ]
+      ]
+    },
+    {
+      "select": "g",
+      "table": "$rivet",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ],
+      "order": [
+        "L",
+        "asc"
+      ],
+      "when": [
+        [
+          "rivet.kind",
+          "!=",
+          "rivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivetCountersunk"
+        ],
+        [
+          "upset",
+          "=",
+          "countersunk"
+        ]
+      ]
+    },
+    {
+      "let": "hk",
+      "expr": "min((g.Du - d) / 2, pack.thickness / 2)",
+      "when": [
+        [
+          "rivet.kind",
+          "!=",
+          "rivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivetCountersunk"
+        ],
+        [
+          "upset",
+          "=",
+          "countersunk"
+        ]
+      ]
+    },
+    {
+      "let": "Lmin",
+      "expr": "g.d0^2 / d^2 * pack.thickness + 4 * hk * ((d / 2)^2 + d / 2 * (d / 2 + hk) + (d / 2 + hk)^2) / (3 * d^2)",
+      "when": [
+        [
+          "rivet.kind",
+          "!=",
+          "rivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivetCountersunk"
+        ],
+        [
+          "upset",
+          "=",
+          "countersunk"
+        ]
+      ]
+    },
+    {
+      "select": "f",
+      "table": "$rivet",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "L",
+          ">=",
+          "Lmin"
+        ]
+      ],
+      "order": [
+        "L",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "rivet.kind",
+          "!=",
+          "rivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivetCountersunk"
+        ],
+        [
+          "upset",
+          "=",
+          "countersunk"
+        ]
+      ]
+    },
+    {
+      "let": "dh",
+      "expr": "f.d0",
+      "when": [
+        [
+          "rivet.kind",
+          "!=",
+          "rivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivetCountersunk"
+        ]
+      ]
+    },
+    {
+      "let": "uT",
+      "expr": "0 mm"
+    },
+    {
+      "let": "uT",
+      "expr": "pack.thickness",
+      "when": [
+        [
+          "rivet.kind",
+          "!=",
+          "rivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivetCountersunk"
+        ]
+      ]
+    },
+    {
+      "let": "uk",
+      "expr": "0"
+    },
+    {
+      "let": "uk",
+      "expr": "1",
+      "when": [
+        [
+          "rivet.kind",
+          "!=",
+          "rivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivetCountersunk"
+        ],
+        [
+          "upset",
+          "=",
+          "countersunk"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "hole",
+      "type": "cut",
+      "title": "Отверстие под заклёпку",
+      "parts": "pack",
+      "when": [
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivetStepped"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivetCountersunk"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "pack.thickness + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.thickness + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "holeCountersunk",
+      "type": "cut",
+      "title": "Отверстие с зенковкой",
+      "parts": "pack",
+      "when": [
+        [
+          "rivet.kind",
+          "!=",
+          "rivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivetStepped"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "rivetPrecise"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "f.D / 2 + (f.D - d) / (2 * f.H) * 1 mm",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "f.H * (f.D - dh) / (f.D - d)"
+          ],
+          [
+            "dh / 2",
+            "pack.thickness + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.thickness + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "holeStepped",
+      "type": "cut",
+      "title": "Отверстие с зенковкой",
+      "parts": "pack",
+      "when": [
+        [
+          "rivet.kind",
+          "=",
+          "countersunkRivetStepped"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "f.D1 / 2",
+            "-1 mm"
+          ],
+          [
+            "f.D1 / 2",
+            "f.b"
+          ],
+          [
+            "dh / 2",
+            "f.b + (f.H1 - f.b) * (f.D1 - dh) / (f.D1 - d)"
+          ],
+          [
+            "dh / 2",
+            "pack.thickness + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.thickness + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "holeUpset",
+      "type": "cut",
+      "title": "Зенковка под потайную замыкающую головку",
+      "parts": "pack",
+      "when": [
+        [
+          "rivet.kind",
+          "!=",
+          "rivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "countersunkRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivet"
+        ],
+        [
+          "rivet.kind",
+          "!=",
+          "blindRivetCountersunk"
+        ],
+        [
+          "upset",
+          "=",
+          "countersunk"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "pack.thickness - hk + (dh - d) / 2"
+          ],
+          [
+            "dh / 2",
+            "pack.thickness - hk + (dh - d) / 2"
+          ],
+          [
+            "d / 2 + hk + 1 mm",
+            "pack.thickness + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.thickness + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "rivet",
+      "type": "part",
+      "title": "Заклёпка",
+      "table": "$rivet",
+      "row": "f",
+      "z": "0 mm",
+      "direction": "out",
+      "vars": {
+        "T": "uT",
+        "csk": "uk"
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "Анурьев В. И. Справочник конструктора-машиностроителя, 9-е изд., 2006, т. III",
+      "table": "«Заклёпочные соединения»",
+      "note": "правила отверстия (на 0,1 мм больше диаметра заклёпки) и выступа под замыкающую полукруглую головку (1,25·d); размеры — только из пакетов библиотеки"
+    }
+  ]
+}

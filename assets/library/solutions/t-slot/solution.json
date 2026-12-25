@@ -1,0 +1,205 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 1,
+  "id": "t-slot",
+  "title": "Паз T-образный",
+  "description": "T-образный паз ГОСТ 1574 (ширина a, нижняя часть b × c, глубина h) через точку грани, вдоль оси X или Y рамки (solutions.md §12.4).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "inputs": [
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Грань"
+    },
+    {
+      "id": "point",
+      "type": "point",
+      "title": "Точка",
+      "face": "face"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "point": "point"
+  },
+  "choices": [
+    {
+      "id": "a",
+      "title": "Ширина паза a",
+      "type": "value",
+      "from": {
+        "table": "slots",
+        "column": "a"
+      },
+      "label": "{value}",
+      "default": "18 mm"
+    },
+    {
+      "id": "direction",
+      "title": "Направление",
+      "type": "list",
+      "options": [
+        "x",
+        "y"
+      ],
+      "labels": [
+        "Вдоль X",
+        "Вдоль Y"
+      ],
+      "default": "x"
+    },
+    {
+      "id": "length",
+      "title": "Длина паза",
+      "type": "length",
+      "default": "100 mm"
+    }
+  ],
+  "tables": [
+    {
+      "id": "slots",
+      "title": "ГОСТ 1574",
+      "file": "slots-1574.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "s",
+      "table": "slots",
+      "where": [
+        [
+          "a",
+          "=",
+          "a"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "neckX",
+      "type": "cut",
+      "title": "Паз",
+      "parts": "face",
+      "when": [
+        [
+          "direction",
+          "=",
+          "x"
+        ]
+      ],
+      "tool": {
+        "box": {
+          "x": [
+            "-length / 2",
+            "length / 2"
+          ],
+          "y": [
+            "-s.a / 2",
+            "s.a / 2"
+          ],
+          "z": [
+            "-1 mm",
+            "s.h - s.c"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bottomX",
+      "type": "cut",
+      "title": "Паз",
+      "parts": "face",
+      "when": [
+        [
+          "direction",
+          "=",
+          "x"
+        ]
+      ],
+      "tool": {
+        "box": {
+          "x": [
+            "-length / 2",
+            "length / 2"
+          ],
+          "y": [
+            "-s.b / 2",
+            "s.b / 2"
+          ],
+          "z": [
+            "s.h - s.c",
+            "s.h"
+          ]
+        }
+      }
+    },
+    {
+      "id": "neckY",
+      "type": "cut",
+      "title": "Паз",
+      "parts": "face",
+      "when": [
+        [
+          "direction",
+          "=",
+          "y"
+        ]
+      ],
+      "tool": {
+        "box": {
+          "x": [
+            "-s.a / 2",
+            "s.a / 2"
+          ],
+          "y": [
+            "-length / 2",
+            "length / 2"
+          ],
+          "z": [
+            "-1 mm",
+            "s.h - s.c"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bottomY",
+      "type": "cut",
+      "title": "Паз",
+      "parts": "face",
+      "when": [
+        [
+          "direction",
+          "=",
+          "y"
+        ]
+      ],
+      "tool": {
+        "box": {
+          "x": [
+            "-s.b / 2",
+            "s.b / 2"
+          ],
+          "y": [
+            "-length / 2",
+            "length / 2"
+          ],
+          "z": [
+            "s.h - s.c",
+            "s.h"
+          ]
+        }
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 1574-91 (ISO 299)",
+      "table": "Т-образные пазы — slots-1574.csv",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из своих таблиц и hole-tables.json"
+    }
+  ]
+}

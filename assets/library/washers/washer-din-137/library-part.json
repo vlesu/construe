@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-137.washer",
+  "title": "Шайба пружинная выпуклая",
+  "description": "Модель: плоское кольцо (внутренний диаметр d1, наружный d2, толщина s) на плоскости «Сверху»; изгиб (высота h) и разрез не моделируются.",
+  "section": [
+    "Крепёж",
+    "Шайбы"
+  ],
+  "standards": [
+    {
+      "code": "DIN 137",
+      "year": 1985
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M6",
+  "designation": "Federscheibe DIN 137 - A {d}",
+  "kind": "springWasher",
+  "source": [
+    {
+      "standard": "DIN 137:1985",
+      "table": "Таблица (форма A)",
+      "note": "стандарт отменён; форма A (выпуклая, gewölbt); пересказы — fasten.it «DIN 137 A» и Reyher (форма A); таблица Aspen «Type A» совпадает с его формой B (волнистой) — не взята; d1 — внутренний наименьший, d2 — наружный номинальный, s — номинальная, h — наибольшая; источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "format": "construe-document",
-  "schemaVersion": 3,
+  "schemaVersion": 8,
   "units": {
     "length": "mm",
     "angle": "deg"
@@ -10,13 +10,15 @@
     "feature": 5,
     "entity": 17,
     "constraint": 16,
-    "variable": 5
+    "variable": 7
   },
   "variables": [
     {"id": "v1", "name": "d", "expr": "10 mm", "comment": "Номинальный диаметр резьбы болта, винта, шпильки"},
     {"id": "v2", "name": "d1", "expr": "10.2 mm", "comment": "Внутренний диаметр (d стандарта)"},
     {"id": "v3", "name": "b", "expr": "3 mm", "comment": "Ширина сечения"},
-    {"id": "v4", "name": "s", "expr": "3 mm", "comment": "Толщина сечения"}
+    {"id": "v4", "name": "s", "expr": "3 mm", "comment": "Толщина сечения"},
+    {"id": "v5", "name": "h1", "expr": "2 * s", "comment": "Высота развода концов h1 = 2s ± 15 % (черт. 1, справочная; модель сжата до толщины s)"},
+    {"id": "v6", "name": "h1min", "expr": "1.65 * s", "comment": "Наименьшая высота развода концов после трёхкратного сжатия (п. 2.10)"}
   ],
   "elements": [
     {

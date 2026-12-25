@@ -1,0 +1,144 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 8,
+    "entity": 9,
+    "constraint": 9,
+    "variable": 9
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "76×3-45×2,5", "comment": "Обозначение типоразмера: D × T-D1 × T1"},
+    {"id": "v2", "name": "DN", "type": "string", "expr": "65", "comment": "Условный проход"},
+    {"id": "v3", "name": "D", "expr": "76 mm", "comment": "Наружный диаметр большего торца"},
+    {"id": "v4", "name": "T", "expr": "3 mm", "comment": "Толщина стенки большего торца"},
+    {"id": "v5", "name": "D1", "expr": "45 mm", "comment": "Наружный диаметр меньшего торца"},
+    {"id": "v6", "name": "T1", "expr": "2.5 mm", "comment": "Толщина стенки меньшего торца"},
+    {"id": "v7", "name": "L", "expr": "70 mm", "comment": "Длина перехода"},
+    {"id": "v8", "name": "mass", "expr": "0.4", "comment": "Масса, кг (справочная; нет в таблице — пусто)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Переход",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "plane",
+          "name": "Плоскость1",
+          "suppressed": false,
+          "mode": "offset",
+          "ref": {
+            "datum": "plane:top"
+          },
+          "distance": "L"
+        },
+        {
+          "id": "f2",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 38}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "coincident", "refs": ["e1", "origin"]},
+            {"id": "c2", "type": "diameter", "refs": ["e2"], "value": "D", "driving": true}
+          ]
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "feature": "f1"
+          },
+          "entities": [
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "circle", "center": "e3", "r": 22.5}
+          ],
+          "constraints": [
+            {"id": "c3", "type": "coincident", "refs": ["e3", "origin"]},
+            {"id": "c4", "type": "diameter", "refs": ["e4"], "value": "D1", "driving": true}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "loft",
+          "name": "Лофт1",
+          "suppressed": false,
+          "sections": [
+            {
+              "sketch": "f2"
+            },
+            {
+              "sketch": "f3"
+            }
+          ],
+          "operation": "add"
+        },
+        {
+          "id": "f5",
+          "type": "sketch",
+          "name": "Эскиз3",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e5", "type": "point", "x": 0, "y": 0},
+            {"id": "e6", "type": "circle", "center": "e5", "r": 35}
+          ],
+          "constraints": [
+            {"id": "c5", "type": "coincident", "refs": ["e5", "origin"]},
+            {"id": "c6", "type": "diameter", "refs": ["e6"], "value": "D - 2*T", "driving": true}
+          ]
+        },
+        {
+          "id": "f6",
+          "type": "sketch",
+          "name": "Эскиз4",
+          "suppressed": false,
+          "plane": {
+            "feature": "f1"
+          },
+          "entities": [
+            {"id": "e7", "type": "point", "x": 0, "y": 0},
+            {"id": "e8", "type": "circle", "center": "e7", "r": 20}
+          ],
+          "constraints": [
+            {"id": "c7", "type": "coincident", "refs": ["e7", "origin"]},
+            {"id": "c8", "type": "diameter", "refs": ["e8"], "value": "D1 - 2*T1", "driving": true}
+          ]
+        },
+        {
+          "id": "f7",
+          "type": "loft",
+          "name": "Вырез лофтом1",
+          "suppressed": false,
+          "sections": [
+            {
+              "sketch": "f5"
+            },
+            {
+              "sketch": "f6"
+            }
+          ],
+          "operation": "cut"
+        }
+      ]
+    }
+  ]
+}

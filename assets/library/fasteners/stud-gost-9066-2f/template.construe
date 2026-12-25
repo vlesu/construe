@@ -1,0 +1,220 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 7,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 8,
+    "entity": 5,
+    "constraint": 5,
+    "variable": 8
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "20 mm", "comment": "Номинальный диаметр резьбы"},
+    {"id": "v2", "name": "l", "expr": "92 mm", "comment": "Длина шпильки без ввинчиваемого конца (справочная)"},
+    {"id": "v3", "name": "b1", "expr": "28 mm", "comment": "Длина ввинчиваемого резьбового конца"},
+    {"id": "v4", "name": "b", "expr": "40 mm", "comment": "Длина резьбового конца"},
+    {"id": "v5", "name": "P", "expr": "1.5 mm", "comment": "Шаг резьбы (мелкий)"},
+    {"id": "v6", "name": "L", "expr": "120 mm", "comment": "Длина шпильки"},
+    {"id": "v7", "name": "pc", "type": "string", "expr": "ЭП182.IV.2", "comment": "Марка стали, категория, группа качества (для обозначения)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Шпилька",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 10}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "fix", "refs": ["e1"], "target": [0, 0]},
+            {"id": "c2", "type": "diameter", "refs": ["e2"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "l"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "circle", "center": "e3", "r": 10}
+          ],
+          "constraints": [
+            {"id": "c3", "type": "fix", "refs": ["e3"], "target": [0, 0]},
+            {"id": "c4", "type": "diameter", "refs": ["e4"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "extrude",
+          "name": "Выдавливание2",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "direction": "reverse",
+          "end": {
+            "type": "blind",
+            "depth": "b1"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f5",
+          "type": "chamfer",
+          "name": "Фаска1",
+          "suppressed": false,
+          "refHints": {
+            "E{f2.cap(end)|f2.side(e2)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                92,
+                0
+              ],
+              "measure": 62.831853072,
+              "origin": [
+                0,
+                92,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 10
+            },
+            "E{f4.cap(end)|f4.side(e4)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                -28,
+                0
+              ],
+              "measure": 62.831853072,
+              "origin": [
+                0,
+                -28,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 10
+            }
+          },
+          "edges": [
+            "E{f2.cap(end)|f2.side(e2)}",
+            "E{f4.cap(end)|f4.side(e4)}"
+          ],
+          "distance": "P"
+        },
+        {
+          "id": "f6",
+          "type": "thread",
+          "name": "Резьба1",
+          "suppressed": false,
+          "refHints": {
+            "f2.side(e2)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                45.25,
+                0
+              ],
+              "measure": 5686.282702998001,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 10
+            }
+          },
+          "face": "f2.side(e2)",
+          "diameter": "d",
+          "pitch": "P",
+          "length": "b - P"
+        },
+        {
+          "id": "f7",
+          "type": "thread",
+          "name": "Резьба2",
+          "suppressed": false,
+          "refHints": {
+            "f4.side(e4)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                -13.25,
+                0
+              ],
+              "measure": 1665.0441064030001,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 10
+            }
+          },
+          "face": "f4.side(e4)",
+          "diameter": "d",
+          "pitch": "P",
+          "length": "b1 - P",
+          "reverse": true
+        }
+      ]
+    }
+  ]
+}

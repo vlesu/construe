@@ -1,0 +1,45 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-1440.washer",
+  "title": "Шайба для пальцев",
+  "description": "Модель: плоское кольцо (внутренний диаметр d1, наружный d2, толщина h) на плоскости «Сверху», без фасок. Опорная поверхность — плоскость «Сверху».",
+  "section": [
+    "Крепёж",
+    "Шайбы"
+  ],
+  "standards": [
+    {
+      "code": "DIN 1440",
+      "year": 1974
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "10",
+  "designation": "Scheibe DIN 1440 - {d}",
+  "source": [
+    {
+      "standard": "DIN 1440:1974-07",
+      "table": "Таблица",
+      "note": "стандарт отменён; d — диаметр отверстия (номинальный диаметр пальца, d1 стандарта), d2 — наружный, h — толщина; размер 95 — только у fasten.it, не включён; источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

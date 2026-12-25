@@ -1,10 +1,17 @@
-// Sketch offset as a linked group (spec/sketch.md §2.6.5, S7F-SK-005).
-#include "sketch/offset.h"
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
 
-#include "base/constants.h"
-#include "base/geom2.h"
+#include "sketch/offset.h"
+#include "sketch/curves.h"
+
+#include "base_geom/constants.h"
+#include "base_geom/geom2.h"
+#include "base_geom/spline.h"
+#include "sketch/sketch.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cmath>
 #include <functional>
 #include <map>
@@ -16,26 +23,49 @@ namespace construe::sketch {
 namespace {
 
 using geom2::cross2;
-constexpr int ARC_SAMPLES = 16;  // chords per arc in the inside / area tests (§2.6.5)
+constexpr int ARC_SAMPLES = 16;
 
-// Offset source or contour curve: a line, an arc (counterclockwise a → b) or a circle.
 struct Curve {
-    enum Kind { Line, Arc, Circle };
+    enum Kind { Line, Arc, Circle, Spline };
     std::string id;
     Kind kind = Line;
     Point2 a = Point2::Zero(), b = Point2::Zero(), c = Point2::Zero();
     double r = 0;
-    std::string pa, pb;  // end point IDs (none for a projection)
+    std::string pa, pb;
     bool construction = false;
+    spline::Curve sc;
+    bool closedSelf() const { return kind == Circle || (kind == Spline && sc.periodic); }
 };
+
+std::pair<Point2, Point2> midAndLeft(const Curve& k) {
+    if (k.kind == Curve::Line) return {(k.a + k.b) / 2, geom2::perp(k.b - k.a).normalized()};
+    if (k.kind == Curve::Spline) {
+        const spline::Flat f = spline::expand(k.sc);
+        Point2 d[3];
+        spline::derivs(f, (f.a + f.b) / 2, d);
+        return {d[0], geom2::perp(d[1]).normalized()};
+    }
+    const double sw = k.kind == Curve::Circle ? TWO_PI : geom2::ccwSweepPositive(geom2::angleOf(k.c, k.a), geom2::angleOf(k.c, k.b));
+    const double a0 = std::atan2((k.a - k.c).y(), (k.a - k.c).x()) + sw / 2;
+    const Point2 mid = k.c + k.r * Point2(std::cos(a0), std::sin(a0));
+    return {mid, (k.c - mid).normalized()};
+}
 
 double sweepOf(const Curve& k) {
     return geom2::ccwSweepPositive(geom2::angleOf(k.c, k.a), geom2::angleOf(k.c, k.b));
 }
 
-// Points along the curve in its own direction (a line — its ends, an arc — ARC_SAMPLES chords).
 std::vector<Point2> samples(const Curve& k) {
     if (k.kind == Curve::Line) return {k.a, k.b};
+    if (k.kind == Curve::Spline) {
+        const spline::Flat f = spline::expand(k.sc);
+        const auto br = spline::breaks(f);
+        std::vector<Point2> v{spline::eval(f, br.front())};
+        for (size_t s = 0; s + 1 < br.size(); ++s)
+            for (int i = 1; i <= spline::SPLINE_SPAN_SAMPLES; ++i)
+                v.push_back(spline::eval(f, br[s] + (br[s + 1] - br[s]) * i / spline::SPLINE_SPAN_SAMPLES));
+        return v;
+    }
     const double a0 = std::atan2((k.a - k.c).y(), (k.a - k.c).x());
     const double sw = k.kind == Curve::Circle ? TWO_PI : sweepOf(k);
     std::vector<Point2> v;
@@ -66,18 +96,23 @@ std::optional<Curve> curveOf(const SketchData& s, const std::string& id) {
         const auto c = pos(e->center);
         if (!c) return std::nullopt;
         k.kind = Curve::Circle, k.c = *c, k.r = e->r;
+    } else if (e->type == EntityType::Bezier || e->type == EntityType::BSpline) {
+        for (const auto& q : e->poles)
+            if (!pos(q)) return std::nullopt;
+        k.kind = Curve::Spline;
+        k.sc = splineCurve(*e, SolvedState{}, &s);
+        if (!spline::validate(k.sc).empty()) return std::nullopt;
+        if (!k.sc.periodic) k.a = k.sc.poles.front(), k.b = k.sc.poles.back(), k.pa = e->poles.front(), k.pb = e->poles.back();
+        return k;
     } else if (e->type == EntityType::Projected) {
-        const auto it = s.projections.find(id);
-        if (it == s.projections.end()) return std::nullopt;
-        const Projection& g = it->second;
-        if (g.kind == Projection::Kind::Line) {
-            k.kind = Curve::Line, k.a = Point2(g.x1, g.y1), k.b = Point2(g.x2, g.y2);
-        } else if (g.kind == Projection::Kind::Arc) {
-            k.kind = Curve::Arc, k.c = Point2(g.cx, g.cy), k.r = g.r, k.a = Point2(g.sx, g.sy), k.b = Point2(g.ex, g.ey);
-        } else if (g.kind == Projection::Kind::Circle) {
-            k.kind = Curve::Circle, k.c = Point2(g.cx, g.cy), k.r = g.r;
+        const auto g = acceptsElement(s, SketchOp::Offset, id) ? geometryOf(s, id) : std::nullopt;
+        if (!g) return std::nullopt;
+        if (g->kind == ElementGeometry::Kind::Line) {
+            k.kind = Curve::Line, k.a = g->a, k.b = g->b;
+        } else if (g->kind == ElementGeometry::Kind::Arc) {
+            k.kind = Curve::Arc, k.c = g->c, k.r = g->r, k.a = g->a, k.b = g->b;
         } else {
-            return std::nullopt;
+            k.kind = Curve::Circle, k.c = g->c, k.r = g->r;
         }
     } else {
         return std::nullopt;
@@ -87,15 +122,12 @@ std::optional<Curve> curveOf(const SketchData& s, const std::string& id) {
     return k;
 }
 
-// Joints of curve ends (§2.6.5): end 2k — the start of curve k, 2k+1 — its end; circles have no ends. node[end] —
-// the joint representative, at[node] — the ends meeting there.
 struct Joints {
     std::vector<int> node;
     std::map<int, std::vector<int>> at;
 };
 
 Joints joinEnds(const SketchData* s, const std::vector<Curve>& cs) {
-    // Coincidence clusters of points (transitive).
     std::map<std::string, std::string> root;
     std::function<std::string(const std::string&)> find = [&](const std::string& x) -> std::string {
         auto it = root.find(x);
@@ -116,9 +148,9 @@ Joints joinEnds(const SketchData* s, const std::vector<Curve>& cs) {
     auto endPos = [&](int e) { return e % 2 ? cs[e / 2].b : cs[e / 2].a; };
     auto endId = [&](int e) { return e % 2 ? cs[e / 2].pb : cs[e / 2].pa; };
     for (int i = 0; i < n; ++i) {
-        if (cs[i / 2].kind == Curve::Circle) continue;
+        if (cs[i / 2].closedSelf()) continue;
         for (int j = i + 1; j < n; ++j) {
-            if (cs[j / 2].kind == Curve::Circle) continue;
+            if (cs[j / 2].closedSelf()) continue;
             const std::string pi = endId(i), pj = endId(j);
             const bool same = (!pi.empty() && !pj.empty() && find(pi) == find(pj)) || (endPos(i) - endPos(j)).norm() <= OFFSET_JOINT_TOL;
             if (same) uf[top(i)] = top(j);
@@ -128,12 +160,11 @@ Joints joinEnds(const SketchData* s, const std::vector<Curve>& cs) {
     out.node.resize(n);
     for (int i = 0; i < n; ++i) {
         out.node[i] = top(i);
-        if (cs[i / 2].kind != Curve::Circle) out.at[out.node[i]].push_back(i);
+        if (!cs[i / 2].closedSelf()) out.at[out.node[i]].push_back(i);
     }
     return out;
 }
 
-// The other end at the joint of end e: -1 — none.
 int otherEnd(const Joints& g, int e) {
     const auto it = g.at.find(g.node[e]);
     if (it == g.at.end()) return -1;
@@ -142,16 +173,6 @@ int otherEnd(const Joints& g, int e) {
     return -1;
 }
 
-bool insidePolygon(const std::vector<Point2>& poly, const Point2& q) {
-    bool inside = false;
-    for (size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++)
-        if ((poly[i].y() > q.y()) != (poly[j].y() > q.y()) &&
-            q.x() < (poly[j].x() - poly[i].x()) * (q.y() - poly[i].y()) / (poly[j].y() - poly[i].y()) + poly[i].x())
-            inside = !inside;
-    return inside;
-}
-
-// Polygon of a chain: items (curve, forward) in traversal order.
 std::vector<Point2> chainPolygon(const std::vector<Curve>& cs, const std::vector<std::pair<size_t, bool>>& items) {
     std::vector<Point2> poly;
     for (const auto& [k, fwd] : items) {
@@ -162,7 +183,6 @@ std::vector<Point2> chainPolygon(const std::vector<Curve>& cs, const std::vector
     return poly;
 }
 
-// Intersections of two offset curves (line — through a and b; arc/circle — its circle).
 std::vector<Point2> intersections(const Curve& p, const Curve& q) {
     std::vector<Point2> out;
     if (p.kind == Curve::Line && q.kind == Curve::Line) {
@@ -190,6 +210,66 @@ std::vector<Point2> intersections(const Curve& p, const Curve& q) {
     out.push_back(m + geom2::perp(e) * h);
     out.push_back(m - geom2::perp(e) * h);
     return out;
+}
+
+Point2 offsetAt(const spline::Flat& f, double u, double d) { return spline::offsetPoint(f, f.a + u * (f.b - f.a), d); }
+
+std::optional<double> splineCorner(const spline::Flat& f, double d, double ue, const Curve& q) {
+    auto F = [&](double u) {
+        const Point2 P = offsetAt(f, u, d);
+        if (q.kind == Curve::Line) return cross2((q.b - q.a).normalized(), P - q.a);
+        return (P - q.c).norm() - q.r;
+    };
+    const int spans = std::max<int>(1, int(spline::breaks(f).size()) - 1);
+    const double h = 1.0 / (64.0 * spans);
+    const double fe = F(ue);
+    if (fe == 0) return ue;
+    std::optional<double> best;
+    for (int dir : {-1, 1}) {
+        double ua = ue, fa = fe;
+        for (int i = 1; i * h <= 1.0 + 1e-12; ++i) {
+            const double ub = ue + dir * i * h, fb = F(ub);
+            if (!std::isfinite(fb)) break;
+            if (fa * fb <= 0) {
+                double lo = ua, hi = ub, flo = fa;
+                for (int it = 0; it < 60; ++it) {
+                    const double mid = (lo + hi) / 2, fm = F(mid);
+                    if ((fm <= 0) == (flo <= 0)) lo = mid, flo = fm;
+                    else hi = mid;
+                }
+                const double u = (lo + hi) / 2;
+                if (!best || std::abs(u - ue) < std::abs(*best - ue)) best = u;
+                break;
+            }
+            ua = ub, fa = fb;
+        }
+    }
+    return best;
+}
+
+std::optional<std::pair<double, double>> splinesCorner(const spline::Flat& f1, double d1, double u1e, const spline::Flat& f2, double d2,
+                                                       double u2e) {
+    double u = u1e, v = u2e;
+    auto miss = [&](double a, double b) -> Point2 { return offsetAt(f1, a, d1) - offsetAt(f2, b, d2); };
+    Point2 r = miss(u, v);
+    const double hs = 1e-7;
+    for (int it = 0; it < 30 && r.norm() > 1e-13; ++it) {
+        const Point2 du = (miss(u + hs, v) - miss(u - hs, v)) / (2 * hs), dv = (miss(u, v + hs) - miss(u, v - hs)) / (2 * hs);
+        const double det = cross2(du, dv);
+        if (!(std::abs(det) > 1e-300)) return std::nullopt;
+        double a = cross2(-r, dv) / det, b = cross2(du, -r) / det;
+        bool moved = false;
+        for (int k = 0; k < 20; ++k, a /= 2, b /= 2) {
+            const Point2 rn = miss(u + a, v + b);
+            if (rn.norm() < r.norm()) {
+                u += a, v += b, r = rn, moved = true;
+                break;
+            }
+        }
+        if (!moved) break;
+    }
+    if (r.norm() > OFFSET_JOINT_TOL || std::abs(u - u1e) > 1 || std::abs(v - u2e) > 1) return std::nullopt;
+    return std::make_pair(u, v);
 }
 
 struct Analysis {
@@ -223,16 +303,15 @@ Analysis analyze(const SketchData& s, const std::vector<std::string>& sources, c
     for (size_t i = 0; i < n; ++i) {
         if (visited[i]) continue;
         visited[i] = true;
-        if (an.cs[i].kind == Curve::Circle) {  // a closed chain by itself; "left" of a circle is inward
+        if (an.cs[i].kind == Curve::Circle) {
             out.sigma[i] = -1;
             continue;
         }
         std::vector<std::pair<size_t, bool>> items{{i, true}};
-        bool closed = false;
-        // Forward from the end of source i.
+        bool closed = an.cs[i].closedSelf();
         size_t cur = i;
         bool fwd = true;
-        for (size_t guard = 0; guard <= n; ++guard) {
+        for (size_t guard = 0; guard <= n && !closed; ++guard) {
             const int exitEnd = int(2 * cur + (fwd ? 1 : 0));
             const int other = otherEnd(g, exitEnd);
             if (other < 0) break;
@@ -248,7 +327,7 @@ Analysis analyze(const SketchData& s, const std::vector<std::string>& sources, c
             items.push_back({j, !jEnd});
             cur = j, fwd = !jEnd;
         }
-        if (!closed) {  // backward from the start of source i
+        if (!closed) {
             cur = i, fwd = true;
             for (size_t guard = 0; guard <= n; ++guard) {
                 const int exitEnd = int(2 * cur + (fwd ? 0 : 1));
@@ -263,26 +342,24 @@ Analysis analyze(const SketchData& s, const std::vector<std::string>& sources, c
                 cur = j, fwd = jEnd;
             }
         }
-        int sChain = 1;  // left of the traversal
+        int sChain = 1;
         if (closed) {
             const Curve& k = an.cs[i];
-            Point2 mid, left;
-            double scale = 1;
-            if (k.kind == Curve::Line) {
-                mid = (k.a + k.b) / 2, left = geom2::perp(k.b - k.a).normalized(), scale = (k.b - k.a).norm();
-            } else {
-                const double a0 = std::atan2((k.a - k.c).y(), (k.a - k.c).x()) + sweepOf(k) / 2;
-                mid = k.c + k.r * Point2(std::cos(a0), std::sin(a0)), left = (k.c - mid).normalized(), scale = k.r;
+            const auto [mid, left] = midAndLeft(k);
+            double scale = k.kind == Curve::Line ? (k.b - k.a).norm() : k.r;
+            if (k.kind == Curve::Spline) {
+                Point2 lo = k.sc.poles.front(), hi = lo;
+                for (const auto& q : k.sc.poles) lo = lo.cwiseMin(q), hi = hi.cwiseMax(q);
+                scale = (hi - lo).norm();
             }
-            // Outward: the left of the traversal is inside — offset to the right.
-            if (insidePolygon(chainPolygon(an.cs, items), mid + left * (1e-4 * std::max(1.0, scale)))) sChain = -1;
+            if (geom2::pointInPolygon(chainPolygon(an.cs, items), mid + left * (1e-4 * std::max(1.0, scale)))) sChain = -1;
         }
         for (const auto& [k, f] : items) out.sigma[k] = sChain * (f ? 1 : -1);
     }
     return an;
 }
 
-}  // namespace
+}
 
 OffsetChains offsetChains(const SketchData& s, const std::vector<std::string>& sources, const std::string& selfGroup) {
     return analyze(s, sources, selfGroup).chains;
@@ -313,14 +390,24 @@ OffsetItems offsetItems(const SketchData& s, const std::vector<std::string>& sou
     const size_t n = an.cs.size();
     std::vector<Curve> off = an.cs;
     std::vector<int> side(n);
+    auto isSpline = [&](size_t k) { return an.cs[k].kind == Curve::Spline; };
     for (size_t k = 0; k < n; ++k) {
         side[k] = an.chains.sigma[k] * sg;
         Curve& o = off[k];
         if (o.kind == Curve::Line) {
             const Point2 nl = geom2::perp(o.b - o.a).normalized() * (side[k] * d);
             o.a += nl, o.b += nl;
+        } else if (o.kind == Curve::Spline) {
+            const spline::Edit e = spline::offset(an.cs[k].sc, side[k] * d, OFFSET_CURVE_TOL, OFFSET_CURVE_MAX_POLES);
+            if (!e.error.empty()) {
+                out.error = e.error == "distance" ? "distance" : "sources";
+                if (out.error == "sources") out.errorId = an.cs[k].id;
+                return out;
+            }
+            o.sc = e.curve;
+            if (!o.sc.periodic) o.a = o.sc.poles.front(), o.b = o.sc.poles.back();
         } else {
-            o.r = an.cs[k].r - side[k] * d;  // left of an arc / a circle is towards the center
+            o.r = an.cs[k].r - side[k] * d;
             if (!(o.r > OFFSET_MIN)) {
                 out.error = "distance";
                 return out;
@@ -331,17 +418,45 @@ OffsetItems offsetItems(const SketchData& s, const std::vector<std::string>& sou
             }
         }
     }
-    // Tangent joints (FX12-SK-001): the offset ends meet already; a joint of a curve with an arc carries the offset
-    // across it, so of a run of curves joined by such joints only the first one gets the distance dimension.
-    std::vector<bool> tangentJoint(an.chains.joints.size(), false);
-    for (size_t k = 0; k < an.chains.joints.size(); ++k) {
-        const auto& jt = an.chains.joints[k];
+    const auto& joints = an.chains.joints;
+    std::vector<bool> tangentJoint(joints.size(), false), splineJoint(joints.size(), false), cornerJoint(joints.size(), false);
+    std::vector<double> lo(n, 0.0), hi(n, 1.0);
+    std::vector<int> freeEnds(n, 0);
+    auto setEnd = [&](size_t k, bool end, double u) {
+        (end ? hi[k] : lo[k]) = u;
+        freeEnds[k] |= end ? 2 : 1;
+    };
+    for (size_t k = 0; k < joints.size(); ++k) {
+        const auto& jt = joints[k];
         Point2& q1 = jt.iEnd ? off[jt.i].b : off[jt.i].a;
         Point2& q2 = jt.jEnd ? off[jt.j].b : off[jt.j].a;
         const Point2 m = (q1 + q2) / 2;
-        if ((q1 - q2).norm() <= OFFSET_JOINT_TOL) {  // tangent joint — the offset ends meet already
-            q1 = q2 = m;
-            tangentJoint[k] = off[jt.i].kind == Curve::Arc || off[jt.j].kind == Curve::Arc;
+        splineJoint[k] = isSpline(jt.i) || isSpline(jt.j);
+        if ((q1 - q2).norm() <= OFFSET_JOINT_TOL) {
+            if (!splineJoint[k]) q1 = q2 = m;
+            else if (!isSpline(jt.i)) q1 = q2;
+            else if (!isSpline(jt.j)) q2 = q1;
+            tangentJoint[k] = !splineJoint[k] && (off[jt.i].kind == Curve::Arc || off[jt.j].kind == Curve::Arc);
+            continue;
+        }
+        if (splineJoint[k]) {
+            const size_t sp = isSpline(jt.i) ? jt.i : jt.j;
+            const bool spEnd = sp == jt.i ? jt.iEnd : jt.jEnd;
+            bool ok = false;
+            if (isSpline(jt.i) && isSpline(jt.j)) {
+                const auto r = splinesCorner(spline::expand(an.cs[jt.i].sc), side[jt.i] * d, jt.iEnd ? 1.0 : 0.0, spline::expand(an.cs[jt.j].sc),
+                                             side[jt.j] * d, jt.jEnd ? 1.0 : 0.0);
+                if (r) setEnd(jt.i, jt.iEnd, r->first), setEnd(jt.j, jt.jEnd, r->second), ok = true;
+            } else {
+                const size_t other = sp == jt.i ? jt.j : jt.i;
+                const auto u = splineCorner(spline::expand(an.cs[sp].sc), side[sp] * d, spEnd ? 1.0 : 0.0, off[other]);
+                if (u) setEnd(sp, spEnd, *u), ok = true;
+            }
+            if (!ok) {
+                out.error = "sources", out.errorId = an.cs[sp].id;
+                return out;
+            }
+            cornerJoint[k] = true;
             continue;
         }
         Point2 best = m;
@@ -349,6 +464,29 @@ OffsetItems offsetItems(const SketchData& s, const std::vector<std::string>& sou
         for (const Point2& x : intersections(off[jt.i], off[jt.j]))
             if ((x - m).norm() < bd) bd = (x - m).norm(), best = x;
         q1 = q2 = best;
+    }
+    for (size_t k = 0; k < n; ++k) {
+        if (!freeEnds[k]) continue;
+        if (!(hi[k] > lo[k])) {
+            out.error = "sources", out.errorId = an.cs[k].id;
+            return out;
+        }
+        const spline::Edit e = spline::offset(an.cs[k].sc, side[k] * d, OFFSET_CURVE_TOL, OFFSET_CURVE_MAX_POLES, lo[k], hi[k]);
+        if (!e.error.empty()) {
+            out.error = e.error == "distance" ? "distance" : "sources";
+            if (out.error == "sources") out.errorId = an.cs[k].id;
+            return out;
+        }
+        off[k].sc = e.curve;
+        off[k].a = off[k].sc.poles.front(), off[k].b = off[k].sc.poles.back();
+    }
+    for (size_t k = 0; k < joints.size(); ++k) {
+        if (!cornerJoint[k]) continue;
+        const auto& jt = joints[k];
+        Point2& q1 = jt.iEnd ? off[jt.i].b : off[jt.i].a;
+        Point2& q2 = jt.jEnd ? off[jt.j].b : off[jt.j].a;
+        if (!isSpline(jt.i)) q1 = q2;
+        else if (!isSpline(jt.j)) q2 = q1;
     }
     auto& items = out.items;
     auto point = [&](const std::string& role, const Point2& p) {
@@ -364,20 +502,32 @@ OffsetItems offsetItems(const SketchData& s, const std::vector<std::string>& sou
     };
     auto endRole = [&](size_t k, bool end) {
         const std::string seg = "seg" + std::to_string(k);
+        if (an.cs[k].kind == Curve::Spline) return seg + "/pole" + std::to_string(end ? off[k].sc.poles.size() - 1 : 0);
         return an.cs[k].kind == Curve::Line ? seg + (end ? "/p2" : "/p1") : seg + (end ? "/end" : "/start");
     };
-    // Runs of curves joined by tangent joints (a joint closing a run into a loop carries nothing new and gets no
-    // tangency); each run's dimension sits on its first curve in the order of the sources.
     std::vector<size_t> run(n);
     for (size_t k = 0; k < n; ++k) run[k] = k;
     std::function<size_t(size_t)> root = [&](size_t k) { return run[k] == k ? k : run[k] = root(run[k]); };
-    std::vector<bool> tangency(an.chains.joints.size(), false);
-    for (size_t k = 0; k < an.chains.joints.size(); ++k) {
+    std::vector<bool> tangency(joints.size(), false);
+    for (size_t k = 0; k < joints.size(); ++k) {
         if (!tangentJoint[k]) continue;
-        const size_t a = root(an.chains.joints[k].i), b = root(an.chains.joints[k].j);
+        const size_t a = root(joints[k].i), b = root(joints[k].j);
         if (a == b) continue;
         run[std::max(a, b)] = std::min(a, b);
         tangency[k] = true;
+    }
+    std::map<size_t, std::vector<size_t>> anchorsOf;
+    for (size_t k = 0; k < joints.size(); ++k)
+        if (splineJoint[k] && !cornerJoint[k] && !(isSpline(joints[k].i) && isSpline(joints[k].j)))
+            anchorsOf[root(isSpline(joints[k].i) ? joints[k].j : joints[k].i)].push_back(k);
+    std::map<size_t, size_t> released;
+    for (const auto& [r, ks] : anchorsOf) {
+        if (ks.size() > 2) {
+            const auto& jt = joints[ks[2]];
+            out.error = "sources", out.errorId = an.cs[isSpline(jt.i) ? jt.i : jt.j].id;
+            return out;
+        }
+        if (ks.size() == 2) released[isSpline(joints[ks[0]].i) ? joints[ks[0]].j : joints[ks[0]].i] = ks[0];
     }
     for (size_t k = 0; k < n; ++k) {
         const std::string seg = "seg" + std::to_string(k);
@@ -385,6 +535,18 @@ OffsetItems offsetItems(const SketchData& s, const std::vector<std::string>& sou
         Entity e;
         e.id = "@" + seg;
         std::string dimPoint;
+        if (o.kind == Curve::Spline) {
+            e.type = EntityType::BSpline;
+            for (size_t j = 0; j < o.sc.poles.size(); ++j) {
+                point(seg + "/pole" + std::to_string(j), o.sc.poles[j]);
+                e.poles.push_back("@" + seg + "/pole" + std::to_string(j));
+            }
+            e.degree = o.sc.degree, e.knots = o.sc.knots, e.mults = o.sc.mults, e.periodic = o.sc.periodic;
+            items.push_back({seg, e, std::nullopt});
+            con("rel" + std::to_string(k), "offsetCurve", {an.cs[k].id, "@" + seg}).target =
+                freeEnds[k] ? std::vector<double>{side[k] * d, lo[k], hi[k], double(freeEnds[k])} : std::vector<double>{side[k] * d};
+            continue;
+        }
         if (o.kind == Curve::Line) {
             point(seg + "/p1", o.a), point(seg + "/p2", o.b);
             e.type = EntityType::Line, e.p1 = "@" + seg + "/p1", e.p2 = "@" + seg + "/p2";
@@ -402,9 +564,10 @@ OffsetItems offsetItems(const SketchData& s, const std::vector<std::string>& sou
             point(seg + "/on", o.c + Point2(o.r, 0));
             dimPoint = seg + "/on";
         }
-        con("rel" + std::to_string(k), o.kind == Curve::Line ? "parallel" : "concentric", {an.cs[k].id, "@" + seg});
+        if (!released.count(k)) con("rel" + std::to_string(k), o.kind == Curve::Line ? "parallel" : "concentric", {an.cs[k].id, "@" + seg});
         if (o.kind == Curve::Circle) con("on" + std::to_string(k), "pointOnObject", {"@" + dimPoint, "@" + seg});
-        if (root(k) != k) continue;  // the offset comes through a tangent joint of its run (FX12-SK-001)
+        if (root(k) != k) continue;
+        if (anchorsOf.count(k)) continue;
         Constraint& dim = con("dim" + std::to_string(k), "distance", {"@" + dimPoint, an.cs[k].id});
         dim.value = valueText;
         dim.driving = true;
@@ -413,22 +576,26 @@ OffsetItems offsetItems(const SketchData& s, const std::vector<std::string>& sou
         if (o.kind == Curve::Line) {
             b.side = side[k];
         } else {
-            b.side = o.r > an.cs[k].r ? 1 : -1;  // outside the source
+            b.side = o.r > an.cs[k].r ? 1 : -1;
             dim.arc = "near";
         }
         dim.branch = b;
     }
-    for (size_t k = 0; k < an.chains.joints.size(); ++k) {
-        const auto& jt = an.chains.joints[k];
+    for (size_t k = 0; k < joints.size(); ++k) {
+        const auto& jt = joints[k];
+        if (isSpline(jt.i) && isSpline(jt.j) && !cornerJoint[k]) continue;
         con("join" + std::to_string(k), "coincident", {"@" + endRole(jt.i, jt.iEnd), "@" + endRole(jt.j, jt.jEnd)});
+        if (cornerJoint[k]) continue;
+        if (splineJoint[k]) {
+            const size_t c = isSpline(jt.i) ? jt.j : jt.i, sp = isSpline(jt.i) ? jt.i : jt.j;
+            if (const auto it = released.find(c); it != released.end() && it->second == k && off[c].kind == Curve::Arc)
+                con("tan" + std::to_string(k), "tangent", {"@seg" + std::to_string(c), "@seg" + std::to_string(sp)});
+            continue;
+        }
         if (!tangency[k]) continue;
-        // Tangency at the shared end (sketch.md §2.6.5): pins the joint to the touch point of the two offset curves; a
-        // segment goes first.
         const bool lineFirst = off[jt.i].kind == Curve::Line || off[jt.j].kind != Curve::Line;
         const size_t f = lineFirst ? jt.i : jt.j, g = lineFirst ? jt.j : jt.i;
         Constraint& tc = con("tan" + std::to_string(k), "tangent", {"@seg" + std::to_string(f), "@seg" + std::to_string(g)});
-        // The branch the schema asks for (sketch.md §2.2) by the generated geometry: a segment — the side of the arc
-        // centre (left of p1 → p2 — +1); two arcs — outer touch or which one is inside.
         Branch tb;
         const Curve &cf = off[f], &cg = off[g];
         if (cf.kind == Curve::Line) {
@@ -447,21 +614,29 @@ OffsetItems offsetItems(const SketchData& s, const std::vector<std::string>& sou
 bool derivedOffsetDimension(const SketchData& s, const std::string& constraintId) {
     const Group* g = s.groupOfMember(constraintId);
     if (!g || g->type != "offset") return false;
-    for (const auto& m : g->members)
-        if (m.id == constraintId) return m.role.rfind("dim", 0) == 0 && m.role != "dim0";
-    return false;
+    std::string lead, own;
+    long best = -1;
+    for (const auto& m : g->members) {
+        if (m.role.rfind("dim", 0) != 0) continue;
+        const long i = std::strtol(m.role.c_str() + 3, nullptr, 10);
+        if (best < 0 || i < best) best = i, lead = m.id;
+        if (m.id == constraintId) own = m.id;
+    }
+    return !own.empty() && own != lead;
 }
 
 std::vector<std::string> contourOf(const SketchData& s, const std::string& curve) {
     const auto c0 = curveOf(s, curve);
     if (!c0) return {};
-    if (c0->kind == Curve::Circle) return {curve};
+    if (c0->closedSelf()) return {curve};
     std::vector<Curve> cs;
     size_t start = 0;
     for (const auto& e : s.entities) {
-        if (e.type != EntityType::Line && e.type != EntityType::Arc && e.type != EntityType::Projected) continue;
+        if (e.type != EntityType::Line && e.type != EntityType::Arc && e.type != EntityType::Projected && e.type != EntityType::Bezier &&
+            e.type != EntityType::BSpline)
+            continue;
         const auto k = curveOf(s, e.id);
-        if (!k || k->kind == Curve::Circle || k->construction != c0->construction) continue;
+        if (!k || k->closedSelf() || k->construction != c0->construction) continue;
         if (e.id == curve) start = cs.size();
         cs.push_back(*k);
     }
@@ -483,7 +658,6 @@ std::vector<std::string> contourOf(const SketchData& s, const std::string& curve
 }
 
 std::vector<std::string> edgeContour(const std::vector<std::pair<std::string, Projection>>& curves, const std::string& start) {
-    // 1. Curves (lines, arcs, circles); coinciding ones are one curve (the start one wins, otherwise the first).
     auto near = [](const Point2& a, const Point2& b) { return (a - b).norm() <= OFFSET_JOINT_TOL; };
     auto same = [&](const Curve& p, const Curve& q) {
         if (p.kind != q.kind) return false;
@@ -504,22 +678,19 @@ std::vector<std::string> edgeContour(const std::vector<std::pair<std::string, Pr
         if (dup == cs.end()) cs.push_back(*k);
         else if (name == start) *dup = *k;
     }
-    // 2. The start curve.
     size_t s0 = cs.size();
     for (size_t k = 0; k < cs.size(); ++k)
         if (cs[k].id == start) s0 = k;
     if (s0 == cs.size()) return {};
     if (cs[s0].kind == Curve::Circle) return {start};
-    // 3. Face tracing of the planar graph, to the left and to the right.
     const Joints g = joinEnds(nullptr, cs);
-    // Tangent of curve k in the traversal direction (fwd — its own) at its traversal start (atEnd = false) or end.
     auto tangent = [&](size_t k, bool fwd, bool atEnd) -> Point2 {
         const Curve& c = cs[k];
         Point2 t;
         if (c.kind == Curve::Line) {
             t = (c.b - c.a).normalized();
         } else {
-            const bool atB = fwd == atEnd;  // the point: b — the traversal end going forward, the start going backward
+            const bool atB = fwd == atEnd;
             t = geom2::perp(((atB ? c.b : c.a) - c.c).normalized());
         }
         return fwd ? t : Point2(-t);
@@ -574,4 +745,4 @@ std::vector<std::string> edgeContour(const std::vector<std::pair<std::string, Pr
     return out;
 }
 
-}  // namespace construe::sketch
+}

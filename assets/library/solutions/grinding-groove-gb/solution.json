@@ -1,0 +1,467 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "grinding-groove-gb",
+  "title": "Канавка для выхода шлифовального круга (GB)",
+  "description": "Канавка для выхода шлифовального круга GB/T 6403.5-2008 (табл. 1, рис. 1 а–е) у уступа — для шлифования наружного (ширина b1) или внутреннего (b2) цилиндра, торца (b1) или цилиндра и торца; размер — по диаметру цилиндра или выбранный (solutions.md §12.4).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "standards": [
+    "GB/T 6403.5-2008"
+  ],
+  "inputs": [
+    {
+      "id": "surface",
+      "type": "cylinder",
+      "title": "Шлифуемая поверхность"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Уступ"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "surface"
+  },
+  "choices": [
+    {
+      "id": "side",
+      "title": "Шлифование",
+      "type": "list",
+      "options": [
+        "ext",
+        "int",
+        "extFace",
+        "intFace",
+        "extBoth",
+        "intBoth"
+      ],
+      "labels": [
+        "По наружному цилиндру",
+        "По внутреннему цилиндру",
+        "По наружному торцу",
+        "По внутреннему торцу",
+        "По наружному цилиндру и торцу",
+        "По внутреннему цилиндру и торцу"
+      ],
+      "default": "ext"
+    },
+    {
+      "id": "auto",
+      "title": "Рекомендуемый размер",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "size",
+      "title": "Канавка b1, мм",
+      "type": "value",
+      "from": {
+        "table": "grooves",
+        "column": "b1"
+      },
+      "label": "{value}",
+      "default": "2 mm",
+      "auto": {
+        "choice": "auto",
+        "row": "g"
+      }
+    }
+  ],
+  "tables": [
+    {
+      "id": "grooves",
+      "title": "GB/T 6403.5, канавки на телах вращения",
+      "file": "grooves-6403-5.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "g",
+      "table": "grooves",
+      "where": [
+        [
+          "dmin",
+          "<",
+          "surface.diameter"
+        ],
+        [
+          "dmax",
+          ">=",
+          "surface.diameter"
+        ]
+      ],
+      "when": [
+        [
+          "auto",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "select": "g",
+      "table": "grooves",
+      "where": [
+        [
+          "b1",
+          "=",
+          "size"
+        ]
+      ],
+      "when": [
+        [
+          "auto",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "let": "w",
+      "expr": "g.b1",
+      "when": [
+        [
+          "side",
+          "=",
+          "ext"
+        ]
+      ]
+    },
+    {
+      "let": "w",
+      "expr": "g.b2",
+      "when": [
+        [
+          "side",
+          "=",
+          "int"
+        ]
+      ]
+    },
+    {
+      "let": "w",
+      "expr": "g.b1",
+      "when": [
+        [
+          "side",
+          "=",
+          "extBoth"
+        ]
+      ]
+    },
+    {
+      "let": "w",
+      "expr": "g.b2",
+      "when": [
+        [
+          "side",
+          "=",
+          "intBoth"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "groove",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "surface",
+      "when": [
+        [
+          "side",
+          "=",
+          "ext"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "surface.diameter / 2 + g.r + 1 mm",
+            "0 mm"
+          ],
+          [
+            "(surface.diameter / 2 - g.h) + g.r",
+            "0 mm"
+          ],
+          {
+            "to": [
+              "(surface.diameter / 2 - g.h)",
+              "-(g.r)"
+            ],
+            "through": [
+              "(surface.diameter / 2 - g.h) + g.r - g.r * sqrt(0.5)",
+              "-(g.r) + g.r * sqrt(0.5)"
+            ]
+          },
+          [
+            "(surface.diameter / 2 - g.h)",
+            "-(w) + g.h"
+          ],
+          [
+            "surface.diameter / 2",
+            "-(w)"
+          ],
+          [
+            "surface.diameter / 2 + g.r + 1 mm",
+            "-(w)"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "grooveInt",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "surface",
+      "when": [
+        [
+          "side",
+          "=",
+          "int"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "max(surface.diameter / 2 - g.r - 1 mm, 0 mm)",
+            "0 mm"
+          ],
+          [
+            "(surface.diameter / 2 + g.h) - g.r",
+            "0 mm"
+          ],
+          {
+            "to": [
+              "(surface.diameter / 2 + g.h)",
+              "-(g.r)"
+            ],
+            "through": [
+              "(surface.diameter / 2 + g.h) - g.r + g.r * sqrt(0.5)",
+              "-(g.r) + g.r * sqrt(0.5)"
+            ]
+          },
+          [
+            "(surface.diameter / 2 + g.h)",
+            "-(w) + g.h"
+          ],
+          [
+            "surface.diameter / 2",
+            "-(w)"
+          ],
+          [
+            "max(surface.diameter / 2 - g.r - 1 mm, 0 mm)",
+            "-(w)"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "grooveFace",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "surface",
+      "when": [
+        [
+          "side",
+          "=",
+          "extFace"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "surface.diameter / 2",
+            "-(g.r) - 1 mm"
+          ],
+          [
+            "surface.diameter / 2 + g.b1",
+            "-(g.r) - 1 mm"
+          ],
+          [
+            "surface.diameter / 2 + g.b1",
+            "0 mm"
+          ],
+          [
+            "surface.diameter / 2 + g.b1 - g.h",
+            "g.h"
+          ],
+          [
+            "surface.diameter / 2 + g.r",
+            "g.h"
+          ],
+          {
+            "to": [
+              "surface.diameter / 2",
+              "g.h - g.r"
+            ],
+            "through": [
+              "surface.diameter / 2 + g.r - g.r * sqrt(0.5)",
+              "g.h - g.r + g.r * sqrt(0.5)"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "grooveFaceInt",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "surface",
+      "when": [
+        [
+          "side",
+          "=",
+          "intFace"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "surface.diameter / 2",
+            "-(g.r) - 1 mm"
+          ],
+          [
+            "surface.diameter / 2 - g.b1",
+            "-(g.r) - 1 mm"
+          ],
+          [
+            "surface.diameter / 2 - g.b1",
+            "0 mm"
+          ],
+          [
+            "surface.diameter / 2 - g.b1 + g.h",
+            "g.h"
+          ],
+          [
+            "surface.diameter / 2 - g.r",
+            "g.h"
+          ],
+          {
+            "to": [
+              "surface.diameter / 2",
+              "g.h - g.r"
+            ],
+            "through": [
+              "surface.diameter / 2 - g.r + g.r * sqrt(0.5)",
+              "g.h - g.r + g.r * sqrt(0.5)"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "grooveBoth",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "surface",
+      "when": [
+        [
+          "side",
+          "=",
+          "extBoth"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "surface.diameter / 2 + g.b1",
+            "-(w)"
+          ],
+          [
+            "surface.diameter / 2 + g.b1",
+            "0 mm"
+          ],
+          [
+            "surface.diameter / 2 + g.b1 - g.h",
+            "g.h"
+          ],
+          [
+            "(surface.diameter / 2 - g.h) + g.r",
+            "g.h"
+          ],
+          {
+            "to": [
+              "(surface.diameter / 2 - g.h)",
+              "g.h - g.r"
+            ],
+            "through": [
+              "(surface.diameter / 2 - g.h) + g.r - g.r * sqrt(0.5)",
+              "g.h - g.r + g.r * sqrt(0.5)"
+            ]
+          },
+          [
+            "(surface.diameter / 2 - g.h)",
+            "-(w) + g.h"
+          ],
+          [
+            "surface.diameter / 2",
+            "-(w)"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "grooveBothInt",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "surface",
+      "when": [
+        [
+          "side",
+          "=",
+          "intBoth"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "surface.diameter / 2 - g.b1",
+            "-(w)"
+          ],
+          [
+            "surface.diameter / 2 - g.b1",
+            "0 mm"
+          ],
+          [
+            "surface.diameter / 2 - g.b1 + g.h",
+            "g.h"
+          ],
+          [
+            "(surface.diameter / 2 + g.h) - g.r",
+            "g.h"
+          ],
+          {
+            "to": [
+              "(surface.diameter / 2 + g.h)",
+              "g.h - g.r"
+            ],
+            "through": [
+              "(surface.diameter / 2 + g.h) - g.r + g.r * sqrt(0.5)",
+              "g.h - g.r + g.r * sqrt(0.5)"
+            ]
+          },
+          [
+            "(surface.diameter / 2 + g.h)",
+            "-(w) + g.h"
+          ],
+          [
+            "surface.diameter / 2",
+            "-(w)"
+          ]
+        ]
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "GB/T 6403.5-2008",
+      "table": "Таблица 1 (канавки для выхода шлифовального круга) — grooves-6403-5.csv",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из своих таблиц"
+    }
+  ]
+}

@@ -1,8 +1,11 @@
-// Text of a variant table: CSV and clipboard (spec/core-api.md §4.3а; S6-PARAM-003). Shared by the variable commands
-// of api and the sizes tables of library packages (spec/library.md §2.2).
-#include "doc/table_text.h"
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
 
-#include "base/strings.h"
+#include "doc/table_text.h"
+#include "doc/document.h"
+
+#include "base_util/strings.h"
 
 #include <algorithm>
 #include <set>
@@ -28,7 +31,7 @@ Error textError(const char* reason, int line, int column) {
     return Error("API_TABLE_TEXT").with("reason", std::string(reason)).with("line", double(line)).with("column", double(column));
 }
 
-}  // namespace
+}
 
 std::string writeTableText(const TableText& t, char delimiter) {
     std::string out = "name";
@@ -43,7 +46,6 @@ std::string writeTableText(const TableText& t, char delimiter) {
 }
 
 Result<TableText> parseTableText(const std::string& text) {
-    // Delimiter — by the first line outside quotes: tab, otherwise ';', otherwise ','.
     char delimiter = ',';
     {
         bool inQ = false, tab = false, semi = false;
@@ -64,7 +66,7 @@ Result<TableText> parseTableText(const std::string& text) {
     int line = 1;
     while (i < text.size()) {
         Record rec{line, {}};
-        while (true) {  // fields of one record
+        while (true) {
             std::string f;
             if (i < text.size() && text[i] == '"') {
                 const int startLine = line;
@@ -85,7 +87,7 @@ Result<TableText> parseTableText(const std::string& text) {
                     f += text[i++];
                 }
                 if (!closed) return textError("quote", startLine, int(rec.fields.size()) + 1);
-                while (i < text.size() && text[i] != delimiter && text[i] != '\n' && text[i] != '\r') ++i;  // after the quote
+                while (i < text.size() && text[i] != delimiter && text[i] != '\n' && text[i] != '\r') ++i;
             } else {
                 while (i < text.size() && text[i] != delimiter && text[i] != '\n' && text[i] != '\r') f += text[i++];
                 f = trim(f, " ");
@@ -104,7 +106,6 @@ Result<TableText> parseTableText(const std::string& text) {
         }
         records.push_back(std::move(rec));
     }
-    // Empty lines at the end are ignored.
     while (!records.empty() && records.back().fields.size() == 1 && records.back().fields[0].empty()) records.pop_back();
     if (records.empty()) return textError("empty", 1, 1);
     const Record& head = records[0];
@@ -129,4 +130,4 @@ Result<TableText> parseTableText(const std::string& text) {
     return out;
 }
 
-}  // namespace construe::doc
+}

@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gb-t-3632.nut",
+  "title": "Гайка шестигранная высокопрочная для стальных конструкций",
+  "description": "Упрощённая модель: шестигранник s × h на плоскости «Сверху» (опорная поверхность), фаска 30° по углам обоих торцов, отверстие под резьбу D1 = d − 5√3/8·P насквозь с условной резьбой; опорный бурт dw × mw и фаска отверстия da не моделируются.",
+  "section": [
+    "Крепёж",
+    "Гайки"
+  ],
+  "standards": [
+    {
+      "code": "GB/T 3632",
+      "year": 2008
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M20",
+  "designation": "{title} GB/T 3632 M{d}",
+  "kind": "nut",
+  "source": [
+    {
+      "standard": "GB/T 3632-2008",
+      "table": "Таблица 4",
+      "note": "все размеры M16…M30, в том числе (M22), (M27); h — m max, s — max; P — таблица 4; da, dw, e, mw, c, допуск биения и масса не вводятся"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или шпилька",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

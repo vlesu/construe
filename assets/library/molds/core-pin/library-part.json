@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "mold.core-pin",
+  "title": "Стержень трубчатого толкателя",
+  "description": "Модель: головка D × k над плоскостью «Сверху», стержень d до полной длины L.",
+  "section": [
+    "Пресс-формы",
+    "Толкатели"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 22080",
+      "year": 1976
+    }
+  ],
+  "keyVariables": [
+    "d",
+    "L"
+  ],
+  "defaultSize": "4×160",
+  "designation": "Стержень {d}×{L}",
+  "source": [
+    {
+      "standard": "текста нет",
+      "table": "структура ГОСТ 22080-76 (стержень с буртом); ряды ГОСТ 6636-69",
+      "note": "d — диаметры отверстий d0 трубчатых толкателей; L — Ra10 от 100 до 250, не больше 50·d; D, k — как у цилиндрического толкателя"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность головки"
+    }
+  ]
+}

@@ -1,0 +1,464 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "clamp-joint",
+  "title": "Клеммовое соединение",
+  "description": "Разрезная ступица (рычаг, шкив) на валу со стяжным винтом ГОСТ Р ИСО 4762 поперёк прорези: прорезь от отверстия ступицы наружу, проходное отверстие с цековкой под головку и резьбовое отверстие в другой половине или гайка ГОСТ ISO 4032; стандарта нет — размеры задаёт пользователь, по умолчанию — по резьбе винта (solutions.md §12.10).",
+  "section": [
+    "Детали соединений"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец ступицы"
+    },
+    {
+      "id": "hub",
+      "type": "cylinder",
+      "title": "Наружный цилиндр ступицы"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "d",
+      "title": "Резьба винта",
+      "type": "value",
+      "from": {
+        "table": "screw4762",
+        "column": "d"
+      },
+      "label": "M{value}",
+      "default": "6 mm"
+    },
+    {
+      "id": "fasten",
+      "title": "Крепление винта",
+      "type": "list",
+      "options": [
+        "thread",
+        "nut"
+      ],
+      "labels": [
+        "Резьба в ступице",
+        "Гайка"
+      ],
+      "default": "thread"
+    },
+    {
+      "id": "slot",
+      "title": "Ширина прорези",
+      "type": "length",
+      "default": "2 mm"
+    },
+    {
+      "id": "autoPos",
+      "title": "Положение винта по резьбе",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "pos",
+      "title": "Расстояние оси винта от оси вала",
+      "type": "length",
+      "default": "15 mm"
+    },
+    {
+      "id": "offset",
+      "title": "Смещение от середины ступицы",
+      "type": "length",
+      "default": "0 mm"
+    },
+    {
+      "id": "angle",
+      "title": "Угол прорези вокруг оси вала, °",
+      "type": "number",
+      "default": "0"
+    }
+  ],
+  "tables": [
+    {
+      "id": "screw4762",
+      "title": "Винт ГОСТ Р ИСО 4762",
+      "library": "gost-r-iso-4762.screw"
+    },
+    {
+      "id": "nut4032",
+      "title": "Гайка ГОСТ ISO 4032",
+      "library": "gost-iso-4032.nut"
+    },
+    {
+      "id": "holes",
+      "builtin": "holes"
+    }
+  ],
+  "rules": [
+    {
+      "select": "hole",
+      "table": "holes",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "let": "Rs",
+      "expr": "shaft.diameter / 2"
+    },
+    {
+      "let": "Rh",
+      "expr": "hub.diameter / 2"
+    },
+    {
+      "let": "a",
+      "expr": "Rs + hole.normal / 2 + 1 mm",
+      "when": [
+        [
+          "autoPos",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "a",
+      "expr": "pos",
+      "when": [
+        [
+          "autoPos",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "let": "yo",
+      "expr": "sqrt(Rh ^ 2 - a ^ 2)"
+    },
+    {
+      "let": "yc",
+      "expr": "yo - hole.cbT"
+    },
+    {
+      "let": "zc",
+      "expr": "face.depth / 2 + offset"
+    },
+    {
+      "select": "n",
+      "table": "nut4032",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ],
+      "when": [
+        [
+          "fasten",
+          "=",
+          "nut"
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "screw4762",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          ">=",
+          "yc + slot / 2 + d"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "fasten",
+          "=",
+          "thread"
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "screw4762",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          ">=",
+          "yc + yo + n.h + 2 * hole.P"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "fasten",
+          "=",
+          "nut"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "slot",
+      "type": "cut",
+      "title": "Прорезь ступицы",
+      "parts": "face",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "box": {
+          "x": [
+            "Rs - 1 mm",
+            "Rh + 1 mm"
+          ],
+          "y": [
+            "-slot / 2",
+            "slot / 2"
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "clearance",
+      "type": "cut",
+      "title": "Проходное отверстие под винт",
+      "parts": "face",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "slot / 2 - 1 mm"
+          ],
+          [
+            "hole.normal / 2",
+            "slot / 2 - 1 mm"
+          ],
+          [
+            "hole.normal / 2",
+            "yo + 1 mm"
+          ],
+          [
+            "0 mm",
+            "yo + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "a",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "y"
+        }
+      },
+      "when": [
+        [
+          "fasten",
+          "=",
+          "thread"
+        ]
+      ]
+    },
+    {
+      "id": "clearanceThrough",
+      "type": "cut",
+      "title": "Проходное отверстие под винт",
+      "parts": "face",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-yo - 1 mm"
+          ],
+          [
+            "hole.normal / 2",
+            "-yo - 1 mm"
+          ],
+          [
+            "hole.normal / 2",
+            "yo + 1 mm"
+          ],
+          [
+            "0 mm",
+            "yo + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "a",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "y"
+        }
+      },
+      "when": [
+        [
+          "fasten",
+          "=",
+          "nut"
+        ]
+      ]
+    },
+    {
+      "id": "counterbore",
+      "type": "cut",
+      "title": "Цековка под головку",
+      "parts": "face",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "yc"
+          ],
+          [
+            "hole.cbD / 2",
+            "yc"
+          ],
+          [
+            "hole.cbD / 2",
+            "yo + 1 mm"
+          ],
+          [
+            "0 mm",
+            "yo + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "a",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "y"
+        }
+      }
+    },
+    {
+      "id": "tapped",
+      "type": "cut",
+      "title": "Резьбовое отверстие под винт",
+      "parts": "face",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-yo - 1 mm"
+          ],
+          [
+            "hole.drill / 2",
+            "-yo - 1 mm"
+          ],
+          [
+            "hole.drill / 2",
+            "1 mm - slot / 2"
+          ],
+          [
+            "0 mm",
+            "1 mm - slot / 2"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "a",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "y"
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "hole.P",
+        "length": "yo - slot / 2"
+      },
+      "when": [
+        [
+          "fasten",
+          "=",
+          "thread"
+        ]
+      ]
+    },
+    {
+      "id": "screw",
+      "type": "part",
+      "title": "Винт стяжной",
+      "table": "screw4762",
+      "row": "p",
+      "x": "a",
+      "y": "yc",
+      "z": "zc",
+      "direction": "y",
+      "angle": "angle * 1 deg"
+    },
+    {
+      "id": "nut",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut4032",
+      "row": "n",
+      "x": "-a",
+      "y": "yo",
+      "z": "zc",
+      "direction": "y",
+      "angle": "angle * 1 deg + 180 deg",
+      "when": [
+        [
+          "fasten",
+          "=",
+          "nut"
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ Р ИСО 4762-2012",
+      "note": "стандарта на соединение нет — схема конструкции; размеры задаёт пользователь, умолчания — по резьбе винта (пакеты библиотеки и hole-tables.json)"
+    },
+    {
+      "standard": "ГОСТ ISO 4032-2014"
+    }
+  ]
+}

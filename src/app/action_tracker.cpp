@@ -1,7 +1,11 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "app/action_tracker.h"
 
-#include "app/expr_field.h"
-#include "app/session_log.h"
+#include "app_widgets/expr_field_api.h"
+#include "app_widgets/session_log_api.h"
 
 #include <QAbstractButton>
 #include <QAbstractItemView>
@@ -32,18 +36,15 @@ namespace construe::app {
 
 namespace {
 
-const char* const TRACED = "construeTraced";  // dynamic property: the object's command signal is subscribed
-// Dynamic property: the command was recorded from the user's input before it ran (ms of the record); its signal
-// within ACTION_TRACE_PRE_MS adds no second record.
+const char* const TRACED = "construeTraced";
 const char* const PRE = "construeTracePre";
 constexpr qint64 ACTION_TRACE_PRE_MS = 2000;
 
-// The command was pre-recorded just now: the flag is taken.
 bool takePre(QObject* o) {
     const QVariant v = o->property(PRE);
     if (!v.isValid()) return false;
     o->setProperty(PRE, QVariant());
-    return actionTrace().now() - v.toLongLong() <= ACTION_TRACE_PRE_MS;
+    return app_widgets::actionTrace().now() - v.toLongLong() <= ACTION_TRACE_PRE_MS;
 }
 
 ActionTracker* g_tracker = nullptr;
@@ -59,7 +60,6 @@ bool inReportWindow(const QWidget* w) {
     return false;
 }
 
-// A widget where the user types text: its keys are never traced.
 bool isTextInput(const QWidget* w) {
     if (!w) return false;
     if (qobject_cast<const QLineEdit*>(w) || qobject_cast<const QTextEdit*>(w) || qobject_cast<const QPlainTextEdit*>(w) ||
@@ -78,7 +78,7 @@ QString fieldText(const QWidget* w) {
     return {};
 }
 
-QString onOff(bool checked) { return checked ? " on" : " off"; }  // i18n-skip: log
+QString onOff(bool checked) { return checked ? " on" : " off"; }
 
 bool tracedWindow(const QWidget* w) {
     if (!w->isWindow()) return false;
@@ -86,10 +86,10 @@ bool tracedWindow(const QWidget* w) {
     return t != Qt::Popup && t != Qt::ToolTip && t != Qt::SplashScreen && !qobject_cast<const QMenu*>(w);
 }
 
-}  // namespace
+}
 
 QString selectionTraceText(const std::set<PickTarget>& selection) {
-    if (selection.empty()) return "selection cleared";  // i18n-skip: log
+    if (selection.empty()) return "selection cleared";
     static const char* const kinds[] = {"none", "face", "edge", "plane", "vertex", "origin", "axis", "region", "weld", "sketch entity"};
     QStringList items;
     int n = 0;
@@ -100,7 +100,7 @@ QString selectionTraceText(const std::set<PickTarget>& selection) {
         if (!t.body.empty()) item += QString::fromStdString(t.body) + "/";
         items << item + QString::fromStdString(t.name);
     }
-    QString out = "selected " + items.join(", ");  // i18n-skip: log
+    QString out = "selected " + items.join(", ");
     if (selection.size() > 10) out += QString(" +%1").arg(selection.size() - 10);
     return out;
 }
@@ -140,10 +140,9 @@ bool ActionTracker::valueTraceable(const QWidget* w) {
     if (qobject_cast<const QAbstractSpinBox*>(w)) return true;
     const auto* l = qobject_cast<const QLineEdit*>(w);
     if (!l || l->echoMode() != QLineEdit::Normal) return false;
-    if (dynamic_cast<const ExprField*>(l)) return true;
+    if (dynamic_cast<const app_widgets::ExprField*>(l)) return true;
     if (qobject_cast<const QIntValidator*>(l->validator()) || qobject_cast<const QDoubleValidator*>(l->validator())) return true;
-    // A plain number with an optional unit: the value of a numeric field without a validator.
-    static const QRegularExpression number(R"(^\s*[-+−]?\d+([.,]\d+)?\s*(mm|мм|°|deg|%)?\s*$)");  // i18n-skip: unit spelling of a typed number
+    static const QRegularExpression number(R"(^\s*[-+−]?\d+([.,]\d+)?\s*(mm|мм|°|deg|%)?\s*$)");
     return number.match(l->text()).hasMatch();
 }
 
@@ -166,23 +165,21 @@ void ActionTracker::trackAction(QAction* a) {
     a->setProperty(TRACED, true);
     connect(a, &QAction::triggered, this, [a](bool checked) {
         if (takePre(a)) return;
-        traceAction("command " + describe(a) + (a->isCheckable() ? onOff(checked) : QString()));  // i18n-skip: log
+        traceAction("command " + describe(a) + (a->isCheckable() ? onOff(checked) : QString()));
     });
 }
 
-// A record made from the user's input before the command runs, so that the command comes before its results (windows,
-// notifications) in the trace; the signal then adds nothing.
 void ActionTracker::preRecordAction(QAction* a) {
     if (!a || !a->isEnabled() || a->isSeparator() || a->menu() || !a->property(TRACED).toBool()) return;
-    traceAction("command " + describe(a) + (a->isCheckable() ? onOff(!a->isChecked() || (a->actionGroup() && a->actionGroup()->isExclusive())) : QString()));  // i18n-skip: log
-    a->setProperty(PRE, QVariant::fromValue<qint64>(actionTrace().now()));
+    traceAction("command " + describe(a) + (a->isCheckable() ? onOff(!a->isChecked() || (a->actionGroup() && a->actionGroup()->isExclusive())) : QString()));
+    a->setProperty(PRE, QVariant::fromValue<qint64>(app_widgets::actionTrace().now()));
 }
 
 void ActionTracker::preRecordButton(QAbstractButton* b) {
     if (!b || !b->isEnabled() || !b->property(TRACED).toBool()) return;
     if (auto* t = qobject_cast<QToolButton*>(b); t && t->defaultAction()) return preRecordAction(t->defaultAction());
-    traceAction("button " + describe(b) + (b->isCheckable() ? onOff(!b->isChecked() || b->autoExclusive()) : QString()));  // i18n-skip: log
-    b->setProperty(PRE, QVariant::fromValue<qint64>(actionTrace().now()));
+    traceAction("button " + describe(b) + (b->isCheckable() ? onOff(!b->isChecked() || b->autoExclusive()) : QString()));
+    b->setProperty(PRE, QVariant::fromValue<qint64>(app_widgets::actionTrace().now()));
 }
 
 void ActionTracker::trackWidget(QWidget* w) {
@@ -190,30 +187,28 @@ void ActionTracker::trackWidget(QWidget* w) {
     if (auto* b = qobject_cast<QAbstractButton*>(w)) {
         w->setProperty(TRACED, true);
         connect(b, &QAbstractButton::clicked, this, [b](bool checked) {
-            // A tool button of an action: the action's record is enough.
             if (const auto* t = qobject_cast<const QToolButton*>(b); t && t->defaultAction()) return;
             if (takePre(b)) return;
-            traceAction("button " + describe(b) + (b->isCheckable() ? onOff(checked) : QString()));  // i18n-skip: log
+            traceAction("button " + describe(b) + (b->isCheckable() ? onOff(checked) : QString()));
         });
     } else if (auto* c = qobject_cast<QComboBox*>(w)) {
         w->setProperty(TRACED, true);
         connect(c, &QComboBox::activated, this, [c](int i) {
-            traceAction("choice " + describe(c) + " «" + c->itemText(i) + "»");  // i18n-skip: log
+            traceAction("choice " + describe(c) + " «" + c->itemText(i) + "»");
         });
     } else if (auto* t = qobject_cast<QTabBar*>(w)) {
         w->setProperty(TRACED, true);
         connect(t, &QTabBar::currentChanged, this, [t](int i) {
             if (i < 0) return;
             QString owner = t->objectName();
-            // Qt's own name of a tab widget's bar (qt_tabwidget_tabbar) says nothing: the tab widget's name instead.
             if ((owner.isEmpty() || owner.startsWith("qt_")) && t->parentWidget() && !t->parentWidget()->objectName().isEmpty())
                 owner = t->parentWidget()->objectName();
-            traceAction("tab " + (owner.isEmpty() ? QString("QTabBar") : owner) + " «" + stripMnemonic(t->tabText(i)) + "»");  // i18n-skip: log
+            traceAction("tab " + (owner.isEmpty() ? QString("QTabBar") : owner) + " «" + stripMnemonic(t->tabText(i)) + "»");
         });
     } else if (auto* s = qobject_cast<QStatusBar*>(w)) {
         w->setProperty(TRACED, true);
         connect(s, &QStatusBar::messageChanged, this, [](const QString& m) {
-            if (!m.isEmpty()) traceAction("status «" + m + "»");  // i18n-skip: log
+            if (!m.isEmpty()) traceAction("status «" + m + "»");
         });
     }
 }
@@ -223,9 +218,8 @@ void ActionTracker::noteFieldLeft(QWidget* w) {
     const QString now = fieldText(w);
     if (qHash(now) == fieldHash_) return;
     fieldHash_ = qHash(now);
-    // The text itself only for numeric and expression fields (privacy, app-ux §10.8).
-    if (valueTraceable(w)) traceAction("field " + describe(w) + " = " + now);  // i18n-skip: log
-    else traceAction("field " + describe(w) + " edited");                      // i18n-skip: log
+    if (valueTraceable(w)) traceAction("field " + describe(w) + " = " + now);
+    else traceAction("field " + describe(w) + " edited");
 }
 
 bool ActionTracker::eventFilter(QObject* watched, QEvent* e) {
@@ -238,18 +232,16 @@ bool ActionTracker::eventFilter(QObject* watched, QEvent* e) {
         break;
     case QEvent::Shortcut: {
         const auto* s = static_cast<QShortcutEvent*>(e);
-        traceAction("key " + s->key().toString(QKeySequence::PortableText));  // i18n-skip: log
+        traceAction("key " + s->key().toString(QKeySequence::PortableText));
         if (auto* a = qobject_cast<QAction*>(watched)) preRecordAction(a);
         break;
     }
     case QEvent::MouseButtonRelease: {
-        // A click on a button or a menu item: the command is recorded before it runs.
         auto* m = static_cast<QMouseEvent*>(e);
         if (m->button() != Qt::LeftButton || !watched->isWidgetType()) break;
         if (auto* menu = qobject_cast<QMenu*>(watched)) {
             preRecordAction(menu->actionAt(m->position().toPoint()));
         } else if (auto* b = qobject_cast<QAbstractButton*>(watched); b && b->isDown() && b->rect().contains(m->position().toPoint())) {
-            // The arrow part of a tool button opens its menu: not a click.
             const auto* t = qobject_cast<const QToolButton*>(b);
             if (!(t && t->menu() && t->popupMode() != QToolButton::DelayedPopup)) preRecordButton(b);
         }
@@ -265,7 +257,7 @@ bool ActionTracker::eventFilter(QObject* watched, QEvent* e) {
         lastKeyTimestamp_ = k->timestamp();
         lastKeyReceiver_ = static_cast<QWidget*>(watched);
         if (auto* menu = qobject_cast<QMenu*>(watched); menu && (k->key() == Qt::Key_Return || k->key() == Qt::Key_Enter)) {
-            preRecordAction(menu->activeAction());  // Enter on a menu item
+            preRecordAction(menu->activeAction());
             break;
         }
         QWidget* focus = QApplication::focusWidget();
@@ -276,7 +268,7 @@ bool ActionTracker::eventFilter(QObject* watched, QEvent* e) {
             break;
         }
         if (key == Qt::Key_Shift || key == Qt::Key_Control || key == Qt::Key_Alt || key == Qt::Key_Meta || key == Qt::Key_unknown) break;
-        traceAction("key " + QKeySequence(k->keyCombination()).toString(QKeySequence::PortableText));  // i18n-skip: log
+        traceAction("key " + QKeySequence(k->keyCombination()).toString(QKeySequence::PortableText));
         break;
     }
     case QEvent::FocusIn:
@@ -293,21 +285,19 @@ bool ActionTracker::eventFilter(QObject* watched, QEvent* e) {
         if (!watched->isWidgetType()) break;
         auto* w = static_cast<QWidget*>(watched);
         auto* m = static_cast<QMouseEvent*>(e);
-        // A propagated copy of the same press (to the parents) is recorded once.
         if (m->timestamp() == lastMouseTimestamp_ && int(e->type()) == lastMouseType_ && lastMouseReceiver_ && w != lastMouseReceiver_ &&
             w->isAncestorOf(lastMouseReceiver_))
             break;
         lastMouseTimestamp_ = m->timestamp();
         lastMouseType_ = int(e->type());
         lastMouseReceiver_ = w;
-        const QString kind = QString(e->type() == QEvent::MouseButtonDblClick ? "double click" : "click") +  // i18n-skip: log
+        const QString kind = QString(e->type() == QEvent::MouseButtonDblClick ? "double click" : "click") +
                              (m->button() == Qt::RightButton ? " right" : m->button() == Qt::MiddleButton ? " middle" : "");
         if (auto* view = qobject_cast<QAbstractItemView*>(w->parentWidget()); view && view->viewport() == w) {
             const QModelIndex i = view->indexAt(m->position().toPoint());
             traceAction(kind + " " + describe(view) + (i.isValid() ? " «" + i.data(Qt::DisplayRole).toString() + "»" : QString(" (empty)")));
             break;
         }
-        // Buttons, menus, tabs and lists are recorded by their signals; text fields — by their values.
         if (qobject_cast<QAbstractButton*>(w) || qobject_cast<QMenu*>(w) || qobject_cast<QTabBar*>(w) || qobject_cast<QComboBox*>(w) ||
             isTextInput(w) || qobject_cast<QAbstractItemView*>(w))
             break;
@@ -320,23 +310,22 @@ bool ActionTracker::eventFilter(QObject* watched, QEvent* e) {
         auto* w = static_cast<QWidget*>(watched);
         if (!tracedWindow(w)) break;
         if (e->type() == QEvent::Show) {
-            traceAction("window shown " + describe(w));  // i18n-skip: log
+            traceAction("window shown " + describe(w));
             if (auto* box = qobject_cast<QMessageBox*>(w)) {
-                // A message shown to the user also goes to the session log.
                 const QString t = box->windowTitle() + ": " + box->text();
                 logSession(box->icon() == QMessageBox::Critical || box->icon() == QMessageBox::Warning ? LogLevel::Warning : LogLevel::Info,
-                           "message " + t);  // i18n-skip: log
-                traceAction("message «" + box->text() + "»");  // i18n-skip: log
+                           "message " + t);
+                traceAction("message «" + box->text() + "»");
             }
             break;
         }
         QString result;
         if (auto* box = qobject_cast<QMessageBox*>(w)) {
-            if (QAbstractButton* b = box->clickedButton()) result = " button «" + stripMnemonic(b->text()) + "»";  // i18n-skip: log
+            if (QAbstractButton* b = box->clickedButton()) result = " button «" + stripMnemonic(b->text()) + "»";
         } else if (auto* d = qobject_cast<QDialog*>(w)) {
-            result = d->result() == QDialog::Accepted ? " accepted" : " rejected";  // i18n-skip: log
+            result = d->result() == QDialog::Accepted ? " accepted" : " rejected";
         }
-        traceAction("window closed " + describe(w) + result);  // i18n-skip: log
+        traceAction("window closed " + describe(w) + result);
         break;
     }
     default:
@@ -345,4 +334,4 @@ bool ActionTracker::eventFilter(QObject* watched, QEvent* e) {
     return QObject::eventFilter(watched, e);
 }
 
-}  // namespace construe::app
+}

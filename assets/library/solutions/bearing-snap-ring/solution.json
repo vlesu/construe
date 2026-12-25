@@ -1,0 +1,266 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "bearing-snap-ring",
+  "title": "Подшипник с упорным кольцом",
+  "description": "Подшипник шариковый радиальный со стопорной канавкой ГОСТ 2893-82 и установочное пружинное кольцо ГОСТ 2893 в расточке корпуса: подшипник по диаметру расточки и серии, кольцо — на торце корпуса или на дне выточки D_b × b_a по ГОСТ 20226-82, подшипник упирается канавкой в кольцо; расточка D через корпус (solutions.md §12.11).",
+  "section": [
+    "Подшипниковые узлы"
+  ],
+  "standards": [
+    "ГОСТ 2893-82",
+    "ГОСТ 2893-2022",
+    "ГОСТ 20226-82"
+  ],
+  "inputs": [
+    {
+      "id": "bore",
+      "type": "cylinder",
+      "title": "Расточка корпуса"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец корпуса"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "bore"
+  },
+  "choices": [
+    {
+      "id": "series",
+      "title": "Серия диаметров",
+      "type": "list",
+      "options": [
+        "3",
+        "4"
+      ],
+      "labels": [
+        "Серия диаметров 3 (средняя)",
+        "Серия диаметров 4 (тяжёлая)"
+      ],
+      "default": "3"
+    },
+    {
+      "id": "seat",
+      "title": "Кольцо",
+      "type": "list",
+      "options": [
+        "face",
+        "recess"
+      ],
+      "labels": [
+        "На торце корпуса",
+        "В выточке корпуса (уступ)"
+      ],
+      "default": "face"
+    }
+  ],
+  "tables": [
+    {
+      "id": "bearings",
+      "title": "Подшипник ГОСТ 2893",
+      "library": "gost-2893.bearing"
+    },
+    {
+      "id": "rings",
+      "title": "Кольцо ГОСТ 2893, серии 1–6",
+      "library": "gost-2893-1-6.snap-ring"
+    },
+    {
+      "id": "recesses",
+      "title": "ГОСТ 20226, черт. 9",
+      "file": "recess-20226.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "b",
+      "table": "bearings",
+      "where": [
+        [
+          "code",
+          "contains",
+          "503"
+        ],
+        [
+          "D",
+          "=",
+          "bore.diameter"
+        ]
+      ],
+      "when": [
+        [
+          "series",
+          "=",
+          "3"
+        ]
+      ]
+    },
+    {
+      "select": "b",
+      "table": "bearings",
+      "where": [
+        [
+          "code",
+          "contains",
+          "504"
+        ],
+        [
+          "D",
+          "=",
+          "bore.diameter"
+        ]
+      ],
+      "when": [
+        [
+          "series",
+          "=",
+          "4"
+        ]
+      ]
+    },
+    {
+      "select": "r",
+      "table": "rings",
+      "where": [
+        [
+          "D",
+          "=",
+          "b.D"
+        ]
+      ]
+    },
+    {
+      "let": "z0",
+      "expr": "0 mm"
+    },
+    {
+      "select": "g",
+      "table": "recesses",
+      "where": [
+        [
+          "d",
+          "=",
+          "b.d"
+        ],
+        [
+          "D",
+          "=",
+          "b.D"
+        ]
+      ],
+      "when": [
+        [
+          "seat",
+          "=",
+          "recess"
+        ]
+      ]
+    },
+    {
+      "let": "z0",
+      "expr": "g.ba",
+      "when": [
+        [
+          "seat",
+          "=",
+          "recess"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "bore",
+      "type": "cut",
+      "title": "Расточка корпуса",
+      "parts": "face",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "b.D / 2",
+            "-1 mm"
+          ],
+          [
+            "b.D / 2",
+            "face.depth + 1 mm"
+          ],
+          [
+            "0 mm",
+            "face.depth + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "recess",
+      "type": "cut",
+      "title": "Выточка под кольцо",
+      "parts": "face",
+      "when": [
+        [
+          "seat",
+          "=",
+          "recess"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "g.Db / 2",
+            "-1 mm"
+          ],
+          [
+            "g.Db / 2",
+            "g.ba"
+          ],
+          [
+            "0 mm",
+            "g.ba"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ring",
+      "type": "part",
+      "title": "Кольцо",
+      "table": "rings",
+      "row": "r",
+      "z": "z0",
+      "direction": "out"
+    },
+    {
+      "id": "bearing",
+      "type": "part",
+      "title": "Подшипник",
+      "table": "bearings",
+      "row": "b",
+      "z": "z0 - r.f - b.a + b.B",
+      "direction": "out"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 2893-82, ГОСТ 2893-2022",
+      "table": "Таблицы подшипников и колец (пакеты библиотеки)",
+      "note": "D, B, a, f — из пакетов библиотеки"
+    },
+    {
+      "standard": "ГОСТ 20226-82",
+      "table": "Таблицы 5–8, черт. 9 (подшипники по ГОСТ 2893) — recess-20226.csv",
+      "note": "D_b наим. и b_a наим. как напечатано — выточка корпуса под установочное кольцо; строки с прочерком в обоих столбцах не включены; ser — серия диаметров таблицы; D_b 110 при 60 × 110 (табл. 6) и 148 при 65 × 140 (табл. 7) напечатаны так (в других таблицах при тех же D — 118 и 151)"
+    }
+  ]
+}

@@ -1,12 +1,16 @@
-// 2D catalog: stage 1 entities and constraints → equations (spec/solver.md §4.2–§4.3, §4.10, §4.14).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "solver/model.h"
 #include "solver/dual.h"
-#include "base/geom2.h"
+#include "base_geom/geom2.h"
 
 #include <algorithm>
 #include <functional>
 #include <cmath>
 #include <limits>
+#include <set>
 #include <type_traits>
 
 namespace construe::solver {
@@ -39,7 +43,6 @@ T normEta(const V2<T>& a, double L) {
     const double e = ETA_REG * L;
     return dsqrt(a.x * a.x + a.y * a.y + T(e * e));
 }
-// Signed distance from P to the line (a, b), positive on the left.
 template <class T>
 T signedDist(const V2<T>& P, const V2<T>& a, const V2<T>& b, double L) {
     const V2<T> d = sub(b, a);
@@ -49,6 +52,21 @@ T signedDist(const V2<T>& P, const V2<T>& a, const V2<T>& b, double L) {
 template <class T>
 V2<T> pt(const T* x, int i) {
     return {x[i], x[i + 1]};
+}
+
+template <class T>
+T ellipsePhi(const V2<T>& P, const V2<T>& o, const V2<T>& u, const T& bb, double L) {
+    const auto w = sub(P, o);
+    const auto a = normEta(u, L);
+    const auto s = dot(w, u) / a;
+    const auto t = cross(u, w) / a;
+    const auto rho = dsqrt((s / a) * (s / a) + (t / bb) * (t / bb));
+    return (rho - T(1.0)) * dsqrt(a * bb);
+}
+
+template <class T>
+T ellipseResidual(const T* x, double L) {
+    return ellipsePhi(pt(x, 0), pt(x, 2), V2<T>{x[4], x[5]}, x[6], L) / L;
 }
 
 template <class F>
@@ -99,10 +117,14 @@ Equation fixation(uint64_t owner, int k, int i, double c) {
     return e;
 }
 
-// Curve parameters for radius formulas: Circle — [ox, oy, r], Arc — [ox, oy, sx, sy].
+Equation rayFix(uint64_t owner, int k, std::pair<int, int> p, double cx, double cy, double tx, double ty, double L) {
+    const double n = std::max(std::hypot(tx - cx, ty - cy), 1e-300), dx = (tx - cx) / n, dy = (ty - cy) / n;
+    return general(owner, k, {p.first, p.second}, [=](const auto* x) { return ((x[0] - cx) * dy - (x[1] - cy) * dx) / L; });
+}
+
 struct CurveParams {
     bool arc = false;
-    std::vector<int> p;  // ox, oy, (r | sx, sy)
+    std::vector<int> p;
 };
 
 CurveParams curveParams(const Model& m, const ModelEntity& e) {
@@ -118,7 +140,6 @@ CurveParams curveParams(const Model& m, const ModelEntity& e) {
     return cp;
 }
 
-// Curve radius from the slice of x starting at offset.
 template <class T>
 T curveR(const T* x, int off, bool arc) {
     if (!arc) return x[off + 2];
@@ -131,7 +152,6 @@ std::vector<int> lineParams(const Model& m, const ModelEntity& l) {
     return {ax, ay, bx, by};
 }
 
-// Ellipse parameters: [ox, oy, ux, uy, b] (§2.3, S4-SKT-004).
 std::vector<int> ellipseParams(const Model& m, const ModelEntity& e) {
     auto [ox, oy] = m.pointParams(e.center);
     return {ox, oy, e.pux, e.puy, e.pb};
@@ -142,11 +162,9 @@ std::vector<int> concat(std::vector<int> a, const std::vector<int>& b) {
     return a;
 }
 
-constexpr int ELLIPSE_TANGENT_SAMPLES = 64;  // §5: samples of τ for the extremum in tangency with an ellipse
-constexpr int ELLIPSE_REFINE_ITER = 60;      // §5: golden-section iterations
+constexpr int ELLIPSE_TANGENT_SAMPLES = 64;
+constexpr int ELLIPSE_REFINE_ITER = 60;
 
-// Closed carrier of a curve or ellipse for tangency with an ellipse (§4.2.22, S4-SKT-007): parameters of the slice
-// x[off …] — Circle [ox, oy, r], Arc [ox, oy, sx, sy], Ellipse [ox, oy, ux, uy, b].
 struct Carrier {
     enum class Kind { Circle, Arc, Ellipse } kind = Kind::Circle;
     int off = 0;
@@ -168,22 +186,13 @@ std::vector<int> carrierParams(const Model& m, const ModelEntity& e) {
     return curveParams(m, e).p;
 }
 
-// Implicit function φ(P) of the carrier: length, positive outside (circle — ‖P − o‖ − R, ellipse — (ρ − 1)·sqrt(a·b)).
 template <class T>
 T carrierPhi(const T* x, const Carrier& c, const V2<T>& P, double L) {
     const V2<T> o = pt(x, c.off);
     if (c.kind != Carrier::Kind::Ellipse) return norm(sub(P, o)) - curveR(x, c.off, c.kind == Carrier::Kind::Arc);
-    const auto w = sub(P, o);
-    const V2<T> u{x[c.off + 2], x[c.off + 3]};
-    const auto a = normEta(u, L);
-    const auto bb = x[c.off + 4];
-    const auto s = dot(w, u) / a;
-    const auto t = cross(u, w) / a;
-    const auto rho = dsqrt((s / a) * (s / a) + (t / bb) * (t / bb));
-    return (rho - T(1.0)) * dsqrt(a * bb);
+    return ellipsePhi(P, o, V2<T>{x[c.off + 2], x[c.off + 3]}, x[c.off + 4], L);
 }
 
-// Point of the carrier at parameter τ (circle — angle, ellipse — o + a·cos τ·û + b·sin τ·v̂).
 template <class T>
 V2<T> carrierAt(const T* x, const Carrier& c, double tau, double L) {
     const V2<T> o = pt(x, c.off);
@@ -195,11 +204,9 @@ V2<T> carrierAt(const T* x, const Carrier& c, double tau, double L) {
     const V2<T> u{x[c.off + 2], x[c.off + 3]};
     const auto a = normEta(u, L);
     const auto bb = x[c.off + 4];
-    // a·cos τ·û + b·sin τ·v̂, û = u/a, v̂ = rot90(û)
     return {o.x + u.x * ct - bb * (u.y / a) * st, o.y + u.y * ct + bb * (u.x / a) * st};
 }
 
-// τ* = argmin (wantMax: argmax) over τ of φ_target(K(τ)) by values (§4.2.22): samples + golden section.
 double extremumTau(const double* x, const Carrier& k, const Carrier& target, bool wantMax, double L) {
     auto f = [&](double tau) {
         const double v = carrierPhi(x, target, carrierAt(x, k, tau, L), L);
@@ -228,7 +235,319 @@ double extremumTau(const double* x, const Carrier& k, const Carrier& target, boo
     return f1 < f2 ? x1 : x2;
 }
 
-// Unit normal of the carrier at its point S (circle — radial, ellipse — normalized gradient (s/a²)û + (t/b²)v̂).
+constexpr int CURVE_DIST_SAMPLES = 256;
+constexpr int ARC_GL_PANELS = 32;
+constexpr int ELLIPSE_GL_POINTS = 8;
+
+double argMin1(const std::function<double(double)>& f, double lo, double hi, bool periodic) {
+    const int N = CURVE_DIST_SAMPLES;
+    const double step = (hi - lo) / (periodic ? N : N - 1);
+    int best = 0;
+    double bestV = std::numeric_limits<double>::infinity();
+    for (int i = 0; i < N; ++i) {
+        const double v = f(lo + i * step);
+        if (v < bestV) bestV = v, best = i;
+    }
+    double a = lo + (best - 1) * step, b = lo + (best + 1) * step;
+    if (!periodic) a = std::max(a, lo), b = std::min(b, hi);
+    const double gr = (std::sqrt(5.0) - 1) / 2;
+    double x1 = b - gr * (b - a), x2 = a + gr * (b - a);
+    double f1 = f(x1), f2 = f(x2);
+    for (int it = 0; it < ELLIPSE_REFINE_ITER; ++it) {
+        if (f1 < f2) {
+            b = x2, x2 = x1, f2 = f1;
+            x1 = b - gr * (b - a), f1 = f(x1);
+        } else {
+            a = x1, x1 = x2, f1 = f2;
+            x2 = a + gr * (b - a), f2 = f(x2);
+        }
+    }
+    const double t = f1 < f2 ? x1 : x2;
+    return f(lo + best * step) < f(t) ? lo + best * step : t;
+}
+
+void ellipseTheta(const double* e, double th, Point2& Q, Point2& D) {
+    const double ux = e[2], uy = e[3], b = e[4], a = std::max(std::hypot(ux, uy), 1e-300);
+    const double wx = -b * uy / a, wy = b * ux / a, c = std::cos(th), s = std::sin(th);
+    Q = Point2(e[0] + c * ux + s * wx, e[1] + c * uy + s * wy);
+    D = Point2(-s * ux + c * wx, -s * uy + c * wy);
+}
+
+template <class T>
+T ellipseThetaOf(const T* e, const V2<T>& P) {
+    const V2<T> u{e[2], e[3]};
+    const auto w = sub(P, pt(e, 0));
+    const auto aa = dot(u, u);
+    return datan2(cross(u, w) / (dsqrt(aa) * e[4]), dot(w, u) / aa);
+}
+
+template <class T>
+T ellipseArcLength(const T* x) {
+    static const double xi[ELLIPSE_GL_POINTS] = {-0.9602898564975363, -0.7966664774136267, -0.5255324099163290, -0.1834346424956498,
+                                                 0.1834346424956498,  0.5255324099163290,  0.7966664774136267,  0.9602898564975363};
+    static const double wi[ELLIPSE_GL_POINTS] = {0.1012285362903763, 0.2223810344533745, 0.3137066458778873, 0.3626837833783620,
+                                                 0.3626837833783620, 0.3137066458778873, 0.2223810344533745, 0.1012285362903763};
+    const T a = dsqrt(x[2] * x[2] + x[3] * x[3]), b = x[4];
+    const T ts = ellipseThetaOf(x, pt(x, 5));
+    T d = ellipseThetaOf(x, pt(x, 7)) - ts;
+    while (value(d) <= 0) d = d + 2 * PI;
+    while (value(d) > 2 * PI) d = d - 2 * PI;
+    T sum = T(0.0);
+    const T h = d / double(ARC_GL_PANELS);
+    for (int k = 0; k < ARC_GL_PANELS; ++k)
+        for (int i = 0; i < ELLIPSE_GL_POINTS; ++i) {
+            const T th = ts + h * (k + (1 + xi[i]) / 2);
+            const T sn = dsin(th), cs = dcos(th);
+            sum = sum + wi[i] / 2 * dsqrt(a * a * sn * sn + b * b * cs * cs);
+        }
+    return sum * h;
+}
+
+spline::Flat splineWith(const spline::Flat& base, const double* x) {
+    spline::Flat f = base;
+    for (size_t i = 0; i < f.P.size(); ++i) f.P[i] = Point2(x[2 * i], x[2 * i + 1]);
+    return f;
+}
+
+double splineLength(const spline::Flat& f) { return spline::length(f, f.a, f.b); }
+
+struct DistRef {
+    enum class Kind { Point, Line, Circle, Arc, Ellipse, Spline } kind = Kind::Point;
+    int off = 0;
+    std::shared_ptr<const spline::Flat> base;
+    int size() const {
+        switch (kind) {
+            case Kind::Point: return 2;
+            case Kind::Line: return 4;
+            case Kind::Circle: return 3;
+            case Kind::Arc: return 4;
+            case Kind::Ellipse: return 5;
+            case Kind::Spline: return 2 * static_cast<int>(base->P.size());
+        }
+        return 0;
+    }
+};
+
+void curvePoint(const double* x, const DistRef& r, double param, Point2& Q, Point2& D) {
+    if (r.kind == DistRef::Kind::Ellipse) {
+        ellipseTheta(x + r.off, param, Q, D);
+        return;
+    }
+    const spline::Flat f = splineWith(*r.base, x + r.off);
+    Point2 dv[3];
+    const double t = f.a + param * (f.b - f.a);
+    spline::derivs(f, t, dv);
+    Q = dv[0], D = dv[1];
+}
+
+struct DistForm {
+    DistRef r0, r1;
+    bool far = false, inside = false;
+    double side = 1;
+    int curves() const { return (r0.kind == DistRef::Kind::Ellipse ? 1 : 0) + 1; }
+    double value(const double* x, const double* par, double L) const {
+        Point2 Q1, D1, Q0, D0;
+        if (r0.kind == DistRef::Kind::Ellipse) {
+            curvePoint(x, r0, par[0], Q0, D0);
+            curvePoint(x, r1, par[1], Q1, D1);
+            return (Q1 - Q0).norm();
+        }
+        curvePoint(x, r1, par[0], Q1, D1);
+        const double* a = x + r0.off;
+        switch (r0.kind) {
+            case DistRef::Kind::Point: return (Point2(a[0], a[1]) - Q1).norm();
+            case DistRef::Kind::Line: {
+                const Point2 A(a[0], a[1]), B(a[2], a[3]), d = B - A;
+                const double dl = std::sqrt(d.squaredNorm() + ETA_REG * L * ETA_REG * L);
+                return side * (d.x() * (Q1 - A).y() - d.y() * (Q1 - A).x()) / dl;
+            }
+            default: {
+                const Point2 o(a[0], a[1]);
+                const double R = r0.kind == DistRef::Kind::Circle ? a[2] : (Point2(a[2], a[3]) - o).norm();
+                const double dd = (Q1 - o).norm();
+                if (inside && side < 0) return R - dd;
+                return far && !inside ? dd + R : dd - R;
+            }
+        }
+    }
+    double perp(const double* x, const double* par, int k, double L) const {
+        Point2 Q1, D1;
+        if (r0.kind == DistRef::Kind::Ellipse) {
+            Point2 Q0, D0;
+            curvePoint(x, r0, par[0], Q0, D0);
+            curvePoint(x, r1, par[1], Q1, D1);
+            const Point2 v = Q1 - Q0, D = k == 0 ? D0 : D1;
+            return v.dot(D) / (L * std::max(D.norm(), 1e-300));
+        }
+        curvePoint(x, r1, par[0], Q1, D1);
+        const double* a = x + r0.off;
+        const double dn = std::max(D1.norm(), 1e-300);
+        if (r0.kind == DistRef::Kind::Line) {
+            const Point2 d = Point2(a[2], a[3]) - Point2(a[0], a[1]);
+            return (d.x() * D1.y() - d.y() * D1.x()) / (std::max(d.norm(), 1e-300) * dn);
+        }
+        return (Q1 - Point2(a[0], a[1])).dot(D1) / (L * dn);
+    }
+    std::vector<double> start(const double* x, double L) const {
+        const bool wantMax = far;
+        auto range = [&](const DistRef& r) { return r.kind == DistRef::Kind::Ellipse ? 2 * PI : 1.0; };
+        auto periodic = [&](const DistRef& r) { return r.kind == DistRef::Kind::Ellipse || r.base->periodic; };
+        if (r0.kind == DistRef::Kind::Ellipse) {
+            double p[2] = {0, 0};
+            const int n = CURVE_DIST_SAMPLES / 4;
+            double best = std::numeric_limits<double>::infinity();
+            for (int i = 0; i < n; ++i)
+                for (int j = 0; j < n; ++j) {
+                    const double q[2] = {2 * PI * i / n, 2 * PI * j / n};
+                    const double v = (wantMax ? -1 : 1) * value(x, q, L);
+                    if (v < best) best = v, p[0] = q[0], p[1] = q[1];
+                }
+            for (int round = 0; round < 6; ++round)
+                for (int k = 0; k < 2; ++k) {
+                    auto f = [&](double t) {
+                        double q[2] = {p[0], p[1]};
+                        q[k] = t;
+                        return (wantMax ? -1 : 1) * value(x, q, L);
+                    };
+                    const double span = 2 * PI / n * (round == 0 ? 2 : 0.5);
+                    double lo = p[k] - span, hi = p[k] + span;
+                    const double gr = (std::sqrt(5.0) - 1) / 2;
+                    double x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo), f1 = f(x1), f2 = f(x2);
+                    for (int it = 0; it < ELLIPSE_REFINE_ITER; ++it) {
+                        if (f1 < f2) hi = x2, x2 = x1, f2 = f1, x1 = hi - gr * (hi - lo), f1 = f(x1);
+                        else lo = x1, x1 = x2, f1 = f2, x2 = lo + gr * (hi - lo), f2 = f(x2);
+                    }
+                    const double t = f1 < f2 ? x1 : x2;
+                    if (f(t) < f(p[k])) p[k] = t;
+                }
+            std::vector<double> out{p[0], p[1]};
+            polish(x, L, out, false);
+            return out;
+        }
+        auto f = [&](double t) {
+            const double q[2] = {t, 0.0};
+            return (wantMax ? -1 : 1) * value(x, q, L);
+        };
+        std::vector<double> out{argMin1(f, 0, range(r1), periodic(r1))};
+        polish(x, L, out, !periodic(r1));
+        return out;
+    }
+    void polish(const double* x, double L, std::vector<double>& out, bool clamp01) const {
+        const int n = static_cast<int>(out.size());
+        std::vector<double> p = out;
+        p.resize(2, 0.0);
+        polishSteps(x, L, p, n, clamp01);
+        out.assign(p.begin(), p.begin() + n);
+    }
+    void polishSteps(const double* x, double L, std::vector<double>& p, int n, bool clamp01) const {
+        auto norm2 = [&](const std::vector<double>& q) {
+            double s = 0;
+            for (int k = 0; k < n; ++k) s += perp(x, q.data(), k, L) * perp(x, q.data(), k, L);
+            return s;
+        };
+        double cur = norm2(p);
+        for (int it = 0; it < 8 && cur > 0; ++it) {
+            const double h = 1e-6;
+            double g[2] = {0, 0}, J[2][2] = {{0, 0}, {0, 0}};
+            for (int k = 0; k < n; ++k) g[k] = perp(x, p.data(), k, L);
+            for (int j = 0; j < n; ++j) {
+                std::vector<double> qp = p, qm = p;
+                qp[j] += h, qm[j] -= h;
+                for (int k = 0; k < n; ++k) J[k][j] = (perp(x, qp.data(), k, L) - perp(x, qm.data(), k, L)) / (2 * h);
+            }
+            std::vector<double> q = p;
+            if (n == 1) {
+                if (J[0][0] == 0) return;
+                q[0] -= g[0] / J[0][0];
+            } else {
+                const double det = J[0][0] * J[1][1] - J[0][1] * J[1][0];
+                if (det == 0) return;
+                q[0] -= (J[1][1] * g[0] - J[0][1] * g[1]) / det;
+                q[1] -= (J[0][0] * g[1] - J[1][0] * g[0]) / det;
+            }
+            if (clamp01) q[0] = std::clamp(q[0], 0.0, 1.0);
+            const double nxt = norm2(q);
+            if (!(nxt < cur)) return;
+            p = q, cur = nxt;
+        }
+    }
+};
+
+double distFormMeasure(const DistForm& f, const double* x, double L) {
+    const auto p = f.start(x, L);
+    const double par[2] = {p[0], p.size() > 1 ? p[1] : 0.0};
+    return f.value(x, par, L);
+}
+
+bool distFormOf(const Model& m, const ConstraintSpec& c, DistForm& f, std::vector<int>& params) {
+    if (c.type != ConstraintType::Distance || c.refs.size() != 2) return false;
+    const auto i0 = m.entities.find(c.refs[0]), i1 = m.entities.find(c.refs[1]);
+    if (i0 == m.entities.end() || i1 == m.entities.end()) return false;
+    const ModelEntity& a = i0->second;
+    const ModelEntity& b = i1->second;
+    const bool ell = isEllipseKind(b.kind), spl = b.kind == EntityKind::BSpline;
+    if (!(ell && a.kind != EntityKind::Line) && !spl) return false;
+    params.clear();
+    f.r0.off = 0;
+    if (a.kind == EntityKind::Point) {
+        f.r0.kind = DistRef::Kind::Point;
+        auto [px, py] = m.pointParams(c.refs[0]);
+        params = {px, py};
+    } else if (a.kind == EntityKind::Line) {
+        f.r0.kind = DistRef::Kind::Line;
+        params = lineParams(m, a);
+    } else if (isEllipseKind(a.kind)) {
+        f.r0.kind = DistRef::Kind::Ellipse;
+        params = ellipseParams(m, a);
+    } else {
+        const CurveParams cp = curveParams(m, a);
+        f.r0.kind = cp.arc ? DistRef::Kind::Arc : DistRef::Kind::Circle;
+        params = cp.p;
+    }
+    f.r1.off = static_cast<int>(params.size());
+    if (ell) {
+        f.r1.kind = DistRef::Kind::Ellipse;
+        params = concat(params, ellipseParams(m, b));
+    } else {
+        f.r1.kind = DistRef::Kind::Spline;
+        f.r1.base = b.curve;
+        const int n = static_cast<int>(b.poles.size());
+        for (size_t i = 0; i < b.curve->P.size(); ++i) {
+            auto [qx, qy] = m.pointParams(b.poles[i % n]);
+            params.push_back(qx);
+            params.push_back(qy);
+        }
+    }
+    f.far = c.far;
+    f.inside = c.inside;
+    f.side = c.branch ? c.branch->side : 1;
+    return true;
+}
+
+double pathSum(const std::vector<std::pair<int, std::shared_ptr<const spline::Flat>>>& parts, const double* x) {
+    double sum = 0;
+    int o = 0;
+    for (const auto& [k, curve] : parts) {
+        if (k == 0) {
+            sum += std::hypot(x[o + 2] - x[o], x[o + 3] - x[o + 1]);
+            o += 4;
+        } else if (k == 1) {
+            const V2<double> s{x[o + 2] - x[o], x[o + 3] - x[o + 1]}, e{x[o + 4] - x[o], x[o + 5] - x[o + 1]};
+            double al = datan2(cross(s, e), dot(s, e));
+            if (al <= 0) al += 2 * PI;
+            sum += norm(s) * al;
+            o += 6;
+        } else if (k == 2) {
+            sum += ellipseArcLength(x + o);
+            o += 9;
+        } else {
+            sum += splineLength(splineWith(*curve, x + o));
+            o += static_cast<int>(2 * curve->P.size());
+        }
+    }
+    return sum;
+}
+
 template <class T>
 V2<T> carrierNormal(const T* x, const Carrier& c, const V2<T>& S, double L) {
     const V2<T> o = pt(x, c.off);
@@ -247,13 +566,8 @@ V2<T> carrierNormal(const T* x, const Carrier& c, const V2<T>& S, double L) {
     return {g.x / n, g.y / n};
 }
 
-// ---------------------------------------------------------------- splines (§4.2.23, S4A-SPL-002)
-
-// End of an open spline seen from the joint: the first three poles in the direction leaving the end and the constants
-// of the end derivatives of the leaving parametrization (§4.2.23): C'(0) = c1·(H1 − H0),
-// C''(0) = c2·(q1·(H2 − H1) − q0·(H1 − H0)) in homogeneous coordinates H = (w·P, w).
 struct SplineEnd {
-    std::vector<EntityId> poles;  // 2 (degree 1) or 3 leaving poles
+    std::vector<EntityId> poles;
     double w[3] = {1, 1, 1};
     double c1 = 1, c2 = 0, q0 = 1, q1 = 1;
 };
@@ -289,13 +603,11 @@ std::vector<int> splineEndParams(const Model& m, const SplineEnd& se) {
     return out;
 }
 
-// Leaving tangent direction H1 − H0 (direction of P1 − P0 for any positive weights).
 template <class T>
 V2<T> leavingTangent(const T* x, int off) {
     return sub(pt(x, off + 2), pt(x, off));
 }
 
-// Signed curvature of the leaving parametrization at the end (§4.2.23); degree 1 — 0.
 template <class T>
 T leavingCurvature(const T* x, int off, const SplineEnd& se, double L) {
     if (se.poles.size() < 3) return T(0.0);
@@ -313,7 +625,6 @@ T leavingCurvature(const T* x, int off, const SplineEnd& se, double L) {
     return cross(C1, C2) / (s * s * s);
 }
 
-// Point of the spline at the hidden parameter (§4.2.23): params [px, py, xt, poles of the expanded curve (x, y)…].
 struct SplinePointFn final : GenFn {
     std::shared_ptr<const spline::Flat> base;
     int axis = 0;
@@ -343,16 +654,152 @@ struct SplinePointFn final : GenFn {
     }
 };
 
-}  // namespace
+constexpr double CONTACT_FD_STEP = 1e-6;
 
-// ---------------------------------------------------------------- Equation
+struct NumericFn final : GenFn {
+    std::function<double(const double*)> f;
+    size_t n = 0;
+    double h = 1e-6;
+    double value(const double* x) const override { return f(x); }
+    void gradient(const double* x, double* g) const override {
+        std::vector<double> y(x, x + n);
+        for (size_t i = 0; i < n; ++i) {
+            const double xi = y[i];
+            y[i] = xi + h;
+            const double fp = f(y.data());
+            y[i] = xi - h;
+            const double fm = f(y.data());
+            y[i] = xi;
+            g[i] = (fp - fm) / (2 * h);
+        }
+    }
+};
+
+struct OffsetCurveFn final : GenFn {
+    std::shared_ptr<const spline::Flat> O, S;
+    double g = 0, gn = 0, u0 = 0, u1 = 1, d = 0, L = 1, h = 1e-6;
+    int axis = 0, h0 = -1, h1 = -1;
+    spline::Flat at(const std::shared_ptr<const spline::Flat>& base, const double* x) const {
+        spline::Flat f = *base;
+        for (size_t i = 0; i < f.P.size(); ++i) f.P[i] = Point2(x[2 * i], x[2 * i + 1]);
+        return f;
+    }
+    double tauOf(const double* x) const {
+        const double a = h0 >= 0 ? x[h0] / L : u0, b = h1 >= 0 ? x[h1] / L : u1;
+        return S->a + (a + gn * (b - a)) * (S->b - S->a);
+    }
+    double value(const double* x) const override {
+        const double* xs = x + 2 * O->P.size();
+        return (spline::eval(at(O, x), g)[axis] - spline::offsetPoint(at(S, xs), tauOf(x), d)[axis]) / L;
+    }
+    void gradient(const double* x, double* gr) const override {
+        const size_t no = 2 * O->P.size(), n = no + 2 * S->P.size() + (h0 >= 0 ? 1 : 0) + (h1 >= 0 ? 1 : 0);
+        for (size_t i = 0; i < n; ++i) gr[i] = 0.0;
+        const double tau = tauOf(x);
+        for (int hk : {h0, h1}) {
+            if (hk < 0) continue;
+            std::vector<double> y(x, x + n);
+            const double v = y[static_cast<size_t>(hk)];
+            y[static_cast<size_t>(hk)] = v + h;
+            const double fp = value(y.data());
+            y[static_cast<size_t>(hk)] = v - h;
+            const double fm = value(y.data());
+            gr[hk] = (fp - fm) / (2 * h);
+        }
+        double R[spline::SPLINE_MAX_DEGREE + 1];
+        const int i0 = spline::rationalBasis(at(O, x), g, R);
+        for (int j = 0; j <= O->p; ++j) gr[2 * (i0 + j) + axis] = R[j] / L;
+        std::vector<double> y(x + no, x + n);
+        spline::Flat fs = at(S, y.data());
+        const int s0 = spline::rationalBasis(fs, tau, R);
+        for (int j = 0; j <= S->p; ++j)
+            for (int c = 0; c < 2; ++c) {
+                const size_t k = static_cast<size_t>(2 * (s0 + j) + c);
+                const double v = y[k];
+                y[k] = v + h;
+                const double fp = spline::offsetPoint(at(S, y.data()), tau, d)[axis];
+                y[k] = v - h;
+                const double fm = spline::offsetPoint(at(S, y.data()), tau, d)[axis];
+                y[k] = v;
+                gr[no + k] = -(fp - fm) / (2 * h) / L;
+            }
+    }
+};
+
+struct ContactCurve {
+    enum class Kind { Line, Circle, Arc, Ellipse, Spline } kind = Kind::Line;
+    int off = 0;
+    std::shared_ptr<const spline::Flat> base;
+    bool hidden = false;
+    double tEnd = 0;
+    int size() const {
+        switch (kind) {
+            case Kind::Line: return 4;
+            case Kind::Circle: return 3;
+            case Kind::Arc: return 4;
+            case Kind::Ellipse: return 5;
+            case Kind::Spline: return (hidden ? 1 : 0) + 2 * static_cast<int>(base->P.size());
+        }
+        return 0;
+    }
+};
+
+void contactLocal(const double* x, const ContactCurve& c, const Point2& P, double L, Point2& T, Point2& K) {
+    const double* y = x + c.off;
+    auto unit = [](const Point2& v) {
+        const double n = v.norm();
+        return n > 0 ? Point2(v / n) : Point2(Point2::Zero());
+    };
+    auto rot = [](const Point2& v) { return Point2(-v.y(), v.x()); };
+    switch (c.kind) {
+        case ContactCurve::Kind::Line:
+            T = unit(Point2(y[2] - y[0], y[3] - y[1]));
+            K = Point2::Zero();
+            return;
+        case ContactCurve::Kind::Circle:
+        case ContactCurve::Kind::Arc: {
+            const Point2 w = P - Point2(y[0], y[1]);
+            const double r2 = std::max(w.squaredNorm(), 1e-300);
+            T = unit(rot(w));
+            K = -w / r2;
+            return;
+        }
+        case ContactCurve::Kind::Ellipse: {
+            const Point2 o(y[0], y[1]), u(y[2], y[3]);
+            const double a = std::max(u.norm(), 1e-300 * L), b = y[4];
+            const Point2 uh = u / a, vh = rot(uh);
+            const Point2 w = P - o;
+            const double sg = w.dot(uh) / a, tg = w.dot(vh) / b;
+            const double rho = std::max(std::hypot(sg, tg), 1e-300);
+            const double ct = sg / rho, st = tg / rho;
+            const Point2 d1 = -a * st * uh + b * ct * vh, d2 = -a * ct * uh - b * st * vh;
+            const double s1 = std::max(d1.norm(), 1e-300);
+            T = d1 / s1;
+            K = (d1.x() * d2.y() - d1.y() * d2.x()) / (s1 * s1 * s1) * rot(T);
+            return;
+        }
+        case ContactCurve::Kind::Spline: {
+            spline::Flat f = *c.base;
+            const int o = c.hidden ? 1 : 0;
+            for (size_t i = 0; i < f.P.size(); ++i) f.P[i] = Point2(y[o + 2 * i], y[o + 2 * i + 1]);
+            const double t = c.hidden ? f.a + y[0] / L * (f.b - f.a) : c.tEnd;
+            Point2 d[3];
+            spline::derivs(f, t, d);
+            const double s1 = std::max(d[1].norm(), 1e-300);
+            T = d[1] / s1;
+            K = (d[1].x() * d[2].y() - d[1].y() * d[2].x()) / (s1 * s1 * s1) * rot(T);
+            return;
+        }
+    }
+}
+
+}
 
 double Equation::residual(const std::vector<double>& x, double L) const {
     switch (kind) {
         case EqKind::Subst: return (x[i] - x[j] - c) / L;
         case EqKind::Fixation: return (x[i] - c) / L;
         case EqKind::General: {
-            // More than DUAL_N parameters — only equations with an analytic gradient (point on a spline, §4.2.23).
             double stack[DUAL_N];
             std::vector<double> heap;
             double* buf = params.size() <= DUAL_N ? stack : (heap.resize(params.size()), heap.data());
@@ -403,8 +850,6 @@ std::vector<int> Equation::allParams() const {
     return v;
 }
 
-// ---------------------------------------------------------------- L
-
 double computeL(const Problem& p) {
     double minx = std::numeric_limits<double>::infinity(), miny = minx;
     double maxx = -minx, maxy = -minx;
@@ -423,7 +868,7 @@ double computeL(const Problem& p) {
             add(c.x, c.y + e.r);
             add(c.x, c.y - e.r);
         }
-        if (isEllipseKind(e.kind)) {  // §4.1: center ± (m, 0), center ± (0, m), m = max(‖u‖, b)
+        if (isEllipseKind(e.kind)) {
             const auto& c = p.entities().at(e.center);
             const double mr = std::max(std::hypot(e.ux, e.uy), e.b);
             add(c.x + mr, c.y);
@@ -453,8 +898,6 @@ double computeL(const Problem& p) {
     }
     return std::max({L_MIN, diag, M});
 }
-
-// ---------------------------------------------------------------- constraint equations
 
 std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& c, const ValueOverrides* ov) {
     std::vector<Equation> eq;
@@ -489,7 +932,6 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
         case ConstraintType::Vertical: {
             const int slot = c.type == ConstraintType::Horizontal ? 1 : 0;
             if (c.refs.size() == 2 && ent(1).kind == EntityKind::Line) {
-                // Point aligned with the segment midpoint (§4.2.2): 2·P − a − b = 0 along one coordinate.
                 const ModelEntity& l = ent(1);
                 std::vector<int> params = {m.param(c.refs[0], slot), m.param(l.p1, slot), m.param(l.p2, slot)};
                 eq.push_back(general(id, 0, params, [L](const auto* x) { return (2.0 * x[0] - x[1] - x[2]) / (2.0 * L); }));
@@ -520,9 +962,112 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
         }
         case ConstraintType::Tangent:
         case ConstraintType::Curvature:
+            if (c.refs.size() == 3) {
+                const ModelEntity& a = ent(0);
+                const ModelEntity& b = ent(1);
+                const EntityId P = c.refs[2];
+                auto [px, py] = m.pointParams(P);
+                const bool curv = c.type == ConstraintType::Curvature;
+                const auto share = m.contactShare.find(id);
+                const ConstraintId paramOwner = share != m.contactShare.end() ? share->second : id;
+                const bool shared = share != m.contactShare.end();
+                std::vector<Equation> onCurve;
+                std::vector<int> params{px, py};
+                std::vector<ContactCurve> cc(2);
+                bool missing = false;
+                for (int r = 0; r < 2; ++r) {
+                    const ModelEntity& e = r == 0 ? a : b;
+                    ContactCurve& k = cc[r];
+                    k.off = static_cast<int>(params.size());
+                    const auto pointIn = [&](EntityId q) { return q && m.rootOf(q) == m.rootOf(P); };
+                    if (e.kind == EntityKind::BSpline) {
+                        k.kind = ContactCurve::Kind::Spline;
+                        k.base = e.curve;
+                        const auto it = m.contactParam.find({paramOwner, r});
+                        k.hidden = it != m.contactParam.end();
+                        if (!k.hidden) {
+                            if (!e.curve->periodic && pointIn(e.poles.front())) k.tEnd = e.curve->a;
+                            else if (!e.curve->periodic && pointIn(e.poles.back())) k.tEnd = e.curve->b;
+                            else missing = true;
+                        }
+                        std::vector<int> sp;
+                        if (k.hidden) sp.push_back(it->second);
+                        const int n = static_cast<int>(e.poles.size());
+                        for (size_t i = 0; i < e.curve->P.size(); ++i) {
+                            auto [qx, qy] = m.pointParams(e.poles[i % n]);
+                            sp.push_back(qx);
+                            sp.push_back(qy);
+                        }
+                        params = concat(params, sp);
+                        if (k.hidden) {
+                            for (int axis = 0; axis < 2; ++axis) {
+                                auto fn = std::make_shared<SplinePointFn>();
+                                fn->base = e.curve;
+                                fn->axis = axis;
+                                fn->L = L;
+                                Equation q;
+                                q.owner = id;
+                                q.kind = EqKind::General;
+                                q.params = concat({px, py}, sp);
+                                q.fn = fn;
+                                onCurve.push_back(q);
+                            }
+                        }
+                        continue;
+                    }
+                    if (e.kind == EntityKind::Line) {
+                        k.kind = ContactCurve::Kind::Line;
+                        const auto lp = lineParams(m, e);
+                        params = concat(params, lp);
+                        if (!pointIn(e.p1) && !pointIn(e.p2))
+                            onCurve.push_back(general(id, 0, concat({px, py}, lp),
+                                                      [L](const auto* x) { return signedDist(pt(x, 0), pt(x, 2), pt(x, 4), L) / L; }));
+                    } else if (isEllipseKind(e.kind)) {
+                        k.kind = ContactCurve::Kind::Ellipse;
+                        const auto ep = ellipseParams(m, e);
+                        params = concat(params, ep);
+                        if (e.kind == EntityKind::Ellipse || (!pointIn(e.start) && !pointIn(e.end)))
+                            onCurve.push_back(general(id, 0, concat({px, py}, ep), [L](const auto* x) { return ellipseResidual(x, L); }));
+                    } else {
+                        const CurveParams cp = curveParams(m, e);
+                        k.kind = cp.arc ? ContactCurve::Kind::Arc : ContactCurve::Kind::Circle;
+                        params = concat(params, cp.p);
+                        const bool arc = cp.arc;
+                        if (!arc || (!pointIn(e.start) && !pointIn(e.end)))
+                            onCurve.push_back(general(id, 0, concat({px, py}, cp.p), [L, arc](const auto* x) {
+                                return (norm(sub(pt(x, 0), pt(x, 2))) - curveR(x, 2, arc)) / L;
+                            }));
+                    }
+                }
+                if (missing) break;
+                auto fn = std::make_shared<NumericFn>();
+                fn->n = params.size();
+                fn->h = CONTACT_FD_STEP * L;
+                fn->f = [cc, curv, L](const double* x) {
+                    const Point2 Pp(x[0], x[1]);
+                    Point2 T0, K0, T1, K1;
+                    contactLocal(x, cc[0], Pp, L, T0, K0);
+                    contactLocal(x, cc[1], Pp, L, T1, K1);
+                    if (!curv) return T0.x() * T1.y() - T0.y() * T1.x();
+                    const Point2 N1(-T1.y(), T1.x());
+                    return (K0 - K1).dot(N1) * L;
+                };
+                Equation q;
+                q.owner = id;
+                q.k = 0;
+                q.kind = EqKind::General;
+                q.params = params;
+                q.fn = fn;
+                eq.push_back(q);
+                if (shared) onCurve.clear();
+                int kk = 1;
+                for (auto& e : onCurve) {
+                    e.k = kk++;
+                    eq.push_back(e);
+                }
+                break;
+            }
             if (ent(1).kind == EntityKind::BSpline) {
-                // At a spline end (§4.2.23, S4A-SPL-002): the joint is the shared end (coincident class), otherwise
-                // the nearest pair of ends at the current values.
                 const ModelEntity& a = ent(0);
                 const ModelEntity& b = ent(1);
                 auto endsOf = [](const ModelEntity& e) -> std::vector<EntityId> {
@@ -564,7 +1109,6 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
                     auto [sx, sy] = m.pointParams(a.start);
                     auto [jx, jy] = m.pointParams(ea[ia]);
                     if (curv) {
-                        // Arc leaving curvature: +1/R from start (counterclockwise), −1/R from end.
                         const double sign = ia == 0 ? 1.0 : -1.0;
                         auto params = concat({ox, oy, sx, sy}, pb);
                         eq.push_back(general(id, 0, params, [L, sb, sign](const auto* x) {
@@ -602,7 +1146,6 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
             const ModelEntity& a = ent(0);
             const ModelEntity& b = ent(1);
             if (a.kind == EntityKind::Line && b.kind == EntityKind::Arc) {
-                // Shared point of a segment end and an arc end → tangency at that point: radius ⟂ segment (§4.2.5).
                 EntityId shared = 0;
                 for (EntityId q : {b.start, b.end})
                     for (EntityId lp : {a.p1, a.p2})
@@ -619,8 +1162,6 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
                     break;
                 }
             }
-            // Shared point of the ends (coincident class) of a segment/arc/ellipse arc and an ellipse arc → normals of
-            // both carriers are parallel at the joint (§4.2.22, S4-SKT-007; like §4.2.5–4.2.6).
             auto endsOf = [](const ModelEntity& e) -> std::vector<EntityId> {
                 if (e.kind == EntityKind::Line) return {e.p1, e.p2};
                 if (e.kind == EntityKind::Arc || e.kind == EntityKind::EllipseArc) return {e.start, e.end};
@@ -655,8 +1196,6 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
                 }
             }
             if (a.kind != EntityKind::Line && (isEllipseKind(a.kind) || isEllipseKind(b.kind))) {
-                // Curve or ellipse and ellipse (§4.2.22, S4-SKT-007): extremum over τ of φ₂(K₁(τ)) / φ₁(K₂(τ)); τ* —
-                // by values, then a constant (envelope theorem).
                 const Carrier c1 = carrierOf(a, 0), c2 = carrierOf(b, carrierOf(a, 0).size());
                 auto params = concat(carrierParams(m, a), carrierParams(m, b));
                 const int n = static_cast<int>(params.size());
@@ -664,7 +1203,6 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
                 eq.push_back(general(id, 0, params, [L, c1, c2, n, contact](const auto* x) {
                     double v[DUAL_N];
                     for (int i = 0; i < n; ++i) v[i] = value(x[i]);
-                    // External: min over K1 of φ2; Internal1 (K2 inside K1): max over K2 of φ1; Internal2: max over K1 of φ2.
                     const bool overK2 = contact == Contact::Internal1;
                     const Carrier& k = overK2 ? c2 : c1;
                     const Carrier& target = overK2 ? c1 : c2;
@@ -674,7 +1212,6 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
                 break;
             }
             if (a.kind == EntityKind::Line && isEllipseKind(b.kind)) {
-                // Segment and ellipse (§4.2.21): sd(o, l) − side·h, h — ellipse support function along segment normal.
                 auto params = concat(lineParams(m, a), ellipseParams(m, b));
                 const double side = br.side;
                 eq.push_back(general(id, 0, params, [L, side](const auto* x) {
@@ -702,7 +1239,6 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
                 }));
             } else {
                 if (a.kind == EntityKind::Arc && b.kind == EntityKind::Arc) {
-                    // Shared point of the ends of two arcs → tangency there: centers and point are collinear (§4.2.6).
                     EntityId shared = 0;
                     for (EntityId q : {a.start, a.end})
                         for (EntityId q2 : {b.start, b.end})
@@ -745,7 +1281,7 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
                 }));
             } else if (a.kind == EntityKind::Circle && b.kind == EntityKind::Circle) {
                 eq.push_back(subst(id, 0, a.pr, b.pr, 0.0));
-            } else if (isEllipseKind(a.kind)) {  // equal ellipses: u and b (§4.2.22, S4-SKT-007)
+            } else if (isEllipseKind(a.kind)) {
                 eq.push_back(subst(id, 0, a.pux, b.pux, 0.0));
                 eq.push_back(subst(id, 1, a.puy, b.puy, 0.0));
                 eq.push_back(subst(id, 2, a.pb, b.pb, 0.0));
@@ -770,7 +1306,6 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
             auto [px, py] = m.pointParams(c.refs[0]);
             const ModelEntity& o = ent(1);
             if (o.kind == EntityKind::BSpline) {
-                // C(t) − P = 0 by x and y with the hidden curve parameter (§4.2.23); outside a model — no equations.
                 auto it = m.curveParam.find(id);
                 if (it == m.curveParam.end()) break;
                 std::vector<int> params{px, py, it->second};
@@ -799,17 +1334,8 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
                 eq.push_back(general(id, 0, concat({px, py}, lineParams(m, o)),
                                      [L](const auto* x) { return signedDist(pt(x, 0), pt(x, 2), pt(x, 4), L) / L; }));
             } else if (isEllipseKind(o.kind)) {
-                // (ρ − 1)·sqrt(a·b), ρ² = (s/a)² + (t/b)² (§4.2.21).
                 eq.push_back(general(id, 0, concat({px, py}, ellipseParams(m, o)), [L](const auto* x) {
-                    using T = std::remove_cv_t<std::remove_reference_t<decltype(x[0])>>;
-                    const auto w = sub(pt(x, 0), pt(x, 2));
-                    const V2<T> u{x[4], x[5]};
-                    const auto a = normEta(u, L);
-                    const auto bb = x[6];
-                    const auto s = dot(w, u) / a;
-                    const auto t = cross(u, w) / a;
-                    const auto rho = dsqrt((s / a) * (s / a) + (t / bb) * (t / bb));
-                    return (rho - T(1.0)) * dsqrt(a * bb) / L;
+                    return ellipseResidual(x, L);
                 }));
             } else {
                 const CurveParams cp = curveParams(m, o);
@@ -820,10 +1346,19 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
             }
             break;
         }
+        case ConstraintType::CarrierJoint: {
+            auto [px, py] = m.pointParams(c.refs[0]);
+            auto [qx, qy] = m.pointParams(c.refs[1]);
+            auto [zx, zy] = m.pointParams(ent(2).center);
+            eq.push_back(general(id, 0, {px, py, qx, qy, zx, zy}, [L](const auto* x) {
+                const auto q = sub(pt(x, 2), pt(x, 4));
+                return cross(sub(pt(x, 0), pt(x, 4)), q) / (norm(q) * L);
+            }));
+            break;
+        }
         case ConstraintType::Midpoint: {
             auto [px, py] = m.pointParams(c.refs[0]);
             if (ent(1).kind == EntityKind::Arc) {
-                // Arc midpoint (§4.2.11а): on the arc's circle and equidistant from the ends.
                 const ModelEntity& a = ent(1);
                 auto [cx, cy] = m.pointParams(a.center);
                 auto [sx, sy] = m.pointParams(a.start);
@@ -839,18 +1374,26 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
             break;
         }
         case ConstraintType::Symmetric: {
-            if (ent(0).kind == EntityKind::Ellipse) {
-                // Mirrored ellipse shape (§4.2.12, FX7-SK-012): u' = R(u) — u reflected about the axis direction — and
-                // b' = b; the centers are related by a separate point symmetry.
+            if (isEllipseKind(ent(0).kind)) {
                 const ModelEntity& E = ent(0);
                 const ModelEntity& F = ent(1);
                 auto params = concat({E.pux, E.puy, F.pux, F.puy}, lineParams(m, ent(2)));
+                double sigma = 1.0;
+                if (!m.x0.empty()) {
+                    std::vector<double> x0;
+                    for (int i : params) x0.push_back(m.x0[size_t(i)]);
+                    const double dx = x0[6] - x0[4], dy = x0[7] - x0[5];
+                    const double dd = dx * dx + dy * dy + L * L * 1e-12;
+                    const double k = 2.0 * (x0[0] * dx + x0[1] * dy) / dd;
+                    const double rx = k * dx - x0[0], ry = k * dy - x0[1];
+                    if (x0[2] * rx + x0[3] * ry < 0) sigma = -1.0;
+                }
                 for (int axis = 0; axis < 2; ++axis)
-                    eq.push_back(general(id, axis, params, [L, axis](const auto* x) {
+                    eq.push_back(general(id, axis, params, [L, axis, sigma](const auto* x) {
                         const auto d = sub(pt(x, 6), pt(x, 4));
                         const auto dd = dot(d, d) + L * L * 1e-12;
-                        const auto k = 2.0 * (x[0] * d.x + x[1] * d.y) / dd;  // R(u) = 2(u·d)d/‖d‖² − u
-                        return axis == 0 ? (x[2] - (k * d.x - x[0])) / L : (x[3] - (k * d.y - x[1])) / L;
+                        const auto k = 2.0 * (x[0] * d.x + x[1] * d.y) / dd;
+                        return axis == 0 ? (x[2] - sigma * (k * d.x - x[0])) / L : (x[3] - sigma * (k * d.y - x[1])) / L;
                     }));
                 eq.push_back(subst(id, 2, F.pb, E.pb, 0.0));
                 break;
@@ -875,14 +1418,32 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
             if (e.kind == EntityKind::Point) {
                 eq.push_back(fixation(id, 0, e.px, t[0]));
                 eq.push_back(fixation(id, 1, e.py, t[1]));
-            } else if (e.kind == EntityKind::Ellipse) {
-                // Ellipse (FX7-SK-009): target = [cx, cy, ux, uy, b].
+            } else if (isEllipseKind(e.kind)) {
                 auto [ox, oy] = m.pointParams(e.center);
                 eq.push_back(fixation(id, 0, ox, t[0]));
                 eq.push_back(fixation(id, 1, oy, t[1]));
                 eq.push_back(fixation(id, 2, e.pux, t[2]));
                 eq.push_back(fixation(id, 3, e.puy, t[3]));
                 eq.push_back(fixation(id, 4, e.pb, t[4]));
+                if (e.kind == EntityKind::EllipseArc) {
+                    eq.push_back(rayFix(id, 5, m.pointParams(e.start), t[0], t[1], t[5], t[6], L));
+                    eq.push_back(rayFix(id, 6, m.pointParams(e.end), t[0], t[1], t[7], t[8], L));
+                }
+            } else if (e.kind == EntityKind::Line) {
+                auto [ax, ay] = m.pointParams(e.p1);
+                auto [bx, by] = m.pointParams(e.p2);
+                eq.push_back(fixation(id, 0, ax, t[0]));
+                eq.push_back(fixation(id, 1, ay, t[1]));
+                eq.push_back(fixation(id, 2, bx, t[2]));
+                eq.push_back(fixation(id, 3, by, t[3]));
+            } else if (e.kind == EntityKind::Arc) {
+                auto [ox, oy] = m.pointParams(e.center);
+                auto [sx, sy] = m.pointParams(e.start);
+                eq.push_back(fixation(id, 0, ox, t[0]));
+                eq.push_back(fixation(id, 1, oy, t[1]));
+                eq.push_back(fixation(id, 2, sx, t[2]));
+                eq.push_back(fixation(id, 3, sy, t[3]));
+                eq.push_back(rayFix(id, 4, m.pointParams(e.end), t[0], t[1], t[4], t[5], L));
             } else {
                 auto [ox, oy] = m.pointParams(e.center);
                 eq.push_back(fixation(id, 0, ox, t[0]));
@@ -896,8 +1457,60 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
             const ModelEntity& a0 = ent(0);
             const ModelEntity& o = ent(1);
             const bool far = c.far;
+            if (o.kind == EntityKind::Ellipse || o.kind == EntityKind::EllipseArc) {
+                if (a0.kind == EntityKind::Line) {
+                    const double side = br.side;
+                    eq.push_back(general(id, 0, concat(lineParams(m, a0), ellipseParams(m, o)), [L, v, side, far](const auto* x) {
+                        using T = std::remove_cv_t<std::remove_reference_t<decltype(x[0])>>;
+                        const auto d = sub(pt(x, 2), pt(x, 0));
+                        const auto dl = normEta(d, L);
+                        const V2<T> n{-d.y / dl, d.x / dl};
+                        const V2<T> u{x[6], x[7]};
+                        const auto nu = dot(n, u), nv = x[8] * cross(u, n) / normEta(u, L);
+                        const auto h = dsqrt(nu * nu + nv * nv);
+                        const auto sd = side * signedDist(pt(x, 4), pt(x, 0), pt(x, 2), L);
+                        return far ? (sd + h - v) / L : (sd - h - v) / L;
+                    }));
+                    break;
+                }
+            }
+            {
+                DistForm f;
+                std::vector<int> params;
+                if (distFormOf(m, c, f, params)) {
+                    const int nc = f.r0.kind == DistRef::Kind::Ellipse ? 2 : 1;
+                    std::vector<int> hidden;
+                    for (int r = 0; r < 2; ++r)
+                        if (auto it = m.distParam.find({id, r}); it != m.distParam.end()) hidden.push_back(it->second);
+                    if (static_cast<int>(hidden.size()) != nc) break;
+                    const int nx = static_cast<int>(params.size());
+                    params = concat(params, hidden);
+                    auto add = [&](int k, std::function<double(const double*)> fn) {
+                        auto nf = std::make_shared<NumericFn>();
+                        nf->n = params.size();
+                        nf->h = CONTACT_FD_STEP * L;
+                        nf->f = std::move(fn);
+                        Equation q;
+                        q.owner = id;
+                        q.k = k;
+                        q.kind = EqKind::General;
+                        q.params = params;
+                        q.fn = nf;
+                        eq.push_back(q);
+                    };
+                    add(0, [f, nx, nc, L, v](const double* x) {
+                        double par[2] = {x[nx] / L, nc == 2 ? x[nx + 1] / L : 0.0};
+                        return (f.value(x, par, L) - v) / L;
+                    });
+                    for (int k = 0; k < nc; ++k)
+                        add(1 + k, [f, nx, nc, L, k](const double* x) {
+                            double par[2] = {x[nx] / L, nc == 2 ? x[nx + 1] / L : 0.0};
+                            return f.perp(x, par, k, L);
+                        });
+                    break;
+                }
+            }
             if (o.kind == EntityKind::Circle || o.kind == EntityKind::Arc) {
-                // To a circle/arc: nearest or farthest distance (§4.2.15а).
                 const CurveParams cc = curveParams(m, o);
                 const bool arc = cc.arc;
                 const double side = br.side;
@@ -918,13 +1531,23 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
                     const CurveParams c1 = curveParams(m, a0);
                     const int off2 = static_cast<int>(c1.p.size());
                     const bool arc1 = c1.arc;
-                    eq.push_back(general(id, 0, concat(c1.p, cc.p), [L, v, arc1, arc, off2, far](const auto* x) {
+                    const bool inside = c.inside;
+                    eq.push_back(general(id, 0, concat(c1.p, cc.p), [L, v, arc1, arc, off2, far, inside, side](const auto* x) {
                         const auto delta = norm(sub(pt(x, off2), pt(x, 0)));
                         const auto r1 = curveR(x, 0, arc1);
                         const auto r2 = curveR(x, off2, arc);
+                        if (inside) return far ? (side * (r2 - r1) + delta - v) / L : (side * (r2 - r1) - delta - v) / L;
                         return far ? (delta + r1 + r2 - v) / L : (delta - r1 - r2 - v) / L;
                     }));
                 }
+                break;
+            }
+            if (a0.kind == EntityKind::Line) {
+                const double side = br.side;
+                eq.push_back(general(id, 0, concat(lineParams(m, a0), lineParams(m, o)), [L, v, side](const auto* x) {
+                    const auto mid = decltype(pt(x, 0)){(x[0] + x[2]) * 0.5, (x[1] + x[3]) * 0.5};
+                    return (signedDist(mid, pt(x, 4), pt(x, 6), L) - side * v) / L;
+                }));
                 break;
             }
             auto [px, py] = m.pointParams(c.refs[0]);
@@ -948,7 +1571,30 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
         }
         case ConstraintType::Length: {
             const double v = val();
-            eq.push_back(general(id, 0, lineParams(m, ent(0)),
+            const ModelEntity& e = ent(0);
+            if (e.kind == EntityKind::BSpline) {
+                std::vector<int> params;
+                const int n = static_cast<int>(e.poles.size());
+                for (size_t i = 0; i < e.curve->P.size(); ++i) {
+                    auto [qx, qy] = m.pointParams(e.poles[i % n]);
+                    params.push_back(qx);
+                    params.push_back(qy);
+                }
+                auto nf = std::make_shared<NumericFn>();
+                nf->n = params.size();
+                nf->h = CONTACT_FD_STEP * L;
+                const auto base = e.curve;
+                nf->f = [base, L, v](const double* x) { return (splineLength(splineWith(*base, x)) - v) / L; };
+                Equation q;
+                q.owner = id;
+                q.k = 0;
+                q.kind = EqKind::General;
+                q.params = params;
+                q.fn = nf;
+                eq.push_back(q);
+                break;
+            }
+            eq.push_back(general(id, 0, lineParams(m, e),
                                  [L, v](const auto* x) { return (norm(sub(pt(x, 2), pt(x, 0))) - v) / L; }));
             break;
         }
@@ -965,15 +1611,21 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
             break;
         }
         case ConstraintType::Collinear: {
-            // Both ends of the second segment lie on the line of the first (§4.2.19а).
             auto params = concat(lineParams(m, ent(0)), lineParams(m, ent(1)));
             for (int k = 0; k < 2; ++k)
                 eq.push_back(general(id, k, params, [L, k](const auto* x) { return signedDist(pt(x, 4 + 2 * k), pt(x, 0), pt(x, 2), L) / L; }));
             break;
         }
         case ConstraintType::ArcLength: {
-            // R·α − v, α — sweep from start to end counterclockwise in (0, 2π] (§4.2.19б).
             const ModelEntity& a = ent(0);
+            if (a.kind == EntityKind::EllipseArc) {
+                auto [sx, sy] = m.pointParams(a.start);
+                auto [ex, ey] = m.pointParams(a.end);
+                const double v = val();
+                eq.push_back(general(id, 0, concat(ellipseParams(m, a), {sx, sy, ex, ey}),
+                                     [L, v](const auto* x) { return (ellipseArcLength(x) - v) / L; }));
+                break;
+            }
             auto [cx, cy] = m.pointParams(a.center);
             auto [sx, sy] = m.pointParams(a.start);
             auto [ex, ey] = m.pointParams(a.end);
@@ -988,7 +1640,6 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
             break;
         }
         case ConstraintType::ArcAngle: {
-            // α − v, α — sweep from start to end counterclockwise in (0, 2π] (§4.2.19в).
             const ModelEntity& a = ent(0);
             auto [cx, cy] = m.pointParams(a.center);
             auto [sx, sy] = m.pointParams(a.start);
@@ -1003,9 +1654,53 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
             }));
             break;
         }
+        case ConstraintType::OffsetCurve: {
+            const ModelEntity& src = ent(0);
+            const ModelEntity& off = ent(1);
+            if (!src.curve || !off.curve) break;
+            auto polesOf = [&](const ModelEntity& e) {
+                std::vector<int> out;
+                const size_t n = e.poles.size();
+                for (size_t i = 0; i < e.curve->P.size(); ++i) {
+                    auto [qx, qy] = m.pointParams(e.poles[i % n]);
+                    out.push_back(qx);
+                    out.push_back(qy);
+                }
+                return out;
+            };
+            auto params = concat(polesOf(off), polesOf(src));
+            const auto& tg = target();
+            const double d = tg.empty() ? 0.0 : tg[0];
+            const bool piece = tg.size() == 4;
+            int h0 = -1, h1 = -1;
+            for (int end = 0; end < 2 && piece; ++end) {
+                const auto it = m.offsetParam.find({id, end});
+                if (it == m.offsetParam.end()) continue;
+                (end == 0 ? h0 : h1) = static_cast<int>(params.size());
+                params.push_back(it->second);
+            }
+            const auto gs = spline::greville(*off.curve);
+            const spline::Flat& fo = *off.curve;
+            for (size_t j = 0; j < gs.size(); ++j)
+                for (int axis = 0; axis < 2; ++axis) {
+                    auto fn = std::make_shared<OffsetCurveFn>();
+                    fn->O = off.curve, fn->S = src.curve;
+                    fn->g = gs[j];
+                    fn->gn = (gs[j] - fo.a) / (fo.b - fo.a);
+                    if (piece) fn->u0 = tg[1], fn->u1 = tg[2], fn->h0 = h0, fn->h1 = h1;
+                    fn->d = d, fn->L = L, fn->h = CONTACT_FD_STEP * L, fn->axis = axis;
+                    Equation q;
+                    q.owner = id;
+                    q.k = static_cast<int>(2 * j) + axis;
+                    q.kind = EqKind::General;
+                    q.params = params;
+                    q.fn = fn;
+                    eq.push_back(q);
+                }
+            break;
+        }
         case ConstraintType::Translate:
         case ConstraintType::Rotate: {
-            // Copy relations (§4.2.21): copy points are images of source points; for an arc the end follows direction.
             const ModelEntity& S = ent(0);
             const ModelEntity& Tt = ent(1);
             const auto& t = target();
@@ -1016,7 +1711,6 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
                 auto [px, py] = m.pointParams(P);
                 auto [qx, qy] = m.pointParams(Q);
                 if (tr && c.refs.size() == 3) {
-                    // Along the axis segment (S4-SKT-006): Q − P − (vx·û + vy·v̂) = 0, û = d(l)/‖d(l)‖_η.
                     const auto lp = lineParams(m, m.entities.at(c.refs[2]));
                     const double vx = t[0], vy = t[1];
                     for (int axis = 0; axis < 2; ++axis)
@@ -1034,7 +1728,6 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
                     return;
                 }
                 auto [cx, cy] = m.pointParams(c.refs[2]);
-                // Q − (C + Rot(φ)(P − C)) = 0 in x and in y.
                 eq.push_back(general(id, k++, {px, py, qx, qy, cx, cy}, [L, cphi, sphi](const auto* x) {
                     const auto d = sub(pt(x, 0), pt(x, 4));
                     return (x[2] - x[4] - (d.x * cphi - d.y * sphi)) / L;
@@ -1054,8 +1747,8 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
                     image(S.center, Tt.center);
                     eq.push_back(subst(id, k++, Tt.pr, S.pr, 0.0));
                     break;
-                case EntityKind::Ellipse: {
-                    // Ellipse (FX7-SK-012): center image, u' = Rot(φ)·u (translate — u' = u), b' = b.
+                case EntityKind::Ellipse:
+                case EntityKind::EllipseArc: {
                     image(S.center, Tt.center);
                     if (tr) {
                         eq.push_back(subst(id, k++, Tt.pux, S.pux, 0.0));
@@ -1069,8 +1762,25 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
                         }));
                     }
                     eq.push_back(subst(id, k++, Tt.pb, S.pb, 0.0));
+                    if (S.kind == EntityKind::EllipseArc) {
+                        for (auto [sp, tp] : {std::pair{S.start, Tt.start}, std::pair{S.end, Tt.end}}) {
+                            auto [sox, soy] = m.pointParams(S.center);
+                            auto [spx, spy] = m.pointParams(sp);
+                            auto [tox, toy] = m.pointParams(Tt.center);
+                            auto [tpx, tpy] = m.pointParams(tp);
+                            eq.push_back(general(id, k++, {sox, soy, spx, spy, tox, toy, tpx, tpy}, [L, cphi, sphi](const auto* x) {
+                                using T = std::remove_cv_t<std::remove_reference_t<decltype(x[0])>>;
+                                const auto w = sub(pt(x, 2), pt(x, 0));
+                                const V2<T> rw{w.x * cphi - w.y * sphi, w.x * sphi + w.y * cphi};
+                                return cross(rw, sub(pt(x, 6), pt(x, 4))) / (normEta(w, L) * L);
+                            }));
+                        }
+                    }
                     break;
                 }
+                case EntityKind::BSpline:
+                    for (size_t i = 0; i < S.poles.size() && i < Tt.poles.size(); ++i) image(S.poles[i], Tt.poles[i]);
+                    break;
                 case EntityKind::Arc: {
                     image(S.center, Tt.center);
                     image(S.start, Tt.start);
@@ -1090,9 +1800,53 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
             break;
         }
         case ConstraintType::PathLength: {
-            // Σ len(cᵢ) − v (§4.2.19г): segment — ‖d‖, arc — R·α.
+            bool numeric = false;
+            for (size_t i = 0; i < c.refs.size(); ++i) numeric = numeric || ent(i).kind == EntityKind::EllipseArc || ent(i).kind == EntityKind::BSpline;
+            if (numeric) {
+                std::vector<int> params;
+                std::vector<std::pair<int, std::shared_ptr<const spline::Flat>>> parts;
+                for (size_t i = 0; i < c.refs.size(); ++i) {
+                    const ModelEntity& e = ent(i);
+                    if (e.kind == EntityKind::Line) {
+                        params = concat(params, lineParams(m, e));
+                        parts.push_back({0, nullptr});
+                    } else if (e.kind == EntityKind::Arc) {
+                        auto [cx, cy] = m.pointParams(e.center);
+                        auto [sx, sy] = m.pointParams(e.start);
+                        auto [ex, ey] = m.pointParams(e.end);
+                        params = concat(params, {cx, cy, sx, sy, ex, ey});
+                        parts.push_back({1, nullptr});
+                    } else if (e.kind == EntityKind::EllipseArc) {
+                        auto [sx, sy] = m.pointParams(e.start);
+                        auto [ex, ey] = m.pointParams(e.end);
+                        params = concat(params, concat(ellipseParams(m, e), {sx, sy, ex, ey}));
+                        parts.push_back({2, nullptr});
+                    } else {
+                        const int n = static_cast<int>(e.poles.size());
+                        for (size_t k = 0; k < e.curve->P.size(); ++k) {
+                            auto [qx, qy] = m.pointParams(e.poles[k % n]);
+                            params.push_back(qx);
+                            params.push_back(qy);
+                        }
+                        parts.push_back({3, e.curve});
+                    }
+                }
+                const double v = val();
+                auto nf = std::make_shared<NumericFn>();
+                nf->n = params.size();
+                nf->h = CONTACT_FD_STEP * L;
+                nf->f = [parts, L, v](const double* x) { return (pathSum(parts, x) - v) / L; };
+                Equation q;
+                q.owner = id;
+                q.k = 0;
+                q.kind = EqKind::General;
+                q.params = params;
+                q.fn = nf;
+                eq.push_back(q);
+                break;
+            }
             std::vector<int> params;
-            std::vector<int> kinds;  // 0 — segment (4 parameters), 1 — arc (6)
+            std::vector<int> kinds;
             for (size_t i = 0; i < c.refs.size(); ++i) {
                 const ModelEntity& e = ent(i);
                 if (e.kind == EntityKind::Line) {
@@ -1140,7 +1894,7 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
             const double cs = std::cos(v), sn = std::sin(v);
             const ModelEntity& e = ent(0);
             eq.push_back(general(id, 0, {e.pux, e.puy}, [L, cs, sn](const auto* x) {
-                return (cs * x[1] - sn * x[0]) / normEta(pt(x, 0), L);  // sin(φ − v), §4.2.21
+                return (cs * x[1] - sn * x[0]) / normEta(pt(x, 0), L);
             }));
             break;
         }
@@ -1166,8 +1920,6 @@ std::vector<Equation> constraintEquations(const Model& m, const ConstraintSpec& 
     return eq;
 }
 
-// ---------------------------------------------------------------- model
-
 Model buildModel(const Problem& p, const ValueOverrides* overrides, std::optional<double> lengthScale) {
     Model m;
     m.L = lengthScale ? *lengthScale : computeL(p);
@@ -1180,7 +1932,7 @@ Model buildModel(const Problem& p, const ValueOverrides* overrides, std::optiona
         me.center = e.center;
         me.start = e.start;
         me.end = e.end;
-        if (e.kind == EntityKind::BSpline) {  // §2.3: the expanded curve with placeholder pole coordinates
+        if (e.kind == EntityKind::BSpline) {
             me.poles = e.poles;
             spline::Curve sc;
             sc.degree = e.degree;
@@ -1202,7 +1954,7 @@ Model buildModel(const Problem& p, const ValueOverrides* overrides, std::optiona
             m.keys.push_back({id, 0});
             m.x0.push_back(e.r);
             m.fixed.push_back(e.radiusFixed);
-        } else if (isEllipseKind(e.kind)) {  // §2.2: ux, uy, b
+        } else if (isEllipseKind(e.kind)) {
             for (int s = 0; s < 3; ++s) {
                 m.keys.push_back({id, s});
                 m.x0.push_back(s == 0 ? e.ux : s == 1 ? e.uy : e.b);
@@ -1211,55 +1963,6 @@ Model buildModel(const Problem& p, const ValueOverrides* overrides, std::optiona
         }
         m.entities[id] = me;
     }
-    // Hidden curve parameters of driving point-on-spline constraints (§2.2, §4.2.23): value t̂·L, t̂ — the normalized
-    // parameter of the closest point of the curve to the point at the current values.
-    {
-        int k = 0;
-        std::vector<std::pair<ConstraintId, std::pair<ParamKey, double>>> hidden;
-        for (const auto& [cid, c] : p.constraints()) {
-            if (c.type != ConstraintType::PointOnObject || c.refs.size() != 2) continue;
-            const auto it = m.entities.find(c.refs[1]);
-            if (it == m.entities.end() || it->second.kind != EntityKind::BSpline) continue;
-            spline::Flat f = *it->second.curve;
-            const int n = static_cast<int>(it->second.poles.size());
-            for (size_t i = 0; i < f.P.size(); ++i) {
-                const auto q = p.point(it->second.poles[i % n]);
-                f.P[i] = Point2(q.first, q.second);
-            }
-            const auto P = p.point(c.refs[0]);
-            const double t = spline::closestParam(f, Point2(P.first, P.second));
-            hidden.push_back({cid, {ParamKey{CURVE_PARAM_ID, k++}, (t - f.a) / (f.b - f.a) * m.L}});
-        }
-        // Keys stay ascending: CURVE_PARAM_ID is below ORIGIN_ID (the origin point keys are last).
-        for (const auto& h : hidden) {
-            m.keys.push_back(h.second.first);
-            m.x0.push_back(h.second.second);
-            m.fixed.push_back(false);
-        }
-        std::vector<size_t> idx(m.keys.size());
-        for (size_t i = 0; i < idx.size(); ++i) idx[i] = i;
-        std::sort(idx.begin(), idx.end(), [&](size_t a, size_t b) { return m.keys[a] < m.keys[b]; });
-        std::vector<ParamKey> keys;
-        std::vector<double> x0;
-        std::vector<bool> fixed;
-        for (size_t i : idx) keys.push_back(m.keys[i]), x0.push_back(m.x0[i]), fixed.push_back(m.fixed[i]);
-        m.keys = std::move(keys), m.x0 = std::move(x0), m.fixed = std::move(fixed);
-        for (size_t i = 0; i < m.keys.size(); ++i) m.index[m.keys[i]] = static_cast<int>(i);
-        for (const auto& h : hidden) m.curveParam[h.first] = m.index.at(h.second.first);
-    }
-    for (auto& [id, me] : m.entities) {
-        if (me.kind == EntityKind::Point) {
-            me.px = m.index.at({id, 0});
-            me.py = m.index.at({id, 1});
-        } else if (me.kind == EntityKind::Circle) {
-            me.pr = m.index.at({id, 0});
-        } else if (isEllipseKind(me.kind)) {
-            me.pux = m.index.at({id, 0});
-            me.puy = m.index.at({id, 1});
-            me.pb = m.index.at({id, 2});
-        }
-    }
-    // Classes of coincident points — for tangency at a shared point (§4.2.5, §4.2.6).
     {
         std::map<EntityId, EntityId> parent;
         std::function<EntityId(EntityId)> find = [&](EntityId e) -> EntityId {
@@ -1276,25 +1979,177 @@ Model buildModel(const Problem& p, const ValueOverrides* overrides, std::optiona
         }
         for (const auto& [e, ignored] : parent) m.coincidentRoot[e] = find(e);
     }
-    // Internal arc equations (§4.3), then constraints in ascending ID order.
+    {
+        int k = 0;
+        std::vector<std::pair<ConstraintId, std::pair<ParamKey, double>>> hidden;
+        for (const auto& [cid, c] : p.constraints()) {
+            if (c.type != ConstraintType::PointOnObject || c.refs.size() != 2) continue;
+            const auto it = m.entities.find(c.refs[1]);
+            if (it == m.entities.end() || it->second.kind != EntityKind::BSpline) continue;
+            spline::Flat f = *it->second.curve;
+            const int n = static_cast<int>(it->second.poles.size());
+            for (size_t i = 0; i < f.P.size(); ++i) {
+                const auto q = p.point(it->second.poles[i % n]);
+                f.P[i] = Point2(q.first, q.second);
+            }
+            const auto P = p.point(c.refs[0]);
+            const Point2 X(P.first, P.second);
+            const double t = spline::closestParamFrom(f, X, spline::closestParam(f, X));
+            hidden.push_back({cid, {ParamKey{CURVE_PARAM_ID, k++}, (t - f.a) / (f.b - f.a) * m.L}});
+        }
+        std::vector<std::pair<std::pair<ConstraintId, int>, ParamKey>> contact;
+        for (const auto& [cid, c] : p.constraints()) {
+            if (c.type != ConstraintType::Curvature || c.refs.size() != 3) continue;
+            for (const auto& [tid, t] : p.constraints())
+                if (t.type == ConstraintType::Tangent && t.refs == c.refs) {
+                    m.contactShare[cid] = tid;
+                    break;
+                }
+        }
+        for (const auto& [cid, c] : p.constraints()) {
+            if ((c.type != ConstraintType::Tangent && c.type != ConstraintType::Curvature) || c.refs.size() != 3) continue;
+            if (m.contactShare.count(cid)) continue;
+            for (int r = 0; r < 2; ++r) {
+                const auto it = m.entities.find(c.refs[r]);
+                if (it == m.entities.end() || it->second.kind != EntityKind::BSpline) continue;
+                const ModelEntity& se = it->second;
+                const EntityId root = m.rootOf(c.refs[2]);
+                if (!se.curve->periodic && (m.rootOf(se.poles.front()) == root || m.rootOf(se.poles.back()) == root)) continue;
+                spline::Flat f = *se.curve;
+                const int n = static_cast<int>(se.poles.size());
+                for (size_t i = 0; i < f.P.size(); ++i) {
+                    const auto q = p.point(se.poles[i % n]);
+                    f.P[i] = Point2(q.first, q.second);
+                }
+                const auto P = p.point(c.refs[2]);
+                const double t = spline::closestParam(f, Point2(P.first, P.second));
+                const ParamKey key{CURVE_PARAM_ID, k++};
+                contact.push_back({{cid, r}, key});
+                m.keys.push_back(key);
+                m.x0.push_back((t - f.a) / (f.b - f.a) * m.L);
+                m.fixed.push_back(false);
+            }
+        }
+        std::vector<std::pair<std::pair<ConstraintId, int>, ParamKey>> offsetEnds;
+        for (const auto& [cid, c] : p.constraints()) {
+            if (c.type != ConstraintType::OffsetCurve || c.refs.size() != 2 || c.target.size() != 4) continue;
+            const auto si = m.entities.find(c.refs[0]), oi = m.entities.find(c.refs[1]);
+            if (si == m.entities.end() || oi == m.entities.end() || !si->second.curve || !oi->second.curve) continue;
+            spline::Flat f = *si->second.curve;
+            const int n = static_cast<int>(si->second.poles.size());
+            for (size_t i = 0; i < f.P.size(); ++i) {
+                const auto q = p.point(si->second.poles[i % n]);
+                f.P[i] = Point2(q.first, q.second);
+            }
+            const int mask = static_cast<int>(c.target[3]);
+            for (int end = 0; end < 2; ++end) {
+                if (!(mask & (1 << end))) continue;
+                const EntityId pole = end == 0 ? oi->second.poles.front() : oi->second.poles.back();
+                const auto q = p.point(pole);
+                const double u = c.target[static_cast<size_t>(1 + end)];
+                const double t = spline::closestParamFrom(f, Point2(q.first, q.second), f.a + u * (f.b - f.a));
+                const ParamKey key{CURVE_PARAM_ID, k++};
+                offsetEnds.push_back({{cid, end}, key});
+                m.keys.push_back(key);
+                m.x0.push_back((t - f.a) / (f.b - f.a) * m.L);
+                m.fixed.push_back(false);
+            }
+        }
+        std::vector<std::pair<std::pair<ConstraintId, int>, ParamKey>> distEnds;
+        {
+            std::map<ParamKey, double> val;
+            for (size_t i = 0; i < m.keys.size(); ++i) val[m.keys[i]] = m.x0[i];
+            for (const auto& [cid, c] : p.constraints()) {
+                if (c.type != ConstraintType::Distance || !c.driving || c.refs.size() != 2) continue;
+                const auto i1 = m.entities.find(c.refs[1]), i0 = m.entities.find(c.refs[0]);
+                if (i0 == m.entities.end() || i1 == m.entities.end()) continue;
+                const bool ell = isEllipseKind(i1->second.kind), spl = i1->second.kind == EntityKind::BSpline;
+                if (!(ell && i0->second.kind != EntityKind::Line) && !spl) continue;
+                std::vector<double> xs;
+                auto pointVal = [&](EntityId id) {
+                    const auto q = p.point(id);
+                    xs.push_back(q.first), xs.push_back(q.second);
+                };
+                auto entVal = [&](EntityId id) {
+                    const ModelEntity& e = m.entities.at(id);
+                    switch (e.kind) {
+                        case EntityKind::Point: pointVal(id); break;
+                        case EntityKind::Line: pointVal(e.p1), pointVal(e.p2); break;
+                        case EntityKind::Circle: pointVal(e.center), xs.push_back(val.at({id, 0})); break;
+                        case EntityKind::Arc: pointVal(e.center), pointVal(e.start); break;
+                        case EntityKind::Ellipse:
+                        case EntityKind::EllipseArc:
+                            pointVal(e.center);
+                            for (int k2 = 0; k2 < 3; ++k2) xs.push_back(val.at({id, k2}));
+                            break;
+                        default: {
+                            const int n = static_cast<int>(e.poles.size());
+                            for (size_t i = 0; i < e.curve->P.size(); ++i) pointVal(e.poles[i % n]);
+                        }
+                    }
+                };
+                entVal(c.refs[0]);
+                entVal(c.refs[1]);
+                DistForm f;
+                f.r0.kind = i0->second.kind == EntityKind::Point ? DistRef::Kind::Point
+                          : i0->second.kind == EntityKind::Line ? DistRef::Kind::Line
+                          : isEllipseKind(i0->second.kind) ? DistRef::Kind::Ellipse
+                          : i0->second.kind == EntityKind::Arc ? DistRef::Kind::Arc : DistRef::Kind::Circle;
+                f.r1.kind = ell ? DistRef::Kind::Ellipse : DistRef::Kind::Spline;
+                f.r1.off = f.r0.size();
+                f.r1.base = i1->second.curve;
+                f.far = c.far, f.inside = c.inside, f.side = c.branch ? c.branch->side : 1;
+                const auto start = f.start(xs.data(), m.L);
+                for (size_t r = 0; r < start.size(); ++r) {
+                    const int ref = f.r0.kind == DistRef::Kind::Ellipse ? static_cast<int>(r) : 1;
+                    const ParamKey key{CURVE_PARAM_ID, k++};
+                    distEnds.push_back({{cid, ref}, key});
+                    m.keys.push_back(key);
+                    m.x0.push_back(start[r] * m.L);
+                    m.fixed.push_back(false);
+                }
+            }
+        }
+        for (const auto& h : hidden) {
+            m.keys.push_back(h.second.first);
+            m.x0.push_back(h.second.second);
+            m.fixed.push_back(false);
+        }
+        std::vector<size_t> idx(m.keys.size());
+        for (size_t i = 0; i < idx.size(); ++i) idx[i] = i;
+        std::sort(idx.begin(), idx.end(), [&](size_t a, size_t b) { return m.keys[a] < m.keys[b]; });
+        std::vector<ParamKey> keys;
+        std::vector<double> x0;
+        std::vector<bool> fixed;
+        for (size_t i : idx) keys.push_back(m.keys[i]), x0.push_back(m.x0[i]), fixed.push_back(m.fixed[i]);
+        m.keys = std::move(keys), m.x0 = std::move(x0), m.fixed = std::move(fixed);
+        for (size_t i = 0; i < m.keys.size(); ++i) m.index[m.keys[i]] = static_cast<int>(i);
+        for (const auto& h : hidden) m.curveParam[h.first] = m.index.at(h.second.first);
+        for (const auto& h : contact) m.contactParam[h.first] = m.index.at(h.second);
+        for (const auto& h : offsetEnds) m.offsetParam[h.first] = m.index.at(h.second);
+        for (const auto& h : distEnds) m.distParam[h.first] = m.index.at(h.second);
+    }
+    for (auto& [id, me] : m.entities) {
+        if (me.kind == EntityKind::Point) {
+            me.px = m.index.at({id, 0});
+            me.py = m.index.at({id, 1});
+        } else if (me.kind == EntityKind::Circle) {
+            me.pr = m.index.at({id, 0});
+        } else if (isEllipseKind(me.kind)) {
+            me.pux = m.index.at({id, 0});
+            me.puy = m.index.at({id, 1});
+            me.pb = m.index.at({id, 2});
+        }
+    }
     const double L = m.L;
     for (const auto& [id, me] : m.entities) {
         if (me.kind == EntityKind::EllipseArc) {
-            // Ellipse arc ends on its ellipse (§4.3, S4-SKT-007): (ρ − 1)·sqrt(a·b)/L for start (k = 0) and end (k = 1).
             auto [ox, oy] = m.pointParams(me.center);
             int k = 0;
             for (EntityId q : {me.start, me.end}) {
                 auto [qx, qy] = m.pointParams(q);
                 m.equations.push_back(general(id, k++, {qx, qy, ox, oy, me.pux, me.puy, me.pb}, [L](const auto* x) {
-                    using T = std::remove_cv_t<std::remove_reference_t<decltype(x[0])>>;
-                    const auto w = sub(pt(x, 0), pt(x, 2));
-                    const V2<T> u{x[4], x[5]};
-                    const auto a = normEta(u, L);
-                    const auto bb = x[6];
-                    const auto s = dot(w, u) / a;
-                    const auto t = cross(u, w) / a;
-                    const auto rho = dsqrt((s / a) * (s / a) + (t / bb) * (t / bb));
-                    return (rho - T(1.0)) * dsqrt(a * bb) / L;
+                    return ellipseResidual(x, L);
                 }, 0));
             }
             continue;
@@ -1307,15 +2162,68 @@ Model buildModel(const Problem& p, const ValueOverrides* overrides, std::optiona
             return (norm(sub(pt(x, 2), pt(x, 0))) - norm(sub(pt(x, 4), pt(x, 0)))) / L;
         }, 0));
     }
+    std::shared_ptr<Model> base;
+    auto boundEquation = [&](const ConstraintSpec& c, Bound b, const std::vector<Equation>& eqs) {
+        if (!base) {
+            base = std::make_shared<Model>(m);
+            base->equations.clear();
+        }
+        std::set<int> ps;
+        for (const Equation& e : eqs)
+            for (int q : e.allParams()) ps.insert(q);
+        const std::vector<int> params(ps.begin(), ps.end());
+        double value = c.value.value_or(0.0);
+        if (overrides)
+            if (auto it = overrides->value.find(c.id); it != overrides->value.end()) value = it->second;
+        const bool angle = c.type == ConstraintType::Angle || c.type == ConstraintType::ArcAngle ||
+                           c.type == ConstraintType::EllipseAngle;
+        const double scale = angle ? 1.0 : m.L, sign = b == Bound::Min ? 1.0 : -1.0;
+        auto fn = std::make_shared<NumericFn>();
+        fn->n = params.size();
+        fn->h = CONTACT_FD_STEP * (angle ? 1.0 : m.L);
+        fn->f = [base, c, params, value, scale, sign](const double* x) {
+            std::vector<double> full = base->x0;
+            for (size_t i = 0; i < params.size(); ++i) full[size_t(params[i])] = x[i];
+            return sign * (measureAt(*base, c, full) - value) / scale;
+        };
+        Equation e;
+        e.owner = c.id;
+        e.kind = EqKind::General;
+        e.params = params;
+        e.fn = fn;
+        e.ineq = true;
+        return e;
+    };
     for (const auto& [id, c] : p.constraints()) {
         if (isDimension(c.type) && !c.driving) continue;
         auto eqs = constraintEquations(m, c, overrides);
+        if (const Bound b = p.bound(id); b != Bound::None && isDimension(c.type) && !eqs.empty()) {
+            m.equations.push_back(boundEquation(c, b, eqs));
+            continue;
+        }
         m.equations.insert(m.equations.end(), eqs.begin(), eqs.end());
+        if (c.type == ConstraintType::Symmetric && c.refs.size() == 3 && m.entities.count(c.refs[0]) &&
+            isEllipseKind(m.entities.at(c.refs[0]).kind)) {
+            const EntityId a = m.entities.at(c.refs[0]).center, b = m.entities.at(c.refs[1]).center;
+            bool related = a == b;
+            for (const auto& [oid, o] : p.constraints()) {
+                const bool pair = o.refs.size() >= 2 && ((o.refs[0] == a && o.refs[1] == b) || (o.refs[0] == b && o.refs[1] == a));
+                if (pair && ((o.type == ConstraintType::Symmetric && o.refs.size() == 3 && o.refs[2] == c.refs[2]) ||
+                             o.type == ConstraintType::Coincident))
+                    related = true;
+            }
+            if (!related) {
+                ConstraintSpec centers = c;
+                centers.refs = {a, b, c.refs[2]};
+                for (Equation e : constraintEquations(m, centers, overrides)) {
+                    e.k += 3;
+                    m.equations.push_back(e);
+                }
+            }
+        }
     }
     return m;
 }
-
-// ---------------------------------------------------------------- measure
 
 double measureAt(const Model& m, const ConstraintSpec& c, const std::vector<double>& x) {
     auto P = [&](EntityId e) {
@@ -1331,9 +2239,31 @@ double measureAt(const Model& m, const ConstraintSpec& c, const std::vector<doub
         case ConstraintType::Distance: {
             const ModelEntity& a0 = m.entities.at(c.refs[0]);
             const ModelEntity& o = m.entities.at(c.refs[1]);
+            {
+                DistForm f;
+                std::vector<int> ps;
+                if (distFormOf(m, c, f, ps)) {
+                    std::vector<double> xs;
+                    for (int i : ps) xs.push_back(x[i]);
+                    return distFormMeasure(f, xs.data(), m.L);
+                }
+                if (isEllipseKind(o.kind) && a0.kind == EntityKind::Line) {
+                    std::vector<double> xs;
+                    for (int i : concat(lineParams(m, a0), ellipseParams(m, o))) xs.push_back(x[i]);
+                    const V2<double> d{xs[2] - xs[0], xs[3] - xs[1]};
+                    const double dl = normEta(d, m.L);
+                    const V2<double> n{-d.y / dl, d.x / dl}, u{xs[6], xs[7]};
+                    const double nu = dot(n, u), nv = xs[8] * cross(u, n) / normEta(u, m.L), h = std::sqrt(nu * nu + nv * nv);
+                    const double sd = br.side * signedDist(V2<double>{xs[4], xs[5]}, V2<double>{xs[0], xs[1]}, V2<double>{xs[2], xs[3]}, m.L);
+                    return c.far ? sd + h : sd - h;
+                }
+            }
             if (o.kind == EntityKind::Point) return norm(sub(P(c.refs[1]), P(c.refs[0])));
+            if (o.kind == EntityKind::Line && a0.kind == EntityKind::Line) {
+                const V2<double> a = P(a0.p1), b = P(a0.p2);
+                return br.side * signedDist(V2<double>{(a.x + b.x) * 0.5, (a.y + b.y) * 0.5}, P(o.p1), P(o.p2), m.L);
+            }
             if (o.kind == EntityKind::Line) return br.side * signedDist(P(c.refs[0]), P(o.p1), P(o.p2), m.L);
-            // To a circle/arc (§4.2.15а).
             const double r = R(o);
             if (a0.kind == EntityKind::Point) {
                 const double d = norm(sub(P(o.center), P(c.refs[0])));
@@ -1344,12 +2274,22 @@ double measureAt(const Model& m, const ConstraintSpec& c, const std::vector<doub
                 return c.far ? br.side * sd + r : br.side * sd - r;
             }
             const double delta = norm(sub(P(o.center), P(a0.center)));
+            if (c.inside) return c.far ? br.side * (r - R(a0)) + delta : br.side * (r - R(a0)) - delta;
             return c.far ? delta + R(a0) + r : delta - R(a0) - r;
         }
         case ConstraintType::DistanceX: return P(c.refs[1]).x - P(c.refs[0]).x;
         case ConstraintType::DistanceY: return P(c.refs[1]).y - P(c.refs[0]).y;
         case ConstraintType::Length: {
             const ModelEntity& l = m.entities.at(c.refs[0]);
+            if (l.kind == EntityKind::BSpline) {
+                std::vector<double> xs;
+                const int n = static_cast<int>(l.poles.size());
+                for (size_t i = 0; i < l.curve->P.size(); ++i) {
+                    const auto q = P(l.poles[i % n]);
+                    xs.push_back(q.x), xs.push_back(q.y);
+                }
+                return splineLength(splineWith(*l.curve, xs.data()));
+            }
             return norm(sub(P(l.p2), P(l.p1)));
         }
         case ConstraintType::Radius: return R(m.entities.at(c.refs[0]));
@@ -1357,6 +2297,12 @@ double measureAt(const Model& m, const ConstraintSpec& c, const std::vector<doub
         case ConstraintType::ArcLength:
         case ConstraintType::ArcAngle: {
             const ModelEntity& a = m.entities.at(c.refs[0]);
+            if (a.kind == EntityKind::EllipseArc && c.type == ConstraintType::ArcLength) {
+                std::vector<double> xs;
+                for (int i : ellipseParams(m, a)) xs.push_back(x[i]);
+                for (EntityId q : {a.start, a.end}) xs.push_back(P(q).x), xs.push_back(P(q).y);
+                return ellipseArcLength(xs.data());
+            }
             const auto o = P(a.center), s = P(a.start), e = P(a.end);
             const V2<double> vs{s.x - o.x, s.y - o.y}, ve{e.x - o.x, e.y - o.y};
             double al = datan2(cross(vs, ve), dot(vs, ve));
@@ -1367,6 +2313,19 @@ double measureAt(const Model& m, const ConstraintSpec& c, const std::vector<doub
             double sum = 0;
             for (EntityId r : c.refs) {
                 const ModelEntity& e = m.entities.at(r);
+                if (e.kind == EntityKind::EllipseArc || e.kind == EntityKind::BSpline) {
+                    std::vector<double> xs;
+                    if (e.kind == EntityKind::EllipseArc) {
+                        for (int i : ellipseParams(m, e)) xs.push_back(x[i]);
+                        for (EntityId q : {e.start, e.end}) xs.push_back(P(q).x), xs.push_back(P(q).y);
+                        sum += ellipseArcLength(xs.data());
+                    } else {
+                        const int n = static_cast<int>(e.poles.size());
+                        for (size_t i = 0; i < e.curve->P.size(); ++i) xs.push_back(P(e.poles[i % n]).x), xs.push_back(P(e.poles[i % n]).y);
+                        sum += splineLength(splineWith(*e.curve, xs.data()));
+                    }
+                    continue;
+                }
                 if (e.kind == EntityKind::Line) {
                     sum += norm(sub(P(e.p2), P(e.p1)));
                 } else {
@@ -1403,8 +2362,6 @@ double measureAt(const Model& m, const ConstraintSpec& c, const std::vector<doub
     }
 }
 
-// ---------------------------------------------------------------- guards
-
 namespace {
 
 double arcSweep(double ox, double oy, double sx, double sy, double ex, double ey) {
@@ -1414,12 +2371,11 @@ double arcSweep(double ox, double oy, double sx, double sy, double ex, double ey
     return a;
 }
 
-}  // namespace
+}
 
 bool guardsAccept(const Model& m, const Problem& p, const std::vector<double>& xo, const std::vector<double>& xn) {
     const double L = m.L;
     const double eps = EPS_LEN * L;
-    // G0: changed values only; offset from the value at call start — invariant under translation (§4.10).
     for (size_t i = 0; i < xn.size(); ++i) {
         if (xn[i] == xo[i]) continue;
         if (!std::isfinite(xn[i]) || std::abs(xn[i] - m.x0[i]) > SCALED_MAX * L) return false;
@@ -1430,11 +2386,11 @@ bool guardsAccept(const Model& m, const Problem& p, const std::vector<double>& x
     };
     for (const auto& [id, e] : m.entities) {
         switch (e.kind) {
-            case EntityKind::Circle:  // G1
+            case EntityKind::Circle:
                 if (xo[e.pr] >= eps && xn[e.pr] < eps) return false;
                 break;
             case EntityKind::Ellipse:
-            case EntityKind::EllipseArc: {  // G1 (ellipse); ellipse arc — also G3 by the parameter sweep (§4.3)
+            case EntityKind::EllipseArc: {
                 const double ao = std::hypot(xo[e.pux], xo[e.puy]), an = std::hypot(xn[e.pux], xn[e.puy]);
                 if ((ao >= eps && an < eps) || (xo[e.pb] >= eps && xn[e.pb] < eps)) return false;
                 if (e.kind == EntityKind::EllipseArc && ao >= eps && xo[e.pb] >= eps) {
@@ -1452,13 +2408,13 @@ bool guardsAccept(const Model& m, const Problem& p, const std::vector<double>& x
                 }
                 break;
             }
-            case EntityKind::Line: {  // G2
+            case EntityKind::Line: {
                 const auto dOld = sub(P(xo, e.p2), P(xo, e.p1));
                 const auto dNew = sub(P(xn, e.p2), P(xn, e.p1));
                 if (norm(dOld) >= eps && (norm(dNew) < eps || dot(dNew, dOld) <= 0)) return false;
                 break;
             }
-            case EntityKind::Arc: {  // G3
+            case EntityKind::Arc: {
                 const auto o0 = P(xo, e.center), s0 = P(xo, e.start), e0 = P(xo, e.end);
                 const auto o1 = P(xn, e.center), s1 = P(xn, e.start), e1 = P(xn, e.end);
                 const double rs0 = norm(sub(s0, o0)), re0 = norm(sub(e0, o0));
@@ -1472,7 +2428,6 @@ bool guardsAccept(const Model& m, const Problem& p, const std::vector<double>& x
             default: break;
         }
     }
-    // G4: driving distance(P, Q).
     for (const auto& [cid, c] : p.constraints()) {
         if (c.type != ConstraintType::Distance || !c.driving) continue;
         if (m.entities.at(c.refs[1]).kind != EntityKind::Point) continue;
@@ -1525,4 +2480,4 @@ std::vector<EntityId> underconstrained(const Model& m, const std::vector<bool>& 
     return out;
 }
 
-}  // namespace construe::solver
+}

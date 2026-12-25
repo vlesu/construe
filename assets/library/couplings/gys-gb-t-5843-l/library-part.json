@@ -1,0 +1,293 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 5,
+  "id": "gb-t-5843-gys-l.coupling",
+  "title": "Муфта фланцевая с центрирующим выступом, длинные отверстия",
+  "description": "Модель: элемент-сборка из двух полумуфт типа GYS с цилиндрическими отверстиями d длиной L (длинного ряда) — ступица D1 и фланец D толщиной b/2 (половина толщины двух фланцев b) со стороны зазора S; общая длина L + S + L2. Шпоночный паз полумуфт (A или B) и вторая полумуфта (диаметр d2 того же размера) — выбор при вставке; обозначение тогда — дробью «<первая>/<вторая>» по примеру 2 п. 4.2. Болты и отверстия под них (n × d на окружности D2), центрирующий выступ и шпоночные пазы не моделируются. Ось — Y, торец первого вала — плоскость «Сверху». Типоразмер — наибольший диаметр D и диаметр отверстия d. Центрирующий выступ и выточка полумуфт (рисунок 2) не моделируются (правило модели).",
+  "section": [
+    "Муфты",
+    "Фланцевые"
+  ],
+  "standards": [
+    {
+      "code": "GB/T 5843",
+      "year": 2025
+    }
+  ],
+  "element": "el3",
+  "keyVariables": [
+    "size",
+    "d"
+  ],
+  "defaultSize": "100-20",
+  "designation": "{title} GYS{size}—{e1:pick:|B}{d}×{L1}{e2x:pick:/|/B}{d2x:pre:}{L2x:pre:×} GB/T 5843",
+  "source": [
+    {
+      "standard": "GB/T 5843-2025",
+      "table": "Таблица 1",
+      "note": "все размеры GY80…GY380 и все диаметры d1 (d2); l — длина отверстия длинного ряда (L1); D, D1, D2, D3, b, b1, b2, S, число и диаметр отверстий под болты, болт — номинальные; Tn — Н·м, n — об/мин, I — кг·м², масса — по таблице; шпоночный паз и вторая полумуфта — выбор при вставке (§24.15)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "i1/axis:y",
+      "label": "Вал",
+      "matchDiameter": true,
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "i1/plane:top",
+      "flip": true,
+      "label": "Торец вала",
+      "optional": true
+    }
+  ],
+  "options": [
+    {
+      "variable": "e1",
+      "title": "Отверстие полумуфты 1",
+      "values": [
+        {
+          "value": "1",
+          "label": "Y — цилиндрическое, шпоночный паз A"
+        },
+        {
+          "value": "2",
+          "label": "Y — цилиндрическое, шпоночные пазы B"
+        }
+      ]
+    },
+    {
+      "variable": "d2",
+      "title": "Диаметр отверстия полумуфты 2",
+      "values": [
+        {
+          "value": "d",
+          "label": "как у первой"
+        },
+        {
+          "value": "12 mm",
+          "label": "12",
+          "when": "Tn == 80"
+        },
+        {
+          "value": "14 mm",
+          "label": "14",
+          "when": "Tn == 80"
+        },
+        {
+          "value": "16 mm",
+          "label": "16",
+          "when": "Tn == 80 or Tn == 125"
+        },
+        {
+          "value": "18 mm",
+          "label": "18",
+          "when": "Tn == 80 or Tn == 125"
+        },
+        {
+          "value": "19 mm",
+          "label": "19",
+          "when": "Tn == 80 or Tn == 125"
+        },
+        {
+          "value": "20 mm",
+          "label": "20",
+          "when": "Tn == 80 or Tn == 125 or Tn == 180"
+        },
+        {
+          "value": "22 mm",
+          "label": "22",
+          "when": "Tn == 125 or Tn == 180"
+        },
+        {
+          "value": "24 mm",
+          "label": "24",
+          "when": "Tn == 125 or Tn == 180"
+        },
+        {
+          "value": "25 mm",
+          "label": "25",
+          "when": "Tn == 125 or Tn == 180 or Tn == 280"
+        },
+        {
+          "value": "28 mm",
+          "label": "28",
+          "when": "Tn == 180 or Tn == 280"
+        },
+        {
+          "value": "30 mm",
+          "label": "30",
+          "when": "Tn == 180 or Tn == 280 or Tn == 500"
+        },
+        {
+          "value": "32 mm",
+          "label": "32",
+          "when": "Tn == 280 or Tn == 500"
+        },
+        {
+          "value": "35 mm",
+          "label": "35",
+          "when": "Tn == 280 or Tn == 500"
+        },
+        {
+          "value": "38 mm",
+          "label": "38",
+          "when": "Tn == 280 or Tn == 500 or Tn == 1000"
+        },
+        {
+          "value": "40 mm",
+          "label": "40",
+          "when": "Tn == 280 or Tn == 500 or Tn == 1000"
+        },
+        {
+          "value": "42 mm",
+          "label": "42",
+          "when": "Tn == 500 or Tn == 1000"
+        },
+        {
+          "value": "45 mm",
+          "label": "45",
+          "when": "Tn == 500 or Tn == 1000"
+        },
+        {
+          "value": "48 mm",
+          "label": "48",
+          "when": "Tn == 1000 or Tn == 2000"
+        },
+        {
+          "value": "50 mm",
+          "label": "50",
+          "when": "Tn == 1000 or Tn == 2000"
+        },
+        {
+          "value": "55 mm",
+          "label": "55",
+          "when": "Tn == 2000"
+        },
+        {
+          "value": "56 mm",
+          "label": "56",
+          "when": "Tn == 2000"
+        },
+        {
+          "value": "60 mm",
+          "label": "60",
+          "when": "Tn == 2000 or Tn == 4000"
+        },
+        {
+          "value": "63 mm",
+          "label": "63",
+          "when": "Tn == 2000 or Tn == 4000"
+        },
+        {
+          "value": "65 mm",
+          "label": "65",
+          "when": "Tn == 2000 or Tn == 4000"
+        },
+        {
+          "value": "70 mm",
+          "label": "70",
+          "when": "Tn == 4000"
+        },
+        {
+          "value": "71 mm",
+          "label": "71",
+          "when": "Tn == 4000"
+        },
+        {
+          "value": "75 mm",
+          "label": "75",
+          "when": "Tn == 4000 or Tn == 10000"
+        },
+        {
+          "value": "80 mm",
+          "label": "80",
+          "when": "Tn == 4000 or Tn == 10000"
+        },
+        {
+          "value": "85 mm",
+          "label": "85",
+          "when": "Tn == 4000 or Tn == 10000"
+        },
+        {
+          "value": "90 mm",
+          "label": "90",
+          "when": "Tn == 10000 or Tn == 20000"
+        },
+        {
+          "value": "95 mm",
+          "label": "95",
+          "when": "Tn == 10000 or Tn == 20000"
+        },
+        {
+          "value": "100 mm",
+          "label": "100",
+          "when": "Tn == 10000 or Tn == 20000"
+        },
+        {
+          "value": "110 mm",
+          "label": "110",
+          "when": "Tn == 20000"
+        },
+        {
+          "value": "120 mm",
+          "label": "120",
+          "when": "Tn == 20000 or Tn == 40000"
+        },
+        {
+          "value": "125 mm",
+          "label": "125",
+          "when": "Tn == 20000 or Tn == 40000"
+        },
+        {
+          "value": "130 mm",
+          "label": "130",
+          "when": "Tn == 20000 or Tn == 40000"
+        },
+        {
+          "value": "140 mm",
+          "label": "140",
+          "when": "Tn == 40000"
+        },
+        {
+          "value": "150 mm",
+          "label": "150",
+          "when": "Tn == 40000"
+        },
+        {
+          "value": "160 mm",
+          "label": "160",
+          "when": "Tn == 40000"
+        },
+        {
+          "value": "170 mm",
+          "label": "170",
+          "when": "Tn == 40000"
+        }
+      ]
+    },
+    {
+      "variable": "e2",
+      "title": "Отверстие полумуфты 2",
+      "values": [
+        {
+          "value": "e1",
+          "label": "как у первой"
+        },
+        {
+          "value": "1",
+          "label": "Y — цилиндрическое, шпоночный паз A"
+        },
+        {
+          "value": "2",
+          "label": "Y — цилиндрическое, шпоночные пазы B"
+        }
+      ]
+    }
+  ]
+}

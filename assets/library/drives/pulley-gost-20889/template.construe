@@ -1,0 +1,148 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 14,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 6,
+    "entity": 5,
+    "constraint": 5,
+    "variable": 16
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "A-125", "comment": "Сечение и расчётный диаметр"},
+    {"id": "v2", "name": "section", "type": "string", "expr": "A", "comment": "Сечение ремня"},
+    {"id": "v3", "name": "dp", "expr": "125 mm", "comment": "Расчётный диаметр"},
+    {"id": "v4", "name": "Wp", "expr": "11 mm", "comment": "Расчётная ширина канавки"},
+    {"id": "v5", "name": "b", "expr": "3.3 mm", "comment": "Глубина канавки над расчётной шириной"},
+    {"id": "v6", "name": "h", "expr": "8.7 mm", "comment": "Глубина канавки ниже расчётной ширины"},
+    {"id": "v7", "name": "e", "expr": "15 mm", "comment": "Расстояние между осями канавок"},
+    {"id": "v8", "name": "f", "expr": "10 mm", "comment": "Расстояние от оси крайней канавки до торца"},
+    {"id": "v9", "name": "r", "expr": "1 mm", "comment": "Радиус закругления кромки канавки"},
+    {"id": "v10", "name": "type", "type": "string", "expr": "4", "comment": "Тип шкива"},
+    {"id": "v11", "name": "k", "expr": "1", "comment": "Число канавок"},
+    {"id": "v12", "name": "d", "expr": "20 mm", "comment": "Диаметр отверстия под вал"},
+    {"id": "v13", "name": "alpha", "expr": "if(section == \"Z\", if(dp <= 71 mm, 34 deg, if(dp <= 100 mm, 36 deg, if(dp <= 160 mm, 38 deg, 40 deg))), if(section == \"A\", if(dp <= 112 mm, 34 deg, if(dp <= 160 mm, 36 deg, if(dp <= 400 mm, 38 deg, 40 deg))), if(section == \"B\", if(dp <= 160 mm, 34 deg, if(dp <= 224 mm, 36 deg, if(dp <= 500 mm, 38 deg, 40 deg))), if(section == \"C\", if(dp <= 315 mm, 36 deg, if(dp <= 630 mm, 38 deg, 40 deg)), if(section == \"D\", if(dp <= 450 mm, 36 deg, if(dp <= 900 mm, 38 deg, 40 deg)), if(section == \"E\", if(dp <= 560 mm, 36 deg, if(dp <= 1120 mm, 38 deg, 40 deg)), if(dp <= 1400 mm, 38 deg, 40 deg)))))))", "comment": "Угол канавки"},
+    {"id": "v14", "name": "de", "expr": "dp + 2 * b", "comment": "Наружный диаметр"},
+    {"id": "v15", "name": "M", "expr": "(k - 1) * e + 2 * f", "comment": "Ширина шкива"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Шкив",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 65.8}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "coincident", "refs": ["e1", "origin"]},
+            {"id": "c2", "type": "diameter", "refs": ["e2"], "value": "de", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "M"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "circle", "center": "e3", "r": 10}
+          ],
+          "constraints": [
+            {"id": "c3", "type": "coincident", "refs": ["e3", "origin"]},
+            {"id": "c4", "type": "diameter", "refs": ["e4"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "extrude",
+          "name": "Вырез1",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "M"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f5",
+          "type": "pulleyGroove",
+          "name": "Канавки1",
+          "suppressed": false,
+          "refHints": {
+            "f2.side(e2)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                10,
+                0
+              ],
+              "measure": 8268.671864248001,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 65.8
+            }
+          },
+          "face": "f2.side(e2)",
+          "kind": "vBelt",
+          "diameter": "dp",
+          "grooves": "k",
+          "profile": {
+            "width": "Wp",
+            "depth": "h",
+            "pitch": "e",
+            "edge": "f",
+            "angle": "alpha",
+            "radius": "r",
+            "height": "b"
+          }
+        }
+      ]
+    }
+  ]
+}

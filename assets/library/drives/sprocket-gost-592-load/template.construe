@@ -1,0 +1,179 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 15,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 8,
+    "entity": 7,
+    "constraint": 7,
+    "variable": 14
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "G80-1-40", "comment": "Типоразмер цепи"},
+    {"id": "v2", "name": "t", "expr": "40 mm", "comment": "Шаг цепи"},
+    {"id": "v3", "name": "d1", "expr": "14 mm", "comment": "Диаметр валика"},
+    {"id": "v4", "name": "b3", "expr": "25 mm", "comment": "Расстояние между внутренними пластинами"},
+    {"id": "v5", "name": "h", "expr": "30 mm", "comment": "Ширина пластины"},
+    {"id": "v6", "name": "z", "expr": "8", "comment": "Число зубьев"},
+    {"id": "v7", "name": "d", "expr": "20 mm", "comment": "Диаметр отверстия под вал"},
+    {"id": "v8", "name": "De", "expr": "t * (if(z <= 10, 0.56, if(z <= 25, if(d1 <= 80 mm, 0.46, 0.35), if(d1 <= 80 mm, 0.65, 0.5))) + 1 / tan(180 deg / z) - 0.31 * d1 / t)", "comment": "Диаметр вершин зубьев"},
+    {"id": "v9", "name": "L", "expr": "0.9 * b3 - 1 mm", "comment": "Ширина зуба"},
+    {"id": "v10", "name": "hub", "expr": "1", "comment": "Ступица: 1 — с одной стороны, 2 — с двух сторон"},
+    {"id": "v11", "name": "dh", "expr": "min(1.6 * d, t / tan(180 deg / z) - 1.3 * h - 2 mm)", "comment": "Диаметр ступицы"},
+    {"id": "v12", "name": "lh", "expr": "1.2 * d", "comment": "Длина ступицы за венцом"},
+    {"id": "v13", "name": "l2", "expr": "if(hub == 2, lh, 0 mm)", "comment": "Ступица с другой стороны"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Звёздочка",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 57.3142712474619}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "coincident", "refs": ["e1", "origin"]},
+            {"id": "c2", "type": "diameter", "refs": ["e2"], "value": "De", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "L"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sprocket",
+          "name": "Звёздочка1",
+          "suppressed": false,
+          "refHints": {
+            "f2.side(e2)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                10.75,
+                0
+              ],
+              "measure": 7742.498020366001,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 57.314271247
+            }
+          },
+          "face": "f2.side(e2)",
+          "chainKind": "plate",
+          "use": "load",
+          "teeth": "z",
+          "pitch": "t",
+          "rollerDiameter": "d1",
+          "innerWidth": "b3",
+          "plateHeight": "h"
+        },
+        {
+          "id": "f4",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "circle", "center": "e3", "r": 16}
+          ],
+          "constraints": [
+            {"id": "c3", "type": "coincident", "refs": ["e3", "origin"]},
+            {"id": "c4", "type": "diameter", "refs": ["e4"], "value": "dh", "driving": true}
+          ]
+        },
+        {
+          "id": "f5",
+          "type": "extrude",
+          "name": "Выдавливание2",
+          "suppressed": false,
+          "sketch": "f4",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "L + lh + l2"
+          },
+          "operation": "add",
+          "targets": "all",
+          "start": {
+            "offset": "-lh"
+          }
+        },
+        {
+          "id": "f6",
+          "type": "sketch",
+          "name": "Эскиз3",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e5", "type": "point", "x": 0, "y": 0},
+            {"id": "e6", "type": "circle", "center": "e5", "r": 10}
+          ],
+          "constraints": [
+            {"id": "c5", "type": "coincident", "refs": ["e5", "origin"]},
+            {"id": "c6", "type": "diameter", "refs": ["e6"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f7",
+          "type": "extrude",
+          "name": "Вырез1",
+          "suppressed": false,
+          "sketch": "f6",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "L + lh + l2"
+          },
+          "operation": "cut",
+          "targets": "all",
+          "start": {
+            "offset": "-lh"
+          }
+        }
+      ]
+    }
+  ]
+}

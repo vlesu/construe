@@ -1,0 +1,47 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-963.screw",
+  "title": "Винт с потайной головкой и прямым шлицем",
+  "description": "Модель: потайная головка — усечённый конус от диаметра D на плоскости «Сверху» до d на глубине k; стержень диаметром d до длины l (от торца головки); шлиц и резьба не моделируются (крупный шаг P). Торец головки — плоскость «Сверху».",
+  "section": [
+    "Крепёж",
+    "Винты"
+  ],
+  "standards": [
+    {
+      "code": "DIN 963",
+      "year": 1990
+    }
+  ],
+  "keyVariables": [
+    "d",
+    "l"
+  ],
+  "defaultSize": "M6×20",
+  "designation": "Senkschraube DIN 963 - M{d} × {l}",
+  "kind": "countersunkScrew",
+  "source": [
+    {
+      "standard": "DIN 963:1990-08",
+      "table": "Таблицы размеров и масс",
+      "note": "стандарт отменён; D — dk стандарта; dk, k — наибольшие (k у M6 — 3 по Aspen и Reyher, у fasten.it 3,3 — значение ISO); n, t (шлиц) — номинальное и наибольшее только у Aspen, не включены; M3,5, M14, M18 — только у fasten.it, не включены; строки d × l — номинальные длины, для которых в таблицах масс обоих пересказов дана масса (длины только одного пересказа не включены); источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

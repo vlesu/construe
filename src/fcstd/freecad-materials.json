@@ -1,0 +1,23 @@
+{
+ "format": "construe-freecad-materials",
+ "version": 1,
+ "freecad": "1.1.4",
+ "description": "FreeCAD library materials of licence-clean cards (spec/fcstd.md §12а.4); generated from the cards, not edited by hand",
+ "materials": [
+  {
+   "uuid": "93861244-fbbe-41a9-a7e0-aeed53abd782",
+   "name": "PLA-Generic",
+   "density": 1240.0,
+   "youngModulus": 3640.0,
+   "poisson": 0.36,
+   "yieldStrength": 35.9,
+   "tensileStrength": 26.4,
+   "color": "#8C8F93",
+   "hatch": "nonmetal",
+   "license": "CC-BY-3.0",
+   "author": "Uwe Stöhr",
+   "card": "Standard/Thermoplast/PLA-Generic.FCMat",
+   "source": "https://www.sd3d.com/wp-content/uploads/2017/06/MaterialTDS-PLA_01.pdf"
+  }
+ ]
+}

@@ -30,6 +30,7 @@
   ],
   "defaultSize": "M10×30",
   "designation": "Винт M{d}-6g×{l}.{pc} ГОСТ 11738-84",
+  "kind": "screw",
   "source": [
     {
       "standard": "ГОСТ 11738-84",

@@ -1,4 +1,7 @@
-// General system of equations (solver/system.h, spec/solver.md §3.8).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "solver/system.h"
 
 #include "solver/algo.h"
@@ -6,13 +9,13 @@
 
 #include <algorithm>
 #include <map>
+#include <optional>
 #include <set>
 
 namespace construe::solver {
 
 namespace {
 
-// Wrapper turning the caller's residual into a layer-2 function.
 struct Wrap final : GenFn {
     std::shared_ptr<const SystemFn> f;
     explicit Wrap(std::shared_ptr<const SystemFn> fn) : f(std::move(fn)) {}
@@ -20,15 +23,13 @@ struct Wrap final : GenFn {
     void gradient(const double* x, double* g) const override { f->gradient(x, g); }
 };
 
-// Partial redundancy (§3.8): a redundancy group is dropped when every owner in it removes at least one degree of freedom —
-// the rank without all of that owner's equations is lower than the full rank.
 void dropPartialRedundancy(const Model& m, const std::vector<int>& eqs, const std::vector<double>& x, int rank, Diagnosis& d) {
     std::map<uint64_t, bool> contributes;
     auto contributesOf = [&](uint64_t owner) {
         if (auto it = contributes.find(owner); it != contributes.end()) return it->second;
         std::vector<int> rest;
         for (int e : eqs)
-            if (m.equations[size_t(e)].owner != owner) rest.push_back(e);  // auxiliary equations of the owner too
+            if (m.equations[size_t(e)].owner != owner) rest.push_back(e);
         return contributes[owner] = fullRank(m, rest, x).rank < rank;
     };
     std::vector<Group> kept;
@@ -47,7 +48,7 @@ void dropPartialRedundancy(const Model& m, const std::vector<int>& eqs, const st
     d.redundant.assign(redundant.begin(), redundant.end());
 }
 
-}  // namespace
+}
 
 SystemResult solveSystem(const System& s, const CancelToken* cancel) {
     Model m;
@@ -67,20 +68,31 @@ SystemResult solveSystem(const System& s, const CancelToken* cancel) {
         q.kind = EqKind::General;
         q.params = e.params;
         q.fn = std::make_shared<Wrap>(e.fn);
+        q.ineq = e.ineq;
         m.equations.push_back(std::move(q));
+    }
+    const Problem empty;
+    std::optional<CoreResult> pre;
+    Model mEq;
+    if (hasInequality(m)) {
+        std::vector<int> all(m.equations.size());
+        for (size_t i = 0; i < all.size(); ++i) all[i] = int(i);
+        ActiveResult ar = solveActive(empty, m, all, m.x0, cancel, false, false);
+        pre = std::move(ar.core);
+        mEq = bindingModel(m);
+        m = subsetModel(m, ar.active);
     }
     std::vector<int> eqs(m.equations.size());
     for (size_t i = 0; i < eqs.size(); ++i) eqs[i] = int(i);
-    const Problem empty;  // no entities: step guards — only G0 (§4.10)
     SystemResult out;
     out.x = m.x0;
-    if (eqs.empty()) {
+    if (eqs.empty() && !pre) {
         out.dof = int(std::count(m.fixed.begin(), m.fixed.end(), false));
         out.freeParam.assign(m.x0.size(), true);
         for (size_t i = 0; i < m.fixed.size(); ++i) out.freeParam[i] = !m.fixed[i];
         return out;
     }
-    const CoreResult core = solveCore(empty, m, eqs, m.x0, cancel, false, false);
+    const CoreResult core = pre ? *pre : solveCore(empty, m, eqs, m.x0, cancel, false, false);
     if (core.cancelled) {
         out.status = SystemStatus::Cancelled;
         return out;
@@ -90,6 +102,13 @@ SystemResult solveSystem(const System& s, const CancelToken* cancel) {
     const RankInfo ri = fullRank(m, eqs, out.x);
     out.dof = ri.dof;
     out.freeParam = ri.freeParam;
+    if (pre) {
+        std::vector<int> eqEq(mEq.equations.size());
+        for (size_t i = 0; i < eqEq.size(); ++i) eqEq[i] = int(i);
+        const RankInfo re = fullRank(mEq, eqEq, out.x);
+        out.dof = re.dof;
+        out.freeParam = re.freeParam;
+    }
     const bool dependent = ri.rank < int(eqs.size());
     if ((!core.converged || dependent) && s.skipDiagnosis) {
         out.status = !core.converged ? SystemStatus::NotConverged : SystemStatus::Redundant;
@@ -113,4 +132,4 @@ SystemResult solveSystem(const System& s, const CancelToken* cancel) {
     return out;
 }
 
-}  // namespace construe::solver
+}

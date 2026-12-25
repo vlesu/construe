@@ -12,13 +12,22 @@
     {
       "code": "ГОСТ Р ИСО 4014",
       "year": 2013
+    },
+    {
+      "code": "ISO 4014",
+      "year": 2011,
+      "designation": "Hexagon head bolt ISO 4014 - M{d} × {l} - {pc}"
+    },
+    {
+      "code": "DIN EN ISO 4014",
+      "designation": "Sechskantschraube ISO 4014 - M{d} × {l} - {pc}"
+    },
+    {
+      "code": "BS EN ISO 4014",
+      "designation": "Hexagon head bolt ISO 4014 - M{d} × {l} - {pc}"
     }
   ],
   "equivalents": [
-    {
-      "code": "ISO 4014",
-      "year": 2011
-    },
     {
       "code": "ГОСТ 7798",
       "year": 1970
@@ -26,6 +35,27 @@
     {
       "code": "ГОСТ 7805",
       "year": 1970
+    },
+    {
+      "code": "GB/T 5782",
+      "year": 2016,
+      "degree": "MOD"
+    },
+    {
+      "code": "JIS B 1180",
+      "degree": "MOD"
+    },
+    {
+      "code": "ASME B18.2.1",
+      "degree": "NEQ"
+    },
+    {
+      "code": "BS 4190",
+      "degree": "NEQ"
+    },
+    {
+      "code": "ASME B18.2.3.1M",
+      "degree": "MOD"
     }
   ],
   "keyVariables": [
@@ -34,11 +64,17 @@
   ],
   "defaultSize": "M10×50",
   "designation": "Болт с шестигранной головкой ГОСТ Р ИСО 4014 — M{d} × {l} — {pc}",
+  "kind": "bolt",
   "source": [
     {
       "standard": "ГОСТ Р ИСО 4014-2013",
       "table": "Таблица 1",
       "note": "d, k и s — номинальные; длины l — те, для которых в таблице 1 даны ls и lg (классы точности A и B); шаг P — крупный по ГОСТ 24705 (таблица резьб программы)"
+    },
+    {
+      "standard": "ГОСТ Р ИСО 4014-2013",
+      "table": "Степени соответствия",
+      "note": "Степени эквивалентов — по сверке статусов (карточки организаций по стандартизации): GB/T 5782 — MOD (MOD ISO 4014, карточка openstd); JIS B 1180 — MOD (на основе ISO 4014…4018:2011, превью JSA); ASME B18.2.1 — NEQ (дюймовые болты и винты того же назначения, карточка ASME); BS 4190 — NEQ (черновые болты и гайки ISO metric, ред. 2014, карточка BSI); ASME B18.2.3.1M — MOD (метрические винты с шестигранной головкой; отменён в 2012 г. в пользу ISO 4014, 4017, карточка ASME)"
     }
   ],
   "attachments": [

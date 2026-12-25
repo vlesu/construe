@@ -1,9 +1,9 @@
 {
   "format": "construe-solution",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "id": "bolted-joint",
   "title": "Болтовое соединение",
-  "description": "Болт, винт или шпилька с шайбами (плоские ГОСТ 11371, 6958, 10450, пружинная ГОСТ 6402) и гайкой через пакет деталей: проходные отверстия ряда ГОСТ 11284 / ISO 273 и резьбовое отверстие (сверло ГОСТ 19257 / ISO 2306) в деталях, крепёж — детали системной библиотеки. Длина крепежа — по толщине пакета с шайбами и гайкой и запасом выступа не меньше двух шагов резьбы (solutions.md §12.1).",
+  "description": "Крепёж любого вида библиотеки — болт (в том числе под развёртку), винт с головкой, потайной или установочный, шпилька ввинчиваемая или для гладких отверстий — с шайбами (плоские, пружинные) и гайкой через пакет деталей: проходные отверстия ряда ГОСТ 11284 / ISO 273 (под болт под развёртку — по диаметру стержня, H7; под потайной винт — с зенковкой по головке) и резьбовое отверстие (сверло ГОСТ 19257 / ISO 2306) в деталях. Виды и стандарты крепежа, гаек и шайб — все элементы библиотеки с видом изделия (kind); гайка — той же резьбы, что крепёж. Длина крепежа подбирается по толщине пакета.",
   "section": [
     "Крепёж"
   ],
@@ -37,7 +37,33 @@
     "face": "face",
     "axis": "hole",
     "point": "point",
-    "packEnd": "nutFace"
+    "packEnd": "nutFace",
+    "packEndRequired": [
+      [
+        [
+          "nutOn",
+          "=",
+          true
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "stud"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
+        ]
+      ],
+      [
+        [
+          "fastener.kind",
+          "=",
+          "studThrough"
+        ]
+      ]
+    ]
   },
   "pack": {
     "probe": "d"
@@ -55,7 +81,79 @@
         "screw11738",
         "stud22032"
       ],
-      "default": "bolt4014"
+      "default": "bolt4014",
+      "query": [
+        {
+          "kind": [
+            "bolt"
+          ],
+          "columns": [
+            "d",
+            "l",
+            "P"
+          ]
+        },
+        {
+          "kind": [
+            "fittedBolt"
+          ],
+          "columns": [
+            "d",
+            "l",
+            "P"
+          ]
+        },
+        {
+          "kind": [
+            "screw"
+          ],
+          "columns": [
+            "d",
+            "l",
+            "P"
+          ]
+        },
+        {
+          "kind": [
+            "countersunkScrew"
+          ],
+          "columns": [
+            "d",
+            "l",
+            "P"
+          ]
+        },
+        {
+          "kind": [
+            "setScrew"
+          ],
+          "columns": [
+            "d",
+            "l",
+            "P"
+          ]
+        },
+        {
+          "kind": [
+            "stud"
+          ],
+          "columns": [
+            "d",
+            "l",
+            "P"
+          ]
+        },
+        {
+          "kind": [
+            "studThrough"
+          ],
+          "columns": [
+            "d",
+            "l",
+            "P"
+          ]
+        }
+      ]
     },
     {
       "id": "d",
@@ -67,6 +165,26 @@
       },
       "label": "M{value}",
       "default": "10 mm"
+    },
+    {
+      "id": "autoLength",
+      "title": "Подбирать длину автоматически",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "boltLength",
+      "title": "Длина, мм",
+      "type": "value",
+      "from": {
+        "table": "$fastener",
+        "column": "l"
+      },
+      "label": "{value}",
+      "auto": {
+        "choice": "autoLength",
+        "row": "f"
+      }
     },
     {
       "id": "series",
@@ -92,20 +210,11 @@
       "variants": "washer"
     },
     {
-      "id": "nut",
+      "id": "nutOn",
       "title": "Гайка",
-      "type": "list",
-      "options": [
-        "4032",
-        "5915",
-        "none"
-      ],
-      "labels": [
-        "Гайка ГОСТ ISO 4032",
-        "Гайка ГОСТ 5915",
-        "Без гайки (резьба в детали)"
-      ],
-      "default": "4032"
+      "type": "bool",
+      "default": true,
+      "variants": "nut"
     },
     {
       "id": "washerNut",
@@ -123,7 +232,54 @@
         "washer6958",
         "washer10450"
       ],
-      "default": "washer11371"
+      "default": "washer11371",
+      "query": [
+        {
+          "kind": [
+            "washer"
+          ],
+          "columns": [
+            "d",
+            "h"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nut",
+      "title": "Гайка",
+      "type": "table",
+      "options": [
+        "nut4032",
+        "nut5915"
+      ],
+      "query": [
+        {
+          "kind": [
+            "nut"
+          ],
+          "columns": [
+            "d",
+            "h",
+            "P"
+          ]
+        },
+        {
+          "kind": [
+            "castleNut"
+          ],
+          "columns": [
+            "d",
+            "h",
+            "P",
+            "f",
+            "s",
+            "dsp",
+            "lsp"
+          ]
+        }
+      ],
+      "default": "nut4032"
     },
     {
       "id": "spring",
@@ -142,7 +298,18 @@
         "spring6402t",
         "spring6402ot"
       ],
-      "default": "spring6402n"
+      "default": "spring6402n",
+      "query": [
+        {
+          "kind": [
+            "springWasher"
+          ],
+          "columns": [
+            "d",
+            "s"
+          ]
+        }
+      ]
     }
   ],
   "tables": [
@@ -222,14 +389,35 @@
       "library": "gost-6402-ot.washer"
     },
     {
-      "id": "holes",
-      "builtin": "holes"
+      "id": "clearance",
+      "title": "Отверстия сквозные ГОСТ 11284",
+      "file": "clearance-holes.csv"
+    },
+    {
+      "id": "tapDrills",
+      "builtin": "tapDrills"
+    },
+    {
+      "id": "splitPin",
+      "title": "Шплинт ГОСТ 397",
+      "library": "gost-397.split-pin"
     }
   ],
   "rules": [
     {
       "select": "hole",
-      "table": "holes",
+      "table": "clearance",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "select": "fp",
+      "table": "$fastener",
       "where": [
         [
           "d",
@@ -240,7 +428,23 @@
     },
     {
       "let": "P",
-      "expr": "hole.P"
+      "expr": "fp.P"
+    },
+    {
+      "select": "td",
+      "table": "tapDrills",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "P",
+          "=",
+          "P"
+        ]
+      ]
     },
     {
       "let": "dh",
@@ -269,6 +473,17 @@
       ]
     },
     {
+      "let": "dh",
+      "expr": "fp.d1",
+      "when": [
+        [
+          "fastener.kind",
+          "=",
+          "fittedBolt"
+        ]
+      ]
+    },
+    {
       "select": "w",
       "table": "$washer",
       "where": [
@@ -276,6 +491,56 @@
           "d",
           "=",
           "d"
+        ]
+      ],
+      "when": [
+        [
+          "washerHead",
+          "=",
+          true
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "countersunkScrew"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
+        ]
+      ]
+    },
+    {
+      "select": "w",
+      "table": "$washer",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ],
+      "when": [
+        [
+          "washerNut",
+          "=",
+          true
+        ],
+        [
+          "nutOn",
+          "=",
+          true
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "stud"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
         ]
       ]
     },
@@ -291,6 +556,16 @@
           "washerHead",
           "=",
           true
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "countersunkScrew"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
         ]
       ]
     },
@@ -300,37 +575,29 @@
     },
     {
       "select": "n",
-      "table": "nut4032",
+      "table": "$nut",
       "where": [
         [
           "d",
           "=",
           "d"
+        ],
+        [
+          "P",
+          "=",
+          "P"
         ]
       ],
       "when": [
         [
-          "nut",
+          "nutOn",
           "=",
-          "4032"
-        ]
-      ]
-    },
-    {
-      "select": "n",
-      "table": "nut5915",
-      "where": [
+          true
+        ],
         [
-          "d",
-          "=",
-          "d"
-        ]
-      ],
-      "when": [
-        [
-          "nut",
-          "=",
-          "5915"
+          "fastener.kind",
+          "!=",
+          "setScrew"
         ]
       ]
     },
@@ -339,9 +606,14 @@
       "expr": "n.h",
       "when": [
         [
-          "nut",
+          "nutOn",
+          "=",
+          true
+        ],
+        [
+          "fastener.kind",
           "!=",
-          "none"
+          "setScrew"
         ]
       ]
     },
@@ -359,14 +631,19 @@
           true
         ],
         [
-          "nut",
-          "!=",
-          "none"
+          "nutOn",
+          "=",
+          true
         ],
         [
-          "fastener",
+          "fastener.kind",
           "!=",
-          "stud22032"
+          "stud"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
         ]
       ]
     },
@@ -389,6 +666,11 @@
           "spring",
           "=",
           true
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
         ]
       ]
     },
@@ -400,6 +682,27 @@
           "spring",
           "=",
           true
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
+        ]
+      ]
+    },
+    {
+      "let": "hs",
+      "expr": "0 mm",
+      "when": [
+        [
+          "fastener.kind",
+          "=",
+          "countersunkScrew"
+        ],
+        [
+          "nutOn",
+          "=",
+          false
         ]
       ]
     },
@@ -412,9 +715,9 @@
       "expr": "-hw1 - hs",
       "when": [
         [
-          "nut",
+          "nutOn",
           "=",
-          "none"
+          false
         ]
       ]
     },
@@ -427,9 +730,9 @@
       "expr": "hw1 + hs + pack.lastStart + d",
       "when": [
         [
-          "nut",
+          "nutOn",
           "=",
-          "none"
+          false
         ]
       ]
     },
@@ -438,9 +741,20 @@
       "expr": "pack.lastStart + hw1 + hs + hn + 2 * P",
       "when": [
         [
-          "fastener",
+          "fastener.kind",
           "=",
-          "stud22032"
+          "stud"
+        ]
+      ]
+    },
+    {
+      "let": "Lmin",
+      "expr": "pack.thickness + hw1 + hw2 + hs + 2 * hn + 4 * P",
+      "when": [
+        [
+          "fastener.kind",
+          "=",
+          "studThrough"
         ]
       ]
     },
@@ -462,6 +776,155 @@
       "order": [
         "l",
         "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          true
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
+        ]
+      ]
+    },
+    {
+      "select": "f",
+      "table": "$fastener",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          "<=",
+          "pack.lastStart"
+        ]
+      ],
+      "order": [
+        "l",
+        "desc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          true
+        ],
+        [
+          "fastener.kind",
+          "=",
+          "setScrew"
+        ]
+      ]
+    },
+    {
+      "select": "f",
+      "table": "$fastener",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          "=",
+          "boltLength"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "check": "boltNut",
+      "fastener": "f",
+      "nut": "n"
+    },
+    {
+      "select": "pin",
+      "table": "splitPin",
+      "where": [
+        [
+          "d",
+          "=",
+          "n.dsp"
+        ],
+        [
+          "l",
+          "=",
+          "n.lsp"
+        ]
+      ],
+      "when": [
+        [
+          "nutOn",
+          "=",
+          true
+        ],
+        [
+          "nut.kind",
+          "=",
+          "castleNut"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "stud"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "studThrough"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
+        ]
+      ]
+    },
+    {
+      "let": "zPin",
+      "expr": "pack.thickness + hw2 + hs + n.f + n.dsp / 2",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          true
+        ],
+        [
+          "nut.kind",
+          "=",
+          "castleNut"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "stud"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "studThrough"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
+        ]
       ]
     },
     {
@@ -473,9 +936,9 @@
       "expr": "f.l - hw1 - hs - pack.lastStart + 2 * P",
       "when": [
         [
-          "nut",
+          "nutOn",
           "=",
-          "none"
+          false
         ]
       ]
     },
@@ -484,11 +947,15 @@
       "expr": "f.b1 + 2 * P",
       "when": [
         [
-          "fastener",
+          "fastener.kind",
           "=",
-          "stud22032"
+          "stud"
         ]
       ]
+    },
+    {
+      "let": "zStud",
+      "expr": "-hw1 - hn - 2 * P"
     }
   ],
   "outputs": [
@@ -499,14 +966,29 @@
       "parts": "pack",
       "when": [
         [
-          "nut",
-          "!=",
-          "none"
+          "nutOn",
+          "=",
+          true
         ],
         [
-          "fastener",
+          "fastener.kind",
           "!=",
-          "stud22032"
+          "stud"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "fittedBolt"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "countersunkScrew"
         ]
       ],
       "tool": {
@@ -537,14 +1019,34 @@
       "parts": "packButLast",
       "when": [
         [
-          "nut",
+          "nutOn",
           "=",
-          "none"
+          false
         ],
         [
-          "fastener",
+          "fastener.kind",
           "!=",
-          "stud22032"
+          "stud"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "studThrough"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "fittedBolt"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "countersunkScrew"
         ]
       ],
       "tool": {
@@ -575,9 +1077,9 @@
       "parts": "packButLast",
       "when": [
         [
-          "fastener",
+          "fastener.kind",
           "=",
-          "stud22032"
+          "stud"
         ]
       ],
       "tool": {
@@ -608,14 +1110,24 @@
       "parts": "packLast",
       "when": [
         [
-          "nut",
+          "nutOn",
           "=",
-          "none"
+          false
         ],
         [
-          "fastener",
+          "fastener.kind",
           "!=",
-          "stud22032"
+          "stud"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "studThrough"
         ]
       ],
       "tool": {
@@ -625,11 +1137,11 @@
             "pack.lastStart - 1 mm"
           ],
           [
-            "hole.drill / 2",
+            "td.drill / 2",
             "pack.lastStart - 1 mm"
           ],
           [
-            "hole.drill / 2",
+            "td.drill / 2",
             "pack.lastStart + tdepth"
           ],
           [
@@ -651,9 +1163,9 @@
       "parts": "packLast",
       "when": [
         [
-          "fastener",
+          "fastener.kind",
           "=",
-          "stud22032"
+          "stud"
         ]
       ],
       "tool": {
@@ -663,11 +1175,11 @@
             "pack.lastStart - 1 mm"
           ],
           [
-            "hole.drill / 2",
+            "td.drill / 2",
             "pack.lastStart - 1 mm"
           ],
           [
-            "hole.drill / 2",
+            "td.drill / 2",
             "pack.lastStart + tdepth"
           ],
           [
@@ -683,6 +1195,244 @@
       }
     },
     {
+      "id": "holesThrough",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "pack",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          false
+        ],
+        [
+          "fastener.kind",
+          "=",
+          "studThrough"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "pack.thickness + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.thickness + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "holesFitted",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "pack",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          true
+        ],
+        [
+          "fastener.kind",
+          "=",
+          "fittedBolt"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "pack.thickness + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.thickness + 1 mm"
+          ]
+        ]
+      },
+      "fit": "H7"
+    },
+    {
+      "id": "holesFittedTop",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "packButLast",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          false
+        ],
+        [
+          "fastener.kind",
+          "=",
+          "fittedBolt"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "pack.lastStart + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.lastStart + 1 mm"
+          ]
+        ]
+      },
+      "fit": "H7"
+    },
+    {
+      "id": "holesCountersunk",
+      "type": "cut",
+      "title": "Отверстие с зенковкой",
+      "parts": "pack",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          true
+        ],
+        [
+          "fastener.kind",
+          "=",
+          "countersunkScrew"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "f.D / 2 + (f.D - d) / (2 * f.k) * 1 mm",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "f.k * (f.D - dh) / (f.D - d)"
+          ],
+          [
+            "dh / 2",
+            "pack.thickness + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.thickness + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "holesCountersunkTop",
+      "type": "cut",
+      "title": "Отверстие с зенковкой",
+      "parts": "packButLast",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          false
+        ],
+        [
+          "fastener.kind",
+          "=",
+          "countersunkScrew"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "f.D / 2 + (f.D - d) / (2 * f.k) * 1 mm",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "f.k * (f.D - dh) / (f.D - d)"
+          ],
+          [
+            "dh / 2",
+            "pack.lastStart + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.lastStart + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "tappedSet",
+      "type": "cut",
+      "title": "Резьбовое отверстие",
+      "parts": "packButLast",
+      "when": [
+        [
+          "fastener.kind",
+          "=",
+          "setScrew"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "td.drill / 2",
+            "-1 mm"
+          ],
+          [
+            "td.drill / 2",
+            "pack.lastStart + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.lastStart + 1 mm"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "pack.lastStart"
+      }
+    },
+    {
       "id": "fastener",
       "type": "part",
       "title": "Крепёж",
@@ -692,9 +1442,14 @@
       "direction": "out",
       "when": [
         [
-          "fastener",
+          "fastener.kind",
           "!=",
-          "stud22032"
+          "stud"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "studThrough"
         ]
       ]
     },
@@ -708,9 +1463,25 @@
       "direction": "out",
       "when": [
         [
-          "fastener",
+          "fastener.kind",
           "=",
-          "stud22032"
+          "stud"
+        ]
+      ]
+    },
+    {
+      "id": "studThrough",
+      "type": "part",
+      "title": "Шпилька",
+      "table": "$fastener",
+      "row": "f",
+      "z": "zStud",
+      "direction": "in",
+      "when": [
+        [
+          "fastener.kind",
+          "=",
+          "studThrough"
         ]
       ]
     },
@@ -727,6 +1498,16 @@
           "washerHead",
           "=",
           true
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "countersunkScrew"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
         ]
       ]
     },
@@ -745,14 +1526,19 @@
           true
         ],
         [
-          "nut",
-          "!=",
-          "none"
+          "nutOn",
+          "=",
+          true
         ],
         [
-          "fastener",
+          "fastener.kind",
           "!=",
-          "stud22032"
+          "stud"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
         ]
       ]
     },
@@ -771,14 +1557,29 @@
           true
         ],
         [
-          "nut",
+          "nutOn",
           "=",
-          "none"
+          false
         ],
         [
-          "fastener",
+          "fastener.kind",
           "!=",
-          "stud22032"
+          "stud"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "countersunkScrew"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "studThrough"
         ]
       ]
     },
@@ -797,14 +1598,19 @@
           true
         ],
         [
-          "nut",
-          "!=",
-          "none"
+          "nutOn",
+          "=",
+          true
         ],
         [
-          "fastener",
+          "fastener.kind",
           "!=",
-          "stud22032"
+          "stud"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
         ]
       ]
     },
@@ -823,100 +1629,177 @@
           true
         ],
         [
-          "nut",
-          "!=",
-          "none"
+          "nutOn",
+          "=",
+          true
         ],
         [
-          "fastener",
+          "fastener.kind",
           "=",
-          "stud22032"
+          "stud"
         ]
       ]
     },
     {
-      "id": "nut4032",
+      "id": "nut",
       "type": "part",
       "title": "Гайка",
-      "table": "nut4032",
+      "table": "$nut",
       "row": "n",
       "z": "pack.thickness + hw2 + hs",
       "direction": "in",
       "when": [
         [
-          "nut",
+          "nutOn",
           "=",
-          "4032"
+          true
         ],
         [
-          "fastener",
+          "fastener.kind",
           "!=",
-          "stud22032"
+          "stud"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
         ]
       ]
     },
     {
-      "id": "nut5915",
+      "id": "studNut",
       "type": "part",
       "title": "Гайка",
-      "table": "nut5915",
-      "row": "n",
-      "z": "pack.thickness + hw2 + hs",
-      "direction": "in",
-      "when": [
-        [
-          "nut",
-          "=",
-          "5915"
-        ],
-        [
-          "fastener",
-          "!=",
-          "stud22032"
-        ]
-      ]
-    },
-    {
-      "id": "studNut4032",
-      "type": "part",
-      "title": "Гайка",
-      "table": "nut4032",
+      "table": "$nut",
       "row": "n",
       "z": "-hw1 - hs",
       "direction": "out",
       "when": [
         [
-          "nut",
+          "nutOn",
           "=",
-          "4032"
+          true
         ],
         [
-          "fastener",
+          "fastener.kind",
           "=",
-          "stud22032"
+          "stud"
         ]
       ]
     },
     {
-      "id": "studNut5915",
+      "id": "studNutHead",
       "type": "part",
       "title": "Гайка",
-      "table": "nut5915",
+      "table": "$nut",
       "row": "n",
-      "z": "-hw1 - hs",
+      "z": "-hw1",
       "direction": "out",
       "when": [
         [
-          "nut",
+          "nutOn",
           "=",
-          "5915"
+          true
         ],
         [
-          "fastener",
+          "fastener.kind",
           "=",
-          "stud22032"
+          "studThrough"
         ]
       ]
+    },
+    {
+      "id": "splitPinHole",
+      "type": "cut",
+      "title": "Отверстие под шплинт",
+      "parts": "output:fastener",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          true
+        ],
+        [
+          "nut.kind",
+          "=",
+          "castleNut"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "stud"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "studThrough"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
+        ]
+      ],
+      "tool": {
+        "disc": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zPin"
+          ],
+          "radius": "n.dsp / 2",
+          "width": "2 * d",
+          "axis": "y"
+        }
+      }
+    },
+    {
+      "id": "splitPin",
+      "type": "part",
+      "title": "Шплинт",
+      "table": "splitPin",
+      "row": "pin",
+      "x": "0 mm",
+      "y": "n.s / sqrt(3)",
+      "z": "zPin",
+      "direction": "y",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          true
+        ],
+        [
+          "nut.kind",
+          "=",
+          "castleNut"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "stud"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "studThrough"
+        ],
+        [
+          "fastener.kind",
+          "!=",
+          "setScrew"
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 11284-75",
+      "table": "Таблица (ряды 1, 2, 3 — fine, normal, loose; у d 12, 14, 16 рядов 2 и 3 — значения в скобках, как ISO 273) — clearance-holes.csv"
+    },
+    {
+      "standard": "ГОСТ Р ИСО 4014-2013, ГОСТ 7798-70, ГОСТ Р ИСО 4017-2013, ГОСТ Р ИСО 4762-2012, ГОСТ 11738-84, ГОСТ 22032-76, ГОСТ ISO 4032-2014, ГОСТ 5915-70, ГОСТ 11371-78, ГОСТ 6958-78, ГОСТ 10450-78, ГОСТ 6402-70, ГОСТ 397-79",
+      "note": "обозначения стандартов в названиях таблиц и вариантов; размеры — только из пакетов библиотеки (шплинт гайки — столбцы dsp, lsp пакетов ГОСТ 5918, 5919, 5932, 5933, 2528, 5935), своей таблицы clearance-holes.csv (ГОСТ 11284-75) и свёрл hole-tables.json (ГОСТ 19257-73)"
     }
   ]
 }

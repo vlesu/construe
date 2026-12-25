@@ -1,0 +1,21 @@
+name,P,f,R,R1,fn,Rn,R1n,ddf
+0.4,0.4 mm,1 mm,0.3 mm,0.2 mm,-,-,-,0.6 mm
+0.45,0.45 mm,1 mm,0.3 mm,0.2 mm,-,-,-,0.7 mm
+0.5,0.5 mm,1.6 mm,0.5 mm,0.3 mm,1 mm,0.3 mm,0.2 mm,0.8 mm
+0.6,0.6 mm,1.6 mm,0.5 mm,0.3 mm,1 mm,0.3 mm,0.2 mm,0.9 mm
+0.7,0.7 mm,2 mm,0.5 mm,0.3 mm,1.6 mm,0.5 mm,0.3 mm,1 mm
+0.75,0.75 mm,2 mm,0.5 mm,0.3 mm,1.6 mm,0.5 mm,0.3 mm,1.2 mm
+0.8,0.8 mm,3 mm,1 mm,0.5 mm,1.6 mm,0.5 mm,0.3 mm,1.2 mm
+1,1 mm,3 mm,1 mm,0.5 mm,2 mm,0.5 mm,0.3 mm,1.5 mm
+1.25,1.25 mm,4 mm,1 mm,0.5 mm,2.5 mm,1 mm,0.5 mm,1.8 mm
+1.5,1.5 mm,4 mm,1 mm,0.5 mm,2.5 mm,1 mm,0.5 mm,2.2 mm
+1.75,1.75 mm,4 mm,1 mm,0.5 mm,2.5 mm,1 mm,0.5 mm,2.5 mm
+2,2 mm,5 mm,1.6 mm,0.5 mm,3 mm,1 mm,0.5 mm,3 mm
+2.5,2.5 mm,6 mm,1.6 mm,1 mm,4 mm,1 mm,0.5 mm,3.5 mm
+3,3 mm,6 mm,1.6 mm,1 mm,4 mm,1 mm,0.5 mm,4.5 mm
+3.5,3.5 mm,8 mm,2 mm,1 mm,5 mm,1.6 mm,0.5 mm,5 mm
+4,4 mm,8 mm,2 mm,1 mm,5 mm,1.6 mm,0.5 mm,6 mm
+4.5,4.5 mm,10 mm,3 mm,1 mm,6 mm,1.6 mm,1 mm,6.5 mm
+5,5 mm,10 mm,3 mm,1 mm,6 mm,1.6 mm,1 mm,7 mm
+5.5,5.5 mm,12 mm,3 mm,1 mm,8 mm,2 mm,1 mm,8 mm
+6,6 mm,12 mm,3 mm,1 mm,8 mm,2 mm,1 mm,9 mm

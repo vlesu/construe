@@ -1,16 +1,16 @@
 {
   "format": "construe-document",
-  "schemaVersion": 3,
+  "schemaVersion": 8,
   "units": {
     "length": "mm",
     "angle": "deg"
   },
   "counters": {
     "element": 2,
-    "feature": 10,
+    "feature": 12,
     "entity": 11,
     "constraint": 12,
-    "variable": 10
+    "variable": 16
   },
   "variables": [
     {"id": "v1", "name": "thread", "type": "string", "expr": "M12", "comment": "Обозначение резьбы (для обозначения)"},
@@ -21,7 +21,13 @@
     {"id": "v6", "name": "d4", "expr": "30 mm", "comment": "Диаметр опорного бурта"},
     {"id": "v7", "name": "h", "expr": "18 mm", "comment": "Расстояние от бурта до отверстия кольца"},
     {"id": "v8", "name": "h1", "expr": "10 mm", "comment": "Высота опорного бурта"},
-    {"id": "v9", "name": "l", "expr": "25 mm", "comment": "Длина стержня"}
+    {"id": "v9", "name": "l", "expr": "25 mm", "comment": "Длина стержня"},
+    {"id": "v10", "name": "l1", "expr": "19 mm", "comment": "Длина резьбы стержня (наименьшая)"},
+    {"id": "v11", "name": "mass", "expr": "0.19", "comment": "Масса одного рым-болта, кг"},
+    {"id": "v12", "name": "load", "expr": "300", "comment": "Грузоподъёмность при стропах по оси рым-болта, кг"},
+    {"id": "v13", "name": "load45", "expr": "175", "comment": "Грузоподъёмность при стропах под 45° в плоскости кольца, кг"},
+    {"id": "v14", "name": "load45x", "expr": "90", "comment": "Грузоподъёмность при стропах под 45° с отклонением от плоскости кольца, кг"},
+    {"id": "v15", "name": "P", "expr": "1.75 mm", "comment": "Шаг резьбы"}
   ],
   "elements": [
     {
@@ -173,6 +179,73 @@
           },
           "operation": "add",
           "targets": "all"
+        },
+        {
+          "id": "f10",
+          "type": "chamfer",
+          "name": "Фаска1",
+          "suppressed": false,
+          "refHints": {
+            "E{f2.cap(end)|f2.side(e2)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                -25,
+                0
+              ],
+              "measure": 37.699111843000004,
+              "origin": [
+                0,
+                -25,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 6
+            }
+          },
+          "edges": [
+            "E{f2.cap(end)|f2.side(e2)}"
+          ],
+          "distance": "P"
+        },
+        {
+          "id": "f11",
+          "type": "thread",
+          "name": "Резьба1",
+          "suppressed": false,
+          "refHints": {
+            "f2.side(e2)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                -11.625,
+                0
+              ],
+              "measure": 876.5043503520001,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 6
+            }
+          },
+          "face": "f2.side(e2)",
+          "diameter": "d",
+          "pitch": "P",
+          "length": "l1",
+          "reverse": true
         }
       ]
     }

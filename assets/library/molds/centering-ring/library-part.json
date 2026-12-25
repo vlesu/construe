@@ -1,0 +1,45 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "mold.centering-ring",
+  "title": "Кольцо центрирующее",
+  "description": "Модель: кольцо D × d высотой H на плоскости «Сверху».",
+  "section": [
+    "Пресс-формы",
+    "Литниковая система"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 22075",
+      "year": 1976
+    }
+  ],
+  "keyVariables": [
+    "D"
+  ],
+  "defaultSize": "125",
+  "designation": "Кольцо центрирующее {D}",
+  "source": [
+    {
+      "standard": "текста нет",
+      "table": "структура ГОСТ 22075-76 (втулка центрирующая); ряды ГОСТ 6636-69",
+      "note": "D — Ra10 от 100 до 200 (центрирующее отверстие плиты машины); H — наименьший Ra20 не меньше 0,1·D; d — наибольший Ra10 не больше 0,4·D"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Центрирующее отверстие",
+      "diameterKey": "D"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

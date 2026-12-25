@@ -1,0 +1,1413 @@
+{
+  "format": "construe-cam-cutting-data",
+  "version": 1,
+  "description": "Таблица режимов резания (cam.md §6): группы обрабатываемых материалов по id библиотеки материалов и строки режимов по нормативам; у каждой строки — поле source (издание, карта, позиция и поправочные коэффициенты).",
+  "groups": [
+    {
+      "id": "steel",
+      "name": "Стали углеродистые и конструкционные",
+      "materials": [
+        "st3",
+        "steel20",
+        "steel45",
+        "steel40x",
+        "gb20",
+        "gb45",
+        "gb40cr",
+        "gbq355b",
+        "gb08",
+        "gb10",
+        "gb15",
+        "gb25",
+        "gb30",
+        "gb35",
+        "gb40",
+        "gb50"
+      ]
+    },
+    {
+      "id": "stainless",
+      "name": "Стали коррозионностойкие",
+      "materials": [
+        "12x18h10t"
+      ]
+    },
+    {
+      "id": "castIron",
+      "name": "Чугуны",
+      "materials": [
+        "sch20"
+      ]
+    },
+    {
+      "id": "aluminum",
+      "name": "Алюминиевые сплавы",
+      "materials": [
+        "amg6",
+        "d16t",
+        "ad31"
+      ]
+    },
+    {
+      "id": "copper",
+      "name": "Медь и медные сплавы",
+      "materials": [
+        "l63",
+        "braj94",
+        "m1"
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "group": "steel",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 0,
+      "dMax": 6,
+      "vc": 15,
+      "fz": 0.05,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 2 (B до 10); v — карта 84 л. 1 поз. 2"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 0,
+      "dMax": 6,
+      "vc": 42.0,
+      "fz": 0.05,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 2 (B до 10); v — карта 84 л. 1 поз. 2 × Kvи 2,80 (Т15К6, карта 84 л. 3)"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 17,
+      "fz": 0.05,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 4 (B до 10); v — карта 84 л. 1 поз. 5"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 47.6,
+      "fz": 0.05,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 4 (B до 10); v — карта 84 л. 1 поз. 5 × Kvи 2,80 (Т15К6, карта 84 л. 3)"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 24,
+      "fz": 0.08,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 84 л. 1 поз. 8"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 67.2,
+      "fz": 0.08,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 84 л. 1 поз. 8 × Kvи 2,80 (Т15К6, карта 84 л. 3)"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 26,
+      "fz": 0.08,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 84 л. 1 поз. 11"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 72.8,
+      "fz": 0.08,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 84 л. 1 поз. 11 × Kvи 2,80 (Т15К6, карта 84 л. 3)"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 12,
+      "dMax": 16,
+      "vc": 25,
+      "fz": 0.11,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 9 (B до 10); v — карта 84 л. 1 поз. 14"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 12,
+      "dMax": 16,
+      "vc": 70.0,
+      "fz": 0.11,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 9 (B до 10); v — карта 84 л. 1 поз. 14 × Kvи 2,80 (Т15К6, карта 84 л. 3)"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 16,
+      "dMax": 20,
+      "vc": 30,
+      "fz": 0.12,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 12 (B до 10); v — карта 84 л. 1 поз. 17"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 16,
+      "dMax": 20,
+      "vc": 84.0,
+      "fz": 0.12,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 12 (B до 10); v — карта 84 л. 1 поз. 17 × Kvи 2,80 (Т15К6, карта 84 л. 3)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 0,
+      "dMax": 6,
+      "vc": 7.5,
+      "fz": 0.03,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 2 (B до 10); v — карта 84 л. 1 поз. 2 × Kvo 0,50 (карта 84 л. 3)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 0,
+      "dMax": 6,
+      "vc": 17.2,
+      "fz": 0.03,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 2 (B до 10); v — карта 84 л. 1 поз. 2 × Kvo 0,50 × Kvи 2,30 (Т5К10, карта 84 л. 3)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 8.5,
+      "fz": 0.04,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 4 (B до 10); v — карта 84 л. 1 поз. 5 × Kvo 0,50 (карта 84 л. 3)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 19.5,
+      "fz": 0.04,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 4 (B до 10); v — карта 84 л. 1 поз. 5 × Kvo 0,50 × Kvи 2,30 (Т5К10, карта 84 л. 3)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 13.5,
+      "fz": 0.05,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 84 л. 1 поз. 8 × Kvo 0,50 (карта 84 л. 3)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 31.0,
+      "fz": 0.05,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 84 л. 1 поз. 8 × Kvo 0,50 × Kvи 2,30 (Т5К10, карта 84 л. 3)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 14.5,
+      "fz": 0.05,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 84 л. 1 поз. 11 × Kvo 0,50 (карта 84 л. 3)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 33.3,
+      "fz": 0.05,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 84 л. 1 поз. 11 × Kvo 0,50 × Kvи 2,30 (Т5К10, карта 84 л. 3)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 12,
+      "dMax": 16,
+      "vc": 14.0,
+      "fz": 0.07,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 9 (B до 10); v — карта 84 л. 1 поз. 14 × Kvo 0,50 (карта 84 л. 3)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 12,
+      "dMax": 16,
+      "vc": 32.2,
+      "fz": 0.07,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 9 (B до 10); v — карта 84 л. 1 поз. 14 × Kvo 0,50 × Kvи 2,30 (Т5К10, карта 84 л. 3)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 16,
+      "dMax": 20,
+      "vc": 16.0,
+      "fz": 0.08,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 12 (B до 10); v — карта 84 л. 1 поз. 17 × Kvo 0,50 (карта 84 л. 3)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 16,
+      "dMax": 20,
+      "vc": 36.8,
+      "fz": 0.08,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 12 (B до 10); v — карта 84 л. 1 поз. 17 × Kvo 0,50 × Kvи 2,30 (Т5К10, карта 84 л. 3)"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 0,
+      "dMax": 6,
+      "vc": 32,
+      "fz": 0.06,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 2 (B до 10); v — карта 85 л. 1 поз. 2"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 0,
+      "dMax": 6,
+      "vc": 80.0,
+      "fz": 0.06,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 2 (B до 10); v — карта 85 л. 1 поз. 2 × Kvи 2,50 (ВК6, карта 85 л. 3)"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 32,
+      "fz": 0.06,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 4 (B до 10); v — карта 85 л. 1 поз. 5"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 80.0,
+      "fz": 0.06,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 4 (B до 10); v — карта 85 л. 1 поз. 5 × Kvи 2,50 (ВК6, карта 85 л. 3)"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 27,
+      "fz": 0.1,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 85 л. 1 поз. 8"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 67.5,
+      "fz": 0.1,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 85 л. 1 поз. 8 × Kvи 2,50 (ВК6, карта 85 л. 3)"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 29,
+      "fz": 0.1,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 85 л. 1 поз. 11"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 72.5,
+      "fz": 0.1,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 85 л. 1 поз. 11 × Kvи 2,50 (ВК6, карта 85 л. 3)"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 12,
+      "dMax": 16,
+      "vc": 28,
+      "fz": 0.13,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 9 (B до 10); v — карта 85 л. 1 поз. 14"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 12,
+      "dMax": 16,
+      "vc": 70.0,
+      "fz": 0.13,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 9 (B до 10); v — карта 85 л. 1 поз. 14 × Kvи 2,50 (ВК6, карта 85 л. 3)"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 16,
+      "dMax": 20,
+      "vc": 35,
+      "fz": 0.14,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 12 (B до 10); v — карта 85 л. 1 поз. 17"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 16,
+      "dMax": 20,
+      "vc": 87.5,
+      "fz": 0.14,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 12 (B до 10); v — карта 85 л. 1 поз. 17 × Kvи 2,50 (ВК6, карта 85 л. 3)"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 0,
+      "dMax": 6,
+      "vc": 55.0,
+      "fz": 0.07,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 2 (B до 10); v — карта 86 л. 1 поз. 2 × Kvo 1,25 (Д16), карта 86 л. 3"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 0,
+      "dMax": 6,
+      "vc": 110.0,
+      "fz": 0.07,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 2 (B до 10); v — карта 86 л. 1 поз. 2 × Kvo 1,25 (Д16), карта 86 л. 3; твердый сплав — скорость ×2 по TC 9-524 (1996), гл. 8 «Speeds for milling cutters»"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 0,
+      "dMax": 6,
+      "vc": 35.2,
+      "fz": 0.07,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 2 (B до 10); v — карта 86 л. 1 поз. 2 × Kvo 0,80 (бронзы), карта 86 л. 3"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 0,
+      "dMax": 6,
+      "vc": 70.4,
+      "fz": 0.07,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 2 (B до 10); v — карта 86 л. 1 поз. 2 × Kvo 0,80 (бронзы), карта 86 л. 3; твердый сплав — скорость ×2 по TC 9-524 (1996), гл. 8 «Speeds for milling cutters»"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 80.0,
+      "fz": 0.07,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 4 (B до 10); v — карта 86 л. 1 поз. 5 × Kvo 1,25 (Д16), карта 86 л. 3"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 160.0,
+      "fz": 0.07,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 4 (B до 10); v — карта 86 л. 1 поз. 5 × Kvo 1,25 (Д16), карта 86 л. 3; твердый сплав — скорость ×2 по TC 9-524 (1996), гл. 8 «Speeds for milling cutters»"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 51.2,
+      "fz": 0.07,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 4 (B до 10); v — карта 86 л. 1 поз. 5 × Kvo 0,80 (бронзы), карта 86 л. 3"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 102.4,
+      "fz": 0.07,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 4 (B до 10); v — карта 86 л. 1 поз. 5 × Kvo 0,80 (бронзы), карта 86 л. 3; твердый сплав — скорость ×2 по TC 9-524 (1996), гл. 8 «Speeds for milling cutters»"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 98.8,
+      "fz": 0.1,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 86 л. 1 поз. 8 × Kvo 1,25 (Д16), карта 86 л. 3"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 197.5,
+      "fz": 0.1,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 86 л. 1 поз. 8 × Kvo 1,25 (Д16), карта 86 л. 3; твердый сплав — скорость ×2 по TC 9-524 (1996), гл. 8 «Speeds for milling cutters»"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 63.2,
+      "fz": 0.1,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 86 л. 1 поз. 8 × Kvo 0,80 (бронзы), карта 86 л. 3"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 126.4,
+      "fz": 0.1,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 86 л. 1 поз. 8 × Kvo 0,80 (бронзы), карта 86 л. 3; твердый сплав — скорость ×2 по TC 9-524 (1996), гл. 8 «Speeds for milling cutters»"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 107.5,
+      "fz": 0.1,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 86 л. 1 поз. 11 × Kvo 1,25 (Д16), карта 86 л. 3"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 215.0,
+      "fz": 0.1,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 86 л. 1 поз. 11 × Kvo 1,25 (Д16), карта 86 л. 3; твердый сплав — скорость ×2 по TC 9-524 (1996), гл. 8 «Speeds for milling cutters»"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 68.8,
+      "fz": 0.1,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 86 л. 1 поз. 11 × Kvo 0,80 (бронзы), карта 86 л. 3"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 137.6,
+      "fz": 0.1,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 6 (B до 10); v — карта 86 л. 1 поз. 11 × Kvo 0,80 (бронзы), карта 86 л. 3; твердый сплав — скорость ×2 по TC 9-524 (1996), гл. 8 «Speeds for milling cutters»"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 12,
+      "dMax": 16,
+      "vc": 106.2,
+      "fz": 0.14,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 9 (B до 10); v — карта 86 л. 1 поз. 14 × Kvo 1,25 (Д16), карта 86 л. 3"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 12,
+      "dMax": 16,
+      "vc": 212.5,
+      "fz": 0.14,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 9 (B до 10); v — карта 86 л. 1 поз. 14 × Kvo 1,25 (Д16), карта 86 л. 3; твердый сплав — скорость ×2 по TC 9-524 (1996), гл. 8 «Speeds for milling cutters»"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 12,
+      "dMax": 16,
+      "vc": 68.0,
+      "fz": 0.14,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 9 (B до 10); v — карта 86 л. 1 поз. 14 × Kvo 0,80 (бронзы), карта 86 л. 3"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 12,
+      "dMax": 16,
+      "vc": 136.0,
+      "fz": 0.14,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 9 (B до 10); v — карта 86 л. 1 поз. 14 × Kvo 0,80 (бронзы), карта 86 л. 3; твердый сплав — скорость ×2 по TC 9-524 (1996), гл. 8 «Speeds for milling cutters»"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 16,
+      "dMax": 20,
+      "vc": 131.2,
+      "fz": 0.15,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 12 (B до 10); v — карта 86 л. 1 поз. 17 × Kvo 1,25 (Д16), карта 86 л. 3"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 16,
+      "dMax": 20,
+      "vc": 262.5,
+      "fz": 0.15,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 12 (B до 10); v — карта 86 л. 1 поз. 17 × Kvo 1,25 (Д16), карта 86 л. 3; твердый сплав — скорость ×2 по TC 9-524 (1996), гл. 8 «Speeds for milling cutters»"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "hss",
+      "operation": "mill",
+      "dMin": 16,
+      "dMax": 20,
+      "vc": 84.0,
+      "fz": 0.15,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 12 (B до 10); v — карта 86 л. 1 поз. 17 × Kvo 0,80 (бронзы), карта 86 л. 3"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 16,
+      "dMax": 20,
+      "vc": 168.0,
+      "fz": 0.15,
+      "source": "ОМН ЧПУ 1990 ч. 2: Sz — карта 79 л. 1 поз. 12 (B до 10); v — карта 86 л. 1 поз. 17 × Kvo 0,80 (бронзы), карта 86 л. 3; твердый сплав — скорость ×2 по TC 9-524 (1996), гл. 8 «Speeds for milling cutters»"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "carbide",
+      "operation": "mill",
+      "dMin": 20,
+      "dMax": 250,
+      "vc": 289,
+      "fz": 0.15,
+      "source": "ОМН ЧПУ 1990 ч. 2: фрезы торцовые, карта 65 л. 1 поз. 8 (t до 2,0, Sz 0,15)"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 0,
+      "dMax": 4,
+      "vc": 27.3,
+      "fz": 0.09,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс а, б"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 0,
+      "dMax": 4,
+      "vc": 60.1,
+      "fz": 0.09,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс а, б; × Kvи 2,2 (Т15К6, карта 53 л. 4)"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 4,
+      "dMax": 6,
+      "vc": 26.5,
+      "fz": 0.15,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс д, е"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 4,
+      "dMax": 6,
+      "vc": 58.3,
+      "fz": 0.15,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс д, е; × Kvи 2,2 (Т15К6, карта 53 л. 4)"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 25.5,
+      "fz": 0.19,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс и, к"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 56.1,
+      "fz": 0.19,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс и, к; × Kvи 2,2 (Т15К6, карта 53 л. 4)"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 24.0,
+      "fz": 0.25,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс н, о"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 52.8,
+      "fz": 0.25,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс н, о; × Kvи 2,2 (Т15К6, карта 53 л. 4)"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 21.6,
+      "fz": 0.29,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс с, т"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 47.5,
+      "fz": 0.29,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс с, т; × Kvи 2,2 (Т15К6, карта 53 л. 4)"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 0,
+      "dMax": 4,
+      "vc": 27.5,
+      "fz": 0.13,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс а, б"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 0,
+      "dMax": 4,
+      "vc": 60.5,
+      "fz": 0.13,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс а, б; × Kvи 2,2 (ВК8, карта 53 л. 4)"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 4,
+      "dMax": 6,
+      "vc": 27.0,
+      "fz": 0.18,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс д, е"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 4,
+      "dMax": 6,
+      "vc": 59.4,
+      "fz": 0.18,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс д, е; × Kvи 2,2 (ВК8, карта 53 л. 4)"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 26.5,
+      "fz": 0.3,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс и, к"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 58.3,
+      "fz": 0.3,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс и, к; × Kvи 2,2 (ВК8, карта 53 л. 4)"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 25.8,
+      "fz": 0.35,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс н, о"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 56.8,
+      "fz": 0.35,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс н, о; × Kvи 2,2 (ВК8, карта 53 л. 4)"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 25.2,
+      "fz": 0.42,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс с, т"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 55.4,
+      "fz": 0.42,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс с, т; × Kvи 2,2 (ВК8, карта 53 л. 4)"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 0,
+      "dMax": 4,
+      "vc": 27.5,
+      "fz": 0.13,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс а, б"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 0,
+      "dMax": 4,
+      "vc": 60.5,
+      "fz": 0.13,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс а, б; × Kvи 2,2 (ВК8, карта 53 л. 4)"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 4,
+      "dMax": 6,
+      "vc": 27.0,
+      "fz": 0.18,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс д, е"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 4,
+      "dMax": 6,
+      "vc": 59.4,
+      "fz": 0.18,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс д, е; × Kvи 2,2 (ВК8, карта 53 л. 4)"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 26.5,
+      "fz": 0.3,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс и, к"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 58.3,
+      "fz": 0.3,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс и, к; × Kvи 2,2 (ВК8, карта 53 л. 4)"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 25.8,
+      "fz": 0.35,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс н, о"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 56.8,
+      "fz": 0.35,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс н, о; × Kvи 2,2 (ВК8, карта 53 л. 4)"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 25.2,
+      "fz": 0.42,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс с, т"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 55.4,
+      "fz": 0.42,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 5 (l/D до 3), индекс с, т; × Kvи 2,2 (ВК8, карта 53 л. 4)"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 0,
+      "dMax": 4,
+      "vc": 47.5,
+      "fz": 0.13,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 9 (l/D до 3), индекс а, б"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 0,
+      "dMax": 4,
+      "vc": 128.2,
+      "fz": 0.13,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 9 (l/D до 3), индекс а, б; × Kvи 2,7 (ВК6, карта 53 л. 4)"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 4,
+      "dMax": 6,
+      "vc": 46.7,
+      "fz": 0.18,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 9 (l/D до 3), индекс д, е"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 4,
+      "dMax": 6,
+      "vc": 126.1,
+      "fz": 0.18,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 9 (l/D до 3), индекс д, е; × Kvи 2,7 (ВК6, карта 53 л. 4)"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 46.0,
+      "fz": 0.3,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 9 (l/D до 3), индекс и, к"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 124.2,
+      "fz": 0.3,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 9 (l/D до 3), индекс и, к; × Kvи 2,7 (ВК6, карта 53 л. 4)"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 45.7,
+      "fz": 0.35,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 9 (l/D до 3), индекс н, о"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 123.4,
+      "fz": 0.35,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 9 (l/D до 3), индекс н, о; × Kvи 2,7 (ВК6, карта 53 л. 4)"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 43.5,
+      "fz": 0.42,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 9 (l/D до 3), индекс с, т"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 117.5,
+      "fz": 0.42,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 9 (l/D до 3), индекс с, т; × Kvи 2,7 (ВК6, карта 53 л. 4)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 0,
+      "dMax": 4,
+      "vc": 21.8,
+      "fz": 0.072,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс а, б; Ks, Kv 0,8 (хромоникелевая, НВ 2100, карта 53 л. 1)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 0,
+      "dMax": 4,
+      "vc": 35.1,
+      "fz": 0.081,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс а, б; Ks, Kv 0,9 (твердый сплав, хромоникелевая, НВ 2100, карта 53 л. 1); Kvи 1,43 (Т5К10, карта 53 л. 4)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 4,
+      "dMax": 6,
+      "vc": 21.2,
+      "fz": 0.12,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс д, е; Ks, Kv 0,8 (хромоникелевая, НВ 2100, карта 53 л. 1)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 4,
+      "dMax": 6,
+      "vc": 34.1,
+      "fz": 0.135,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс д, е; Ks, Kv 0,9 (твердый сплав, хромоникелевая, НВ 2100, карта 53 л. 1); Kvи 1,43 (Т5К10, карта 53 л. 4)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 20.4,
+      "fz": 0.152,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс и, к; Ks, Kv 0,8 (хромоникелевая, НВ 2100, карта 53 л. 1)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 32.8,
+      "fz": 0.171,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс и, к; Ks, Kv 0,9 (твердый сплав, хромоникелевая, НВ 2100, карта 53 л. 1); Kvи 1,43 (Т5К10, карта 53 л. 4)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 19.2,
+      "fz": 0.2,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс н, о; Ks, Kv 0,8 (хромоникелевая, НВ 2100, карта 53 л. 1)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 30.9,
+      "fz": 0.225,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс н, о; Ks, Kv 0,9 (твердый сплав, хромоникелевая, НВ 2100, карта 53 л. 1); Kvи 1,43 (Т5К10, карта 53 л. 4)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "hss",
+      "operation": "drill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 17.3,
+      "fz": 0.232,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс с, т; Ks, Kv 0,8 (хромоникелевая, НВ 2100, карта 53 л. 1)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "carbide",
+      "operation": "drill",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 27.8,
+      "fz": 0.261,
+      "source": "ОМН ЧПУ 1990 ч. 2: сверла спиральные, карта 46 л. 1 поз. 1 (l/D до 3), индекс с, т; Ks, Kv 0,9 (твердый сплав, хромоникелевая, НВ 2100, карта 53 л. 1); Kvи 1,43 (Т5К10, карта 53 л. 4)"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 0,
+      "dMax": 6,
+      "vc": 8.7,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 1, поз. 2–5 (сталь), М6×1,0"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 9.5,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 1, поз. 2–5 (сталь), М8×1,25"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 10.2,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 1, поз. 2–5 (сталь), М10×1,5"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 10.0,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 1, поз. 2–5 (сталь), М12×1,75"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 0,
+      "dMax": 6,
+      "vc": 5.4,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 2, поз. 20–23 (чугун и медные сплавы), М6×1,0"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 5.7,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 2, поз. 20–23 (чугун и медные сплавы), М8×1,25"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 6.6,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 2, поз. 20–23 (чугун и медные сплавы), М10×1,5"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 7.4,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 2, поз. 20–23 (чугун и медные сплавы), М12×1,75"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 0,
+      "dMax": 6,
+      "vc": 16.7,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 3, поз. 38–41 (алюминиевые сплавы), М6×1,0"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 18.5,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 3, поз. 38–41 (алюминиевые сплавы), М8×1,25"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 19.8,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 3, поз. 38–41 (алюминиевые сплавы), М10×1,5"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 21.1,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 3, поз. 38–41 (алюминиевые сплавы), М12×1,75"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 0,
+      "dMax": 6,
+      "vc": 5.4,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 2, поз. 20–23 (чугун и медные сплавы), М6×1,0"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 5.7,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 2, поз. 20–23 (чугун и медные сплавы), М8×1,25"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 6.6,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 2, поз. 20–23 (чугун и медные сплавы), М10×1,5"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 7.4,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 2, поз. 20–23 (чугун и медные сплавы), М12×1,75"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 0,
+      "dMax": 6,
+      "vc": 7.0,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 1 (сталь), М6×1,0; × Kv 0,8 (хромоникелевая, НВ 2100, карта 53 л. 1)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 6,
+      "dMax": 8,
+      "vc": 7.6,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 1 (сталь), М8×1,25; × Kv 0,8 (хромоникелевая, НВ 2100, карта 53 л. 1)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 8,
+      "dMax": 10,
+      "vc": 8.2,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 1 (сталь), М10×1,5; × Kv 0,8 (хромоникелевая, НВ 2100, карта 53 л. 1)"
+    },
+    {
+      "group": "stainless",
+      "toolMaterial": "hss",
+      "operation": "tap",
+      "dMin": 10,
+      "dMax": 12,
+      "vc": 8.0,
+      "fz": 0,
+      "source": "ОМН ЧПУ 1990 ч. 2: метчики машинные, карта 50 л. 1 (сталь), М12×1,75; × Kv 0,8 (хромоникелевая, НВ 2100, карта 53 л. 1)"
+    },
+    {
+      "group": "steel",
+      "toolMaterial": "carbide",
+      "operation": "turn",
+      "dMin": 0,
+      "dMax": 1000000000.0,
+      "vc": 203,
+      "fz": 0.4,
+      "source": "ОМН ЧПУ 1990 ч. 2: So — карта 3 л. 1 поз. 2 (t до 3, D до 50); v — карта 21 л. 1 поз. 1, So 0,40 (Т15К6)"
+    },
+    {
+      "group": "castIron",
+      "toolMaterial": "carbide",
+      "operation": "turn",
+      "dMin": 0,
+      "dMax": 1000000000.0,
+      "vc": 192,
+      "fz": 0.2,
+      "source": "ОМН ЧПУ 1990 ч. 2: карта 22 поз. 10 (t до 1,5, So 0,20) × Kvи 0,80 (ВК4)"
+    },
+    {
+      "group": "copper",
+      "toolMaterial": "carbide",
+      "operation": "turn",
+      "dMin": 0,
+      "dMax": 1000000000.0,
+      "vc": 192,
+      "fz": 0.2,
+      "source": "ОМН ЧПУ 1990 ч. 2: карта 22 поз. 10 (t до 1,5, So 0,20) × Kvи 0,80 (ВК4)"
+    },
+    {
+      "group": "aluminum",
+      "toolMaterial": "carbide",
+      "operation": "turn",
+      "dMin": 0,
+      "dMax": 1000000000.0,
+      "vc": 192,
+      "fz": 0.2,
+      "source": "ОМН ЧПУ 1990 ч. 2: карта 22 поз. 10 (t до 1,5, So 0,20) × Kvи 0,80 (ВК4)"
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://construe.local/schema/library-part/2",
+  "title": "construe library part description (library-part.json), formatVersion 1…5",
+  "description": "Описание пакета элемента библиотеки стандартных деталей. Семантика полей, порядок проверок и коды ошибок — docs/product/modules/library.md §2. Порядок свойств — порядок полей канонической записи (library.md §8). $defs/sizes — таблица типоразмеров в JSON (library.md §2.2).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "formatVersion", "id", "title", "section", "standards", "keyVariables", "designation"],
+  "properties": {
+    "format": { "const": "construe-library-part" },
+    "formatVersion": { "enum": [1, 2, 3, 4, 5], "description": "5 — версия пакета version (library.md §2.1), ключ диаметра diameterKey, называющий переменную выбора options (library.md §2.4, §2.9); 4 — признак комплекта kit (library.md §2.6), диаметр места, диапазон, расстояние от места и вырез-диск вдоль Y (library.md §2.4, §2.5); 3 — привязка без сопряжения mate: none, вырез-призма и вырез от места atPlace (library.md §2.4, §2.5, S6S-GB-043); 2 — дуги профиля, вырез-диск и массив вырезов (library.md §2.5, S6B-LIB-003); иначе 1" },
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$", "maxLength": 128 },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "section": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "standards": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/standard" } },
+    "equivalents": { "type": "array", "items": { "$ref": "#/$defs/standardRef" } },
+    "icon": { "$ref": "#/$defs/path" },
+    "template": { "$ref": "#/$defs/path" },
+    "element": { "type": "string", "pattern": "^el(0|[1-9][0-9]{0,17})$" },
+    "sizes": { "$ref": "#/$defs/path" },
+    "keyVariables": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/variableName" } },
+    "defaultSize": { "type": "string", "minLength": 1 },
+    "designation": { "type": "string", "minLength": 1 },
+    "isoAnalog": { "const": true, "description": "обозначения ISO столбца iso — аналоги (library.md §2.1, §2.2а); нет — тождественные" },
+    "kind": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$", "maxLength": 64, "description": "вид изделия для мастеров соединений (library.md §2.1а, S6B-SOL-007): bolt, screw, nut, washer…; нет — элемент мастерам не предлагается" },
+    "source": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+    "attachments": { "type": "array", "items": { "$ref": "#/$defs/attachment" }, "description": "именованные привязки (library.md §2.4, FX10-LIB-003)" },
+    "cuts": { "type": "array", "items": { "$ref": "#/$defs/cut" }, "description": "вырезы элемента (library.md §2.5, FX10-LIB-009)" },
+    "options": {
+      "description": "выбор исполнения при вставке (library.md §2.9)",
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["variable", "title", "values"],
+        "properties": {
+          "variable": { "$ref": "#/$defs/variableName" },
+          "title": { "type": "string", "minLength": 1 },
+          "values": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["value", "label"],
+              "properties": { "value": { "type": "string", "minLength": 1 }, "label": { "type": "string", "minLength": 1 }, "when": { "type": "string", "minLength": 1 } }
+            }
+          }
+        }
+      }
+    },
+    "kit": { "const": true, "description": "комплект: детали библиотеки внутри элемента-сборки входят в его строку спецификации (library.md §2.1, §2.6)" },
+    "version": { "type": "integer", "minimum": 1, "maximum": 2147483647, "description": "версия пакета общей библиотеки; только в описании версии 5 (library.md §2.1)" },
+    "profile": {
+      "description": "профиль для рам (library.md §2.8, S10-PROF-001)",
+      "type": "object", "additionalProperties": false, "required": ["sketch"],
+      "properties": {
+        "sketch": { "type": "string", "pattern": "^f[1-9][0-9]*$" },
+        "anchors": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["name", "point"],
+            "properties": { "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }, "point": { "type": "string", "minLength": 1 }, "label": { "type": "string", "minLength": 1 } }
+          }
+        },
+        "defaultAnchor": { "type": "string", "pattern": "^(centroid|bbox:(tl|tc|tr|ml|mc|mr|bl|bc|br)|point:[A-Za-z_][A-Za-z0-9_]*)$" }
+      }
+    }
+  },
+  "$defs": {
+    "path": { "type": "string", "minLength": 1, "description": "путь относительно папки пакета, разделитель /, без .. (library.md §2.3 п. 6)" },
+    "variableName": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+    "standardRef": {
+      "type": "object", "additionalProperties": false, "required": ["code"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "year": { "type": "integer", "minimum": 1900, "maximum": 2999 },
+        "degree": { "enum": ["IDT", "MOD", "NEQ"], "description": "степень соответствия эквивалента данным элемента (library.md §2.7, S6S-LIB-002); нет — не указана" }
+      }
+    },
+    "standard": {
+      "type": "object", "additionalProperties": false, "required": ["code"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "year": { "type": "integer", "minimum": 1900, "maximum": 2999 },
+        "designation": { "type": "string", "minLength": 1 },
+        "sizes": { "type": "string", "description": "своя таблица типоразмеров стандарта (library.md §2.2в, S6B-LIB-001)" }
+      }
+    },
+    "source": {
+      "type": "object", "additionalProperties": false, "required": ["standard"],
+      "properties": {
+        "standard": { "type": "string", "minLength": 1 },
+        "table": { "type": "string", "minLength": 1 },
+        "note": { "type": "string" }
+      }
+    },
+    "attachment": {
+      "type": "object", "additionalProperties": false, "required": ["name", "kind", "ref", "label"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+        "kind": { "enum": ["axis", "plane", "point"] },
+        "ref": { "type": "string", "minLength": 1 },
+        "flip": { "const": true },
+        "label": { "type": "string", "minLength": 1 },
+        "mate": { "enum": ["concentric", "coincident", "none"], "description": "none — место только для вырезов, без сопряжения (formatVersion 3, library.md §2.4)" },
+        "optional": { "const": true },
+        "auto": { "enum": ["shoulder"] },
+        "matchDiameter": { "const": true },
+        "diameterKey": { "$ref": "#/$defs/variableName", "description": "ключевая переменная; переменная выбора options — formatVersion 5 (library.md §2.4)" },
+        "diameter": { "$ref": "#/$defs/variableName", "description": "переменная шаблона — диаметр цилиндра места (formatVersion 4, library.md §2.4)" },
+        "range": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/variableName" }, "description": "столбцы диапазона диаметра строки (formatVersion 4)" },
+        "offset": { "$ref": "#/$defs/variableName", "description": "переменная шаблона — расстояние от места (formatVersion 4)" }
+      }
+    },
+    "expression": { "type": "string", "minLength": 1 },
+    "range": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/expression" } },
+    "cut": {
+      "type": "object", "additionalProperties": false, "required": ["name", "title", "attachment"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+        "title": { "type": "string", "minLength": 1 },
+        "attachment": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+        "atPlace": { "const": true, "description": "инструмент revolve — от плоскости места привязки plane вдоль оси элемента, z — в материал детали места (formatVersion 3, library.md §2.5)" },
+        "revolve": {
+          "type": "array", "minItems": 3,
+          "items": {
+            "oneOf": [
+              { "$ref": "#/$defs/range" },
+              {
+                "type": "object", "additionalProperties": false, "required": ["to", "through"],
+                "description": "дуга от предыдущей вершины к to через точку through (formatVersion 2, library.md §2.5)",
+                "properties": { "to": { "$ref": "#/$defs/range" }, "through": { "$ref": "#/$defs/range" } }
+              }
+            ]
+          }
+        },
+        "box": {
+          "type": "object", "additionalProperties": false, "required": ["x", "y", "z"],
+          "properties": { "x": { "$ref": "#/$defs/range" }, "y": { "$ref": "#/$defs/range" }, "z": { "$ref": "#/$defs/range" } }
+        },
+        "disc": {
+          "type": "object", "additionalProperties": false, "required": ["center", "radius", "width"],
+          "description": "вырез-диск: цилиндр радиуса radius и ширины width с осью через center вдоль оси X или Z шаблона (formatVersion 2), Y — formatVersion 4",
+          "properties": {
+            "center": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/expression" } },
+            "radius": { "$ref": "#/$defs/expression" },
+            "width": { "$ref": "#/$defs/expression" },
+            "axis": { "enum": ["x", "y", "z"] }
+          }
+        },
+        "prism": {
+          "type": "object", "additionalProperties": false, "required": ["profile", "z"],
+          "description": "вырез-призма: многоугольник (x, y) на плоскости XY шаблона, выдавленный вдоль Z от z[0] до z[1] (formatVersion 3, library.md §2.5)",
+          "properties": {
+            "profile": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/range" } },
+            "z": { "$ref": "#/$defs/range" }
+          }
+        },
+        "pattern": {
+          "type": "object", "additionalProperties": false, "required": ["count"],
+          "description": "массив выреза по кругу вокруг оси Y шаблона: count копий с шагом angle/count (formatVersion 2)",
+          "properties": { "count": { "$ref": "#/$defs/expression" }, "angle": { "$ref": "#/$defs/expression" } }
+        }
+      }
+    },
+    "sizes": {
+      "type": "object", "additionalProperties": false, "required": ["columns", "rows"],
+      "properties": {
+        "columns": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "rows": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["name", "values"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "values": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,7 +1,11 @@
-// Solver public API types (spec/solver.md §2–§3).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
-#include "base/error.h"
+#include "base_error/error.h"
+#include "solver/solver_export.h"
 
 #include <atomic>
 #include <cstdint>
@@ -15,9 +19,9 @@ namespace construe::solver {
 using EntityId = uint64_t;
 using ConstraintId = uint64_t;
 
-inline constexpr EntityId ORIGIN_ID = 0xFFFFFFFFFFFFFFFFull;   // §2.1
+inline constexpr EntityId ORIGIN_ID = 0xFFFFFFFFFFFFFFFFull;
 inline constexpr EntityId PROJ_ID_BASE = 0x8000000000000000ull;
-// Hidden curve parameters of point-on-spline constraints: parameter keys (CURVE_PARAM_ID, k) (§2.2, S4A-SPL-002).
+inline constexpr EntityId PROJ_POLE_BASE = PROJ_ID_BASE + 4000000000000000000ull;
 inline constexpr EntityId CURVE_PARAM_ID = 0xFFFFFFFFFFFFFFFEull;
 
 struct ParamKey {
@@ -26,8 +30,7 @@ struct ParamKey {
     auto operator<=>(const ParamKey&) const = default;
 };
 
-enum class EntityKind { Point, Line, Circle, Arc, Ellipse, EllipseArc, BSpline };  // Ellipse — S4-SKT-004, EllipseArc — S4-SKT-007, BSpline — S4A-SPL-001
-// Ellipse or ellipse arc: in constraints an ellipse arc is its ellipse (§2.3, S4-SKT-007).
+enum class EntityKind { Point, Line, Circle, Arc, Ellipse, EllipseArc, BSpline };
 inline bool isEllipseKind(EntityKind k) { return k == EntityKind::Ellipse || k == EntityKind::EllipseArc; }
 
 enum class ConstraintType {
@@ -54,28 +57,29 @@ enum class ConstraintType {
     Radius,
     Diameter,
     Angle,
-    SemiMajor,     // ellipse (spec/solver.md §4.2.21, S4-SKT-004)
+    SemiMajor,
     SemiMinor,
     EllipseAngle,
-    Translate,  // copy relations (§4.2.21, S4-SKT-001)
-    Rotate,     // (§4.2.21, S4-SKT-002)
-    Curvature,  // equal curvature at a joint with a spline end (§4.2.23, S4A-SPL-002)
+    Translate,
+    Rotate,
+    Curvature,
+    OffsetCurve,
+    CarrierJoint,
 };
 
-const char* constraintTypeName(ConstraintType t);
-std::optional<ConstraintType> parseConstraintType(const std::string& s);
-bool isDimension(ConstraintType t);
+CONSTRUE_SOLVER_API const char* constraintTypeName(ConstraintType t);
+CONSTRUE_SOLVER_API std::optional<ConstraintType> parseConstraintType(const std::string& s);
+CONSTRUE_SOLVER_API bool isDimension(ConstraintType t);
 
 enum class Contact { External, Internal1, Internal2 };
 
-// Solution branch (§4.2.20). kind is determined by the type and the kind of refs.
 struct Branch {
     enum class Kind { Side, Contact, Angle };
     Kind kind = Kind::Side;
-    int side = 1;                    // Side: +1 / -1
+    int side = 1;
     Contact contact = Contact::External;
-    int sign = 1;                    // Angle
-    bool supplementary = false;      // Angle
+    int sign = 1;
+    bool supplementary = false;
     bool operator==(const Branch&) const = default;
 };
 
@@ -84,18 +88,22 @@ struct ConstraintSpec {
     ConstraintType type = ConstraintType::Coincident;
     std::vector<EntityId> refs;
     std::optional<double> value;
-    std::vector<double> target;  // fix; translate — [vx, vy]; rotate — [φ] (§4.2.21)
+    std::vector<double> target;
     bool driving = true;
     std::optional<Branch> branch;
-    bool far = false;  // distance to a circle/arc: farthest distance, otherwise nearest (§4.2.15а)
+    bool far = false;
+    bool inside = false;
+    bool removeLast = false;
 };
+
+enum class Bound { None, Min, Max };
 
 enum class SolveStatus { Converged, ConvergedRedundant, Inconsistent, NotConverged, Cancelled };
 enum class SolveMethod { DogLeg, LevenbergMarquardt, Homotopy, None };
 enum class GroupKind { Redundant, Conflicting, Undetermined };
 
-const char* solveStatusName(SolveStatus s);
-const char* groupKindName(GroupKind k);
+CONSTRUE_SOLVER_API const char* solveStatusName(SolveStatus s);
+CONSTRUE_SOLVER_API const char* groupKindName(GroupKind k);
 
 struct Group {
     GroupKind kind = GroupKind::Redundant;
@@ -133,13 +141,12 @@ struct SolveResult {
     std::optional<Diagnosis> diagnosis;
 };
 
-// Atomic cancellation flag (§3.7) — the only object modified from another thread.
 struct CancelToken {
     std::atomic<bool> requested{false};
 };
 
 struct SolveOptions {
-    bool diagnosis = true;  // Auto = true, Never = false
+    bool diagnosis = true;
     const CancelToken* cancel = nullptr;
 };
 
@@ -151,7 +158,7 @@ struct DragTarget {
 };
 
 enum class DragStatus { Reached, Constrained, Failed, Cancelled };
-const char* dragStatusName(DragStatus s);
+CONSTRUE_SOLVER_API const char* dragStatusName(DragStatus s);
 
 struct DragResult {
     DragStatus status = DragStatus::Failed;
@@ -160,4 +167,4 @@ struct DragResult {
     double targetDistance = 0;
 };
 
-}  // namespace construe::solver
+}

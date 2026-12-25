@@ -30,6 +30,7 @@
   ],
   "defaultSize": "M10×40",
   "designation": "Шпилька M{d}-6g×{l}.{pc} ГОСТ 22038-76",
+  "kind": "stud",
   "source": [
     {
       "standard": "ГОСТ 22038-76",

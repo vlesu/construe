@@ -1,8 +1,11 @@
-// Minimal XML reader for FreeCAD Document.xml (spec/fcstd.md §4.1): elements, attributes, entities; no DTD,
-// no namespaces, character data between elements is ignored (the format keeps all values in attributes).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
-#include "base/error.h"
+#include "base_error/error.h"
+#include "fcstd/fcstd_export.h"
 
 #include <memory>
 #include <string>
@@ -11,20 +14,17 @@
 
 namespace construe::fcstd::xml {
 
-struct Element {
+struct CONSTRUE_FCSTD_API Element {
     std::string name;
-    std::vector<std::pair<std::string, std::string>> attrs;  // in file order, entities decoded
+    std::vector<std::pair<std::string, std::string>> attrs;
     std::vector<Element> children;
-    int line = 0;  // 1-based line of the start tag
+    int line = 0;
 
-    // Attribute value or nullptr.
     const std::string* attr(const std::string& key) const;
     std::string attrOr(const std::string& key, const std::string& fallback = {}) const;
-    // First child with the name or nullptr.
     const Element* child(const std::string& n) const;
 };
 
-// Parses a whole document: the root element. Errors — FCSTD_BAD_XML (`detail`, `line`).
-Result<Element> parse(const std::string& text);
+CONSTRUE_FCSTD_API Result<Element> parse(const std::string& text);
 
-}  // namespace construe::fcstd::xml
+}

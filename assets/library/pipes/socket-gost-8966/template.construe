@@ -1,0 +1,119 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 4,
+    "entity": 13,
+    "constraint": 13,
+    "variable": 7
+  },
+  "variables": [
+    {"id": "v1", "name": "DN", "type": "string", "expr": "50", "comment": "Условный проход Dy, мм"},
+    {"id": "v2", "name": "thread", "type": "string", "expr": "2", "comment": "Резьба трубная, дюймы"},
+    {"id": "v3", "name": "d", "expr": "59.614 mm", "comment": "Наружный диаметр резьбы (ГОСТ 6357)"},
+    {"id": "v4", "name": "L", "expr": "56 mm", "comment": "Длина муфты"},
+    {"id": "v5", "name": "s", "expr": "5.5 mm", "comment": "Толщина стенки"},
+    {"id": "v6", "name": "mass", "expr": "0.409", "comment": "Масса без покрытия, кг (справочная)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Муфта",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 29.807, "y": -28},
+            {"id": "e2", "type": "point", "x": 35.307, "y": -28},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 35.307, "y": -28},
+            {"id": "e5", "type": "point", "x": 35.307, "y": 28},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 35.307, "y": 28},
+            {"id": "e8", "type": "point", "x": 29.807, "y": 28},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 29.807, "y": 28},
+            {"id": "e11", "type": "point", "x": 29.807, "y": -28},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "d/2", "driving": true},
+            {"id": "c2", "type": "distanceY", "refs": ["origin", "e1"], "value": "-L/2", "driving": true},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "d/2 + s", "driving": true},
+            {"id": "c4", "type": "distanceY", "refs": ["origin", "e4"], "value": "-L/2", "driving": true},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "d/2 + s", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "L/2", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "d/2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "L/2", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c11", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c12", "type": "coincident", "refs": ["e11", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "thread",
+          "name": "Резьба1",
+          "suppressed": false,
+          "refHints": {
+            "f2.side(e12)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                0,
+                0
+              ],
+              "measure": 10487.842649262,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 29.807000000000002
+            }
+          },
+          "face": "f2.side(e12)",
+          "diameter": "d",
+          "reverse": true,
+          "system": "pipe"
+        }
+      ]
+    }
+  ]
+}

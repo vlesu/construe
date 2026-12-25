@@ -1,0 +1,346 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 5,
+  "id": "gost-20761.flange-22",
+  "title": "Муфта фланцевая, исполнение 2, чугун",
+  "description": "Модель: элемент-сборка из двух полумуфт по рисунку А.1 и крепежа по таблице А.2. Полумуфта — ступица d1 и фланец D толщиной l1 у плоскости разъёма «Сверху», отверстие d с фасками b1 и шпоночным пазом B (размер d + t2 = h), фаски b2 фланца; у первой полумуфты (длиной L/2) — выточка dc × lc, у второй — центрирующий выступ dc × lc; n отверстий d3 под болты ГОСТ 7796 и n3 отверстий d4 под болты ГОСТ 7817 на окружности D1. Крепёж — болты ГОСТ 7796 M × lb и ГОСТ 7817 M × lf головками к первой полумуфте, шайбы ГОСТ 6402 и гайки ГОСТ 15521 у второй; резьба, скругления головок и гаек, радиус R1 не моделируются. Габарит — D, L по таблице 1. Ось — Y, торец первого вала — плоскость разъёма «Сверху». Типоразмер — номинальный крутящий момент стальной муфты T и диаметр d. Вторая полумуфта (примечание 2 к таблице 1) — диаметр d2 того же момента и исполнение e2 из того же материала (выбор при вставке; по умолчанию — как у первой): длина lh2 — L/2 её строки таблицы 1, ступица, паз и фаска — её строки таблицы А.1; обозначение тогда дополняется «-d2-<исполнение><материал>».",
+  "section": [
+    "Муфты",
+    "Фланцевые"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 20761",
+      "year": 1996
+    }
+  ],
+  "element": "el7",
+  "keyVariables": [
+    "T",
+    "d"
+  ],
+  "defaultSize": "250-40",
+  "designation": "Муфта фланцевая {T}-{d}-22{d2x:seg}{e2x:seg} ГОСТ 20761-96",
+  "source": [
+    {
+      "standard": "ГОСТ 20761-96",
+      "table": "Таблица 1",
+      "note": "T (стальной муфты), Tc (чугунной), d рядов 1 и 2, D, l, L и масса исполнения 2 — по таблице 1; масса чугунной муфты — 0,95 массы стальной (примечание 3 к таблице 1); конструкция полумуфты (h, B, b1, b2, D1, d1, dc, d3, n, d4, n3, l1, lc) — по таблице А.1, крепёж (M, lb, lf) — по таблице А.2; опечатки h таблицы А.1 исправлены (§35.6); климатическое исполнение в обозначение не входит"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "i1/axis:y",
+      "label": "Вал",
+      "matchDiameter": true,
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "i1/plane:top",
+      "flip": true,
+      "label": "Торец вала",
+      "optional": true
+    },
+    {
+      "name": "axis2",
+      "kind": "axis",
+      "ref": "i2/axis:y",
+      "label": "Вал 2",
+      "optional": true,
+      "matchDiameter": true,
+      "diameterKey": "d2"
+    },
+    {
+      "name": "face2",
+      "kind": "plane",
+      "ref": "i2/plane:top",
+      "label": "Торец вала 2",
+      "optional": true
+    }
+  ],
+  "options": [
+    {
+      "variable": "d2",
+      "title": "Диаметр второй полумуфты",
+      "values": [
+        {
+          "value": "d",
+          "label": "как у первой"
+        },
+        {
+          "value": "11 mm",
+          "label": "11",
+          "when": "D == 80 mm"
+        },
+        {
+          "value": "12 mm",
+          "label": "12",
+          "when": "D == 80 mm"
+        },
+        {
+          "value": "14 mm",
+          "label": "14",
+          "when": "D == 80 mm"
+        },
+        {
+          "value": "16 mm",
+          "label": "16",
+          "when": "D == 80 mm or D == 90 mm"
+        },
+        {
+          "value": "18 mm",
+          "label": "18",
+          "when": "D == 80 mm or D == 90 mm"
+        },
+        {
+          "value": "19 mm",
+          "label": "19",
+          "when": "D == 90 mm"
+        },
+        {
+          "value": "20 mm",
+          "label": "20",
+          "when": "D == 90 mm or D == 100 mm"
+        },
+        {
+          "value": "22 mm",
+          "label": "22",
+          "when": "D == 90 mm or D == 100 mm"
+        },
+        {
+          "value": "24 mm",
+          "label": "24",
+          "when": "D == 100 mm"
+        },
+        {
+          "value": "25 mm",
+          "label": "25",
+          "when": "D == 100 mm or D == 110 mm"
+        },
+        {
+          "value": "28 mm",
+          "label": "28",
+          "when": "D == 100 mm or D == 110 mm"
+        },
+        {
+          "value": "30 mm",
+          "label": "30",
+          "when": "D == 110 mm or D == 130 mm"
+        },
+        {
+          "value": "32 mm",
+          "label": "32",
+          "when": "D == 110 mm or D == 130 mm or D == 135 mm"
+        },
+        {
+          "value": "35 mm",
+          "label": "35",
+          "when": "D == 110 mm or D == 130 mm or D == 135 mm or D == 140 mm"
+        },
+        {
+          "value": "36 mm",
+          "label": "36",
+          "when": "D == 110 mm or D == 130 mm or D == 135 mm or D == 140 mm"
+        },
+        {
+          "value": "38 mm",
+          "label": "38",
+          "when": "D == 130 mm or D == 135 mm or D == 140 mm"
+        },
+        {
+          "value": "40 mm",
+          "label": "40",
+          "when": "D == 135 mm or D == 140 mm"
+        },
+        {
+          "value": "42 mm",
+          "label": "42",
+          "when": "D == 135 mm or D == 140 mm"
+        },
+        {
+          "value": "45 mm",
+          "label": "45",
+          "when": "D == 135 mm or D == 140 mm or D == 160 mm"
+        },
+        {
+          "value": "48 mm",
+          "label": "48",
+          "when": "D == 140 mm or D == 160 mm"
+        },
+        {
+          "value": "50 mm",
+          "label": "50",
+          "when": "D == 140 mm or D == 160 mm or D == 170 mm"
+        },
+        {
+          "value": "53 mm",
+          "label": "53",
+          "when": "D == 160 mm or D == 170 mm"
+        },
+        {
+          "value": "55 mm",
+          "label": "55",
+          "when": "D == 160 mm or D == 170 mm"
+        },
+        {
+          "value": "56 mm",
+          "label": "56",
+          "when": "D == 160 mm or D == 170 mm"
+        },
+        {
+          "value": "60 mm",
+          "label": "60",
+          "when": "D == 160 mm or D == 170 mm or D == 190 mm"
+        },
+        {
+          "value": "63 mm",
+          "label": "63",
+          "when": "D == 170 mm or D == 190 mm"
+        },
+        {
+          "value": "65 mm",
+          "label": "65",
+          "when": "D == 170 mm or D == 190 mm"
+        },
+        {
+          "value": "70 mm",
+          "label": "70",
+          "when": "D == 170 mm or D == 190 mm or D == 220 mm"
+        },
+        {
+          "value": "71 mm",
+          "label": "71",
+          "when": "D == 170 mm or D == 190 mm or D == 220 mm"
+        },
+        {
+          "value": "75 mm",
+          "label": "75",
+          "when": "D == 190 mm or D == 220 mm"
+        },
+        {
+          "value": "80 mm",
+          "label": "80",
+          "when": "D == 190 mm or D == 220 mm or D == 240 mm"
+        },
+        {
+          "value": "85 mm",
+          "label": "85",
+          "when": "D == 190 mm or D == 220 mm or D == 240 mm"
+        },
+        {
+          "value": "90 mm",
+          "label": "90",
+          "when": "D == 220 mm or D == 240 mm"
+        },
+        {
+          "value": "95 mm",
+          "label": "95",
+          "when": "D == 220 mm or D == 240 mm or D == 280 mm"
+        },
+        {
+          "value": "100 mm",
+          "label": "100",
+          "when": "D == 220 mm or D == 240 mm or D == 280 mm"
+        },
+        {
+          "value": "105 mm",
+          "label": "105",
+          "when": "D == 240 mm or D == 280 mm"
+        },
+        {
+          "value": "110 mm",
+          "label": "110",
+          "when": "D == 240 mm or D == 280 mm or D == 320 mm"
+        },
+        {
+          "value": "120 mm",
+          "label": "120",
+          "when": "D == 280 mm or D == 320 mm"
+        },
+        {
+          "value": "125 mm",
+          "label": "125",
+          "when": "D == 280 mm or D == 320 mm or D == 360 mm"
+        },
+        {
+          "value": "130 mm",
+          "label": "130",
+          "when": "D == 280 mm or D == 320 mm or D == 360 mm"
+        },
+        {
+          "value": "140 mm",
+          "label": "140",
+          "when": "D == 320 mm or D == 360 mm"
+        },
+        {
+          "value": "150 mm",
+          "label": "150",
+          "when": "D == 320 mm or D == 360 mm or D == 400 mm"
+        },
+        {
+          "value": "160 mm",
+          "label": "160",
+          "when": "D == 320 mm or D == 360 mm or D == 400 mm"
+        },
+        {
+          "value": "170 mm",
+          "label": "170",
+          "when": "D == 360 mm or D == 400 mm"
+        },
+        {
+          "value": "180 mm",
+          "label": "180",
+          "when": "D == 360 mm or D == 400 mm or D == 500 mm"
+        },
+        {
+          "value": "190 mm",
+          "label": "190",
+          "when": "D == 400 mm or D == 500 mm"
+        },
+        {
+          "value": "200 mm",
+          "label": "200",
+          "when": "D == 400 mm or D == 500 mm"
+        },
+        {
+          "value": "210 mm",
+          "label": "210",
+          "when": "D == 400 mm or D == 500 mm"
+        },
+        {
+          "value": "220 mm",
+          "label": "220",
+          "when": "D == 500 mm"
+        },
+        {
+          "value": "240 mm",
+          "label": "240",
+          "when": "D == 500 mm"
+        },
+        {
+          "value": "250 mm",
+          "label": "250",
+          "when": "D == 500 mm"
+        }
+      ]
+    },
+    {
+      "variable": "e2",
+      "title": "Исполнение второй полумуфты",
+      "values": [
+        {
+          "value": "2",
+          "label": "как у первой"
+        },
+        {
+          "value": "1",
+          "label": "1 — для длинных концов валов"
+        }
+      ]
+    }
+  ]
+}

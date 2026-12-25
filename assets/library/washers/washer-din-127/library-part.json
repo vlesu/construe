@@ -1,0 +1,57 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-127.washer",
+  "title": "Шайба пружинная",
+  "description": "Модель: плоское кольцо (внутренний диаметр d1, ширина b, толщина s) на плоскости «Сверху»; разрез и развод концов не моделируются.",
+  "section": [
+    "Крепёж",
+    "Шайбы"
+  ],
+  "standards": [
+    {
+      "code": "DIN 127",
+      "year": 1987
+    }
+  ],
+  "equivalents": [
+    {
+      "code": "ГОСТ 6402",
+      "degree": "NEQ"
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M10",
+  "designation": "Federring DIN 127 - B {d}",
+  "kind": "springWasher",
+  "source": [
+    {
+      "standard": "DIN 127:1987-10",
+      "table": "Таблица (размеры шайб форм A и B)",
+      "note": "стандарт отменён; форма B (без отогнутых концов); d1 — наименьший, d2 — наибольший, b, s — номинальные; размер 2,6 (Reyher «*», не в стандарте) и 33 (только у Reyher) не включены; опечатки — Aspen d1 у M6 (6,4) и d2 у M42 (66,2), Reyher d2 у M52 (82); источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    },
+    {
+      "standard": "DIN 127:1987-10",
+      "table": "Степени соответствия",
+      "note": "Степени эквивалентов — по сверке статусов (карточки организаций по стандартизации, пакет ГОСТ): ГОСТ 6402 — NEQ (шайбы пружинные того же назначения, размеры — по своим таблицам)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

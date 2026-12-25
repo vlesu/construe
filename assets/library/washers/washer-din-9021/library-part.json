@@ -1,0 +1,51 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-9021.washer",
+  "title": "Шайба увеличенная",
+  "description": "Модель: плоское кольцо (внутренний диаметр d1, наружный d2, толщина h) на плоскости «Сверху», без фасок. Опорная поверхность — плоскость «Сверху».",
+  "section": [
+    "Крепёж",
+    "Шайбы"
+  ],
+  "standards": [
+    {
+      "code": "DIN 9021",
+      "year": 1990
+    }
+  ],
+  "equivalents": [
+    {
+      "code": "ГОСТ 6958"
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M8",
+  "designation": "Scheibe DIN 9021 - {d1}",
+  "kind": "washer",
+  "source": [
+    {
+      "standard": "DIN 9021:1990-03",
+      "table": "Таблица",
+      "note": "стандарт отменён; d1 — отверстие (d номинальный = наименьший), d2 — наружный (d1 номинальный = наибольший), h — толщина (s номинальная); источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

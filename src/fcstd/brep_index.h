@@ -1,5 +1,10 @@
-// Numbering of sub-shapes of a BRep text as FreeCAD names them (FaceN, EdgeN; spec/fcstd.md §4.3).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
+
+#include "fcstd/fcstd_export.h"
 
 #include <optional>
 #include <string>
@@ -8,12 +13,10 @@
 namespace construe::fcstd {
 
 struct BrepIndex {
-    int faces = 0;                // number of distinct faces (FaceN, N = 1..faces)
-    std::vector<int> edgeKernel;  // EdgeN − 1 → kernel edge index (degenerated edges are not kernel edges: −1)
+    int faces = 0;
+    std::vector<int> edgeKernel;
 };
 
-// Distinct faces and edges in depth-first order from the root shape, a sub-shape counted once per (shape, composed
-// location); nullopt — the text is not a BRep with Locations and TShapes sections.
-std::optional<BrepIndex> brepIndex(const std::string& text);
+CONSTRUE_FCSTD_API std::optional<BrepIndex> brepIndex(const std::string& text);
 
-}  // namespace construe::fcstd
+}

@@ -1,0 +1,75 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 3,
+    "constraint": 4,
+    "variable": 14
+  },
+  "variables": [
+    {"id": "v1", "name": "type", "type": "string", "expr": "YA", "comment": "Тип пружины для обозначения: YA — холодной навивки, YB — горячей навивки"},
+    {"id": "v2", "name": "d", "expr": "1.2 mm", "comment": "Диаметр проволоки d"},
+    {"id": "v3", "name": "D", "expr": "8 mm", "comment": "Средний диаметр пружины D"},
+    {"id": "v4", "name": "n", "expr": "12.5", "comment": "Число рабочих витков n"},
+    {"id": "v5", "name": "H0", "expr": "40 mm", "comment": "Высота в свободном состоянии H0"},
+    {"id": "v6", "name": "Fn", "expr": "65", "comment": "Наибольшая рабочая нагрузка Fn, Н"},
+    {"id": "v7", "name": "DX", "expr": "5.8 mm", "comment": "Наибольший диаметр оправки DX max"},
+    {"id": "v8", "name": "DT", "expr": "10 mm", "comment": "Наименьший диаметр гнезда DT min"},
+    {"id": "v9", "name": "fn", "expr": "20 mm", "comment": "Наибольшая рабочая деформация fn"},
+    {"id": "v10", "name": "Fp", "expr": "3.2", "comment": "Жёсткость пружины F′, Н/мм"},
+    {"id": "v11", "name": "mass", "expr": "0.00321", "comment": "Масса 1 шт., кг (справочная)"},
+    {"id": "v12", "name": "nt", "expr": "n + 1.5", "comment": "Число витков модели n + 1,5 (правило модели)"},
+    {"id": "v13", "name": "p", "expr": "(H0 - d) / nt", "comment": "Шаг модели (H0 − d)/(n + 1,5)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Пружина",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 4, "y": 0.6},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 0.6}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "D/2", "driving": true},
+            {"id": "c2", "type": "diameter", "refs": ["e2"], "value": "d", "driving": true},
+            {"id": "c3", "type": "distanceY", "refs": ["origin", "e1"], "value": "d/2", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "sweep",
+          "name": "Протягивание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "path": {
+            "helix": true
+          },
+          "axis": {
+            "datum": "axis:y"
+          },
+          "pitch": "p",
+          "turns": "nt",
+          "operation": "add"
+        }
+      ]
+    }
+  ]
+}

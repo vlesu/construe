@@ -1,0 +1,74 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 8,
+    "constraint": 8,
+    "variable": 5
+  },
+  "variables": [
+    {"id": "v1", "name": "Dw", "expr": "5.8 mm", "comment": "Номинальный диаметр шарика"},
+    {"id": "v2", "name": "mass", "expr": "0.000802", "comment": "Масса шарика, кг (справочная)"},
+    {"id": "v3", "name": "grade", "type": "string", "expr": "G 10", "comment": "Степень точности (для обозначения)"},
+    {"id": "v4", "name": "group", "type": "string", "expr": "+5", "comment": "Группа шарика (для обозначения)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Шарик",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "point", "x": 0, "y": 5.8},
+            {"id": "e3", "type": "point", "x": 0, "y": 2.9000000000000004},
+            {"id": "e4", "type": "arc", "center": "e3", "start": "e1", "end": "e2"},
+            {"id": "e5", "type": "point", "x": 0, "y": 5.8},
+            {"id": "e6", "type": "point", "x": 0, "y": 0},
+            {"id": "e7", "type": "line", "p1": "e5", "p2": "e6"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "vertical", "refs": ["origin", "e1"]},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "vertical", "refs": ["origin", "e5"]},
+            {"id": "c4", "type": "distanceY", "refs": ["origin", "e5"], "value": "Dw", "driving": true},
+            {"id": "c5", "type": "coincident", "refs": ["e2", "e5"]},
+            {"id": "c6", "type": "coincident", "refs": ["e6", "e1"]},
+            {"id": "c7", "type": "vertical", "refs": ["origin", "e3"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

@@ -84,6 +84,20 @@ Copyright: Niels Lohmann
 Source: https://github.com/nlohmann/json
 License text: licenses/nlohmann-json.txt
 --------------------------------------------------------------------------------
+Component: Clipper2 — polygon clipping and offsetting
+Version: 2.0.1
+License: BSL-1.0
+Copyright: Angus Johnson
+Source: https://github.com/AngusJohnson/Clipper2
+License text: licenses/Clipper2.txt
+--------------------------------------------------------------------------------
+Component: FreeCAD material library — card PLA-Generic (Standard/Thermoplast/PLA-Generic.FCMat): its UUID, name and numeric values
+Version: 1.1.4
+License: CC-BY-3.0
+Copyright: Uwe Stöhr (author of the card)
+Source: https://github.com/FreeCAD/FreeCAD (src/Mod/Material/Resources/Materials)
+License text: licenses/CC-BY-3.0.txt
+--------------------------------------------------------------------------------
 Component: Mesa llvmpipe software OpenGL (opengl32sw.dll of Qt for Windows)
 Version: bundled with Qt 6.11.3
 License: MIT
@@ -112,6 +126,13 @@ Copyright: Zefram Cochrane and the osifont contributors
 Source: https://github.com/hikikomori82/osifont
 License text: assets/fonts/osifont-lgpl3fe.LICENSE.txt, assets/fonts/osifont-italic.LICENSE.txt
 --------------------------------------------------------------------------------
+Component: Noto Sans SC font, GB 2312 subset (fallback CJK drawing font)
+Version: 2.004-H2 (subset)
+License: OFL-1.1
+Copyright: Adobe (2014-2021), Reserved Font Name 'Source'; subset — construe project (2026)
+Source: https://fonts.google.com/noto/specimen/Noto+Sans+SC (static instance from the npm package @expo-google-fonts/noto-sans-sc 0.4.4; subset by the construe project generator)
+License text: assets/fonts/NotoSansSC-GB2312.LICENSE.txt
+--------------------------------------------------------------------------------
 Component: Sowjetschablone stencil font
 Version: 2014-2015
 License: OFL-1.1
@@ -132,4 +153,39 @@ License: OFL-1.1
 Copyright: construe project (2026); Nikita Volchenkov (2011-2012), Valek Filippov (2012)
 Source: construe project stencil generator from OpenGost Type B (https://bitbucket.org/fat_angel/opengostfont)
 License text: assets/trafonts/ConstrueStencilGostB.LICENSE.txt
+--------------------------------------------------------------------------------
+Component: Noto Sans SC font, subset of the CJK ideographs outside GB 2312 (fallback CJK font)
+Version: 2.004-H2 (subset)
+License: OFL-1.1
+Copyright: Adobe (2014-2021), Reserved Font Name 'Source'; subset — construe project (2026)
+Source: https://fonts.google.com/noto/specimen/Noto+Sans+SC (static instance from the npm package @expo-google-fonts/noto-sans-sc 0.4.4; subset by the construe project generator)
+License text: assets/fonts/NotoSansSC-Ext.LICENSE.txt
+--------------------------------------------------------------------------------
+Component: Noto Sans JP font, kana subset (fallback CJK font)
+Version: 2.004-H2 (subset)
+License: OFL-1.1
+Copyright: Adobe (2014-2021), Reserved Font Name 'Source'; subset — construe project (2026)
+Source: https://fonts.google.com/noto/specimen/Noto+Sans+JP (static instance from the npm package @expo-google-fonts/noto-sans-jp 0.4.4; subset by the construe project generator)
+License text: assets/fonts/NotoSansJP-Kana.LICENSE.txt
+--------------------------------------------------------------------------------
+Component: Noto Sans KR font, hangul subset (fallback CJK font)
+Version: 2.004-H2 (subset)
+License: OFL-1.1
+Copyright: Adobe (2014-2021), Reserved Font Name 'Source'; subset — construe project (2026)
+Source: https://fonts.google.com/noto/specimen/Noto+Sans+KR (static instance from the npm package @expo-google-fonts/noto-sans-kr 0.4.4; subset by the construe project generator)
+License text: assets/fonts/NotoSansKR-Hangul.LICENSE.txt
+--------------------------------------------------------------------------------
+Component: Qt EntryPointPrivate
+Version: 6.11.3
+License: BSD-3-Clause
+Copyright: The Qt Company Ltd. and other contributors
+Source: https://code.qt.io
+License text: licenses/Qt-BSD-3-Clause.txt
+--------------------------------------------------------------------------------
+Component: OpenH264
+Version: 2.6.0
+License: BSD-2-Clause
+Copyright: Cisco Systems
+Source: https://github.com/cisco/openh264
+License text: licenses/openh264.txt
 --------------------------------------------------------------------------------

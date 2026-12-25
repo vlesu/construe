@@ -88,7 +88,7 @@ The commands are for Ubuntu 24.04; package names differ in other distributions.
    for OCCT and Qt; Mesa software OpenGL):
    ```
    sudo apt update
-   sudo apt install -y build-essential cmake ninja-build pkg-config zip unzip tar curl git python3-pip python3-venv autoconf autoconf-archive automake libtool bison flex libgl1-mesa-dev libglu1-mesa-dev libegl1-mesa-dev libx11-dev libxext-dev libxi-dev libxrender-dev libxrandr-dev libxcursor-dev libxinerama-dev libxkbcommon-dev libxkbcommon-x11-0 libfontconfig1-dev libfreetype-dev libdbus-1-3 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxcb-xfixes0 libx11-xcb-dev libxcb1-dev mesa-utils xvfb xauth
+   sudo apt install -y build-essential cmake ninja-build pkg-config zip unzip tar curl git python3-pip python3-venv autoconf autoconf-archive automake libtool bison flex nasm libgl1-mesa-dev libglu1-mesa-dev libegl1-mesa-dev libx11-dev libxext-dev libxi-dev libxrender-dev libxrandr-dev libxcursor-dev libxinerama-dev libxkbcommon-dev libxkbcommon-x11-0 libfontconfig1-dev libfreetype-dev libdbus-1-3 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxcb-xfixes0 libx11-xcb-dev libxcb1-dev mesa-utils xvfb xauth
    ```
 2. vcpkg:
    ```

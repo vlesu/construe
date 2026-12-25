@@ -1,13 +1,19 @@
-// Sketch constraint conflict and redundancy panel (app-ux §6.12): constraint groups, the one suggested for removal,
-// a trash button per row, "Delete suggested", "Undo last action", collapsing into the header.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
-#include "api/session.h"
+#include "api_sketch/sketch_types.h"
 
 #include <QFrame>
 
 #include <optional>
 #include <string>
+
+namespace construe::api {
+class Session;
+}
 
 namespace construe::app {
 
@@ -15,14 +21,16 @@ class ConflictPanel : public QFrame {
     Q_OBJECT
 public:
     ConflictPanel(api::Session& session, QWidget* view);
-    // Show/hide by the open sketch state: conflict — always; redundant — after a click on the DOF indicator.
     void refresh(const std::optional<api::SketchState>& state, const std::string& sketchFeature);
-    // Click on the DOF indicator: open the redundancy panel or expand the collapsed one (§6.10, §6.12 item 4).
     void openFromIndicator(const std::optional<api::SketchState>& state, const std::string& sketchFeature);
 
 signals:
     void undoRequested();
-    void error(const QString& text);
+    void commandFailed(const construe::Error& e, const QString& text = QString());
+    void constraintHovered(const std::string& constraintId);
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
     api::Session& session_;
@@ -31,6 +39,8 @@ private:
     bool collapsed_ = false;
     std::optional<api::SketchState> state_;
     std::string feature_;
+    std::string hovered_;
+    void setHovered(const std::string& id);
 };
 
-}  // namespace construe::app
+}

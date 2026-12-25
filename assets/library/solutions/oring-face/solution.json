@@ -1,0 +1,158 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 1,
+  "id": "oring-face",
+  "title": "Торцовое уплотнение кольцом круглого сечения",
+  "description": "Кольцевая канавка в торце по посадочным местам для торцовых уплотнений приложения ГОСТ 9833-73 и резиновое кольцо ГОСТ 9833-73 (обозначение по ГОСТ 18829-73) у уплотняемой окружности: давление изнутри — канавка снаружи окружности, снаружи — внутри неё (solutions.md §12.12).",
+  "section": [
+    "Уплотнения"
+  ],
+  "inputs": [
+    {
+      "id": "circle",
+      "type": "cylinder",
+      "title": "Уплотняемая окружность (цилиндрическая грань)"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец (канавка в нём)"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "circle"
+  },
+  "choices": [
+    {
+      "id": "pressure",
+      "title": "Давление",
+      "type": "list",
+      "options": [
+        "inside",
+        "outside"
+      ],
+      "labels": [
+        "Изнутри (канавка снаружи окружности)",
+        "Снаружи (канавка внутри окружности)"
+      ],
+      "default": "inside"
+    },
+    {
+      "id": "section",
+      "title": "Диаметр сечения кольца",
+      "type": "value",
+      "from": {
+        "table": "face",
+        "column": "d2"
+      }
+    }
+  ],
+  "tables": [
+    {
+      "id": "face",
+      "title": "Кольцо ГОСТ 9833, торцовое уплотнение",
+      "library": "gost-9833-face.oring"
+    }
+  ],
+  "rules": [
+    {
+      "select": "r",
+      "table": "face",
+      "where": [
+        [
+          "d2",
+          "=",
+          "section"
+        ],
+        [
+          "d4",
+          ">=",
+          "circle.diameter"
+        ]
+      ],
+      "order": [
+        "d4",
+        "asc"
+      ],
+      "when": [
+        [
+          "pressure",
+          "=",
+          "inside"
+        ]
+      ]
+    },
+    {
+      "select": "r",
+      "table": "face",
+      "where": [
+        [
+          "d2",
+          "=",
+          "section"
+        ],
+        [
+          "D2",
+          "<=",
+          "circle.diameter"
+        ]
+      ],
+      "order": [
+        "D2",
+        "desc"
+      ],
+      "when": [
+        [
+          "pressure",
+          "=",
+          "outside"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "groove",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "face",
+      "tool": {
+        "revolve": [
+          [
+            "r.d4 / 2",
+            "-1 mm"
+          ],
+          [
+            "r.D2 / 2",
+            "-1 mm"
+          ],
+          [
+            "r.D2 / 2",
+            "r.h"
+          ],
+          [
+            "r.d4 / 2",
+            "r.h"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ring",
+      "type": "part",
+      "title": "Кольцо",
+      "table": "face",
+      "row": "r",
+      "z": "0 mm",
+      "direction": "out"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 9833-73, ГОСТ 18829-73",
+      "table": "Приложение, табл. 11–19 (посадочные места для торцовых уплотнений)",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из пакетов библиотеки"
+    }
+  ]
+}

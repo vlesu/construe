@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-22073.mold-bush",
+  "title": "Втулка направляющая пресс-формы",
+  "description": "Модель: бурт D толщиной 8 мм на плоскости «Сверху», корпус d до длины L; отверстие dt на длину l от бурта, разгрузочная расточка dt + 0,5 мм до дна толщиной h, в дне отверстие dn под резьбу d1 (резьба и фаски не моделируются).",
+  "section": [
+    "Пресс-формы",
+    "Направляющие"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 22073",
+      "year": 1976
+    }
+  ],
+  "keyVariables": [
+    "code",
+    "d"
+  ],
+  "defaultSize": "0602-0361",
+  "designation": "Втулка {code} ГОСТ 22073-76",
+  "source": [
+    {
+      "standard": "ГОСТ 22073-76",
+      "table": "Таблица (п. 1)",
+      "note": "L, D, d, dt, d1, l, h, c — по таблице (с. 2); бурт 8h12 и расточка dt + 0,5 — по чертежу; dn — номинальный диаметр резьбы d1"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность бурта"
+    }
+  ]
+}

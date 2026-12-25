@@ -1,11 +1,20 @@
-// Stable topological naming: bases, discriminators, indices, resolution (spec/naming.md §4–§5).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "regen/naming.h"
+#include "kernel/algorithms.h"
+#include "kernel/kernel_fwd.h"
+#include "kernel/kernel_measure.h"
+#include "kernel/kernel_topology.h"
+#include "kernel/queries.h"
 
 #include <cstring>
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <optional>
 #include <functional>
 #include <numeric>
 
@@ -27,7 +36,6 @@ std::vector<std::string> sortedUnique(const C& c) {
     return v;
 }
 
-// Splitting by a top-level separator (nesting (), [], {}).
 std::vector<std::string> splitTop(const std::string& s, char sep) {
     std::vector<std::string> out;
     int depth = 0;
@@ -53,7 +61,6 @@ std::vector<std::string> mergeMembers(const std::string& b) {
     return splitTop(b.substr(6, b.size() - 7), ',');
 }
 
-// Ordering per §4.3: clusters by x, y, z, then measure descending.
 template <class T>
 std::vector<int> geometricOrder(const std::vector<int>& idx, const std::vector<T>& entries, bool& tie) {
     std::vector<int> order = idx;
@@ -89,15 +96,12 @@ std::vector<int> geometricOrder(const std::vector<int>& idx, const std::vector<T
     return order;
 }
 
-// measure is absent for vertices — a wrapper.
 struct VKey {
     Point3 key;
     double measure = 0;
 };
 
-}  // namespace
-
-// ---------------------------------------------------------------- bases (§4.1)
+}
 
 std::vector<std::string> assignBases(OpKind op, const std::string& F, const kernel::OpResult& result,
                                      const std::vector<InputNames>& inputs, std::vector<Error>* warnings) {
@@ -121,9 +125,19 @@ std::vector<std::string> assignBases(OpKind op, const std::string& F, const kern
                 case Origin::Kind::Offset: if (!off) off = &o; break;
             }
         }
+        std::vector<std::string> sides;
+        if (prof && prof->role == kernel::ProfileRole::Side) {
+            const std::string own = prof->segment.substr(0, prof->segment.find('/'));
+            for (const auto& o : origins)
+                if (o.kind == Origin::Kind::Profile && o.role == kernel::ProfileRole::Side && o.segment.find('/') != std::string::npos &&
+                    o.segment.substr(0, o.segment.find('/')) == own)
+                    sides.push_back(F + ".side(" + o.segment + ")");
+            sides = sortedUnique(sides);
+        }
         std::string b;
         if (prof) {
-            if (prof->role == kernel::ProfileRole::Side) b = F + ".side(" + prof->segment + ")";
+            if (sides.size() > 1) b = "merge(" + join(sides, ",") + ")";
+            else if (prof->role == kernel::ProfileRole::Side) b = F + ".side(" + prof->segment + ")";
             else b = F + (prof->role == kernel::ProfileRole::CapStart ? ".cap(start)" : ".cap(end)");
         } else if (off && off->input.operand < static_cast<int>(inputs.size()) &&
                    off->input.face < static_cast<int>(inputs[off->input.operand].bases.size())) {
@@ -133,8 +147,6 @@ std::vector<std::string> assignBases(OpKind op, const std::string& F, const kern
             for (int le : edge->edges)
                 if (le < static_cast<int>(inputs[edge->operand].edgeNames.size()))
                     names.push_back(inputs[edge->operand].edgeNames[le]);
-            // Inner wall edges finished together with outer edges (FX5-FEAT-001): the base is named after the outer
-            // edges — F.inner(F.fillet(outer edges)).
             const auto& wall = inputs[edge->operand].innerEdgeOf;
             bool inner = !edge->edges.empty();
             std::vector<std::string> outer;
@@ -167,8 +179,6 @@ std::vector<std::string> assignBases(OpKind op, const std::string& F, const kern
     return bases;
 }
 
-// ---------------------------------------------------------------- full names (§4.2–§4.6)
-
 NameTable computeNames(const kernel::Kernel& k, const std::vector<NamedBody>& bodies) {
     NameTable t;
     std::vector<kernel::CanonicalTopology> topo;
@@ -182,12 +192,11 @@ NameTable computeNames(const kernel::Kernel& k, const std::vector<NamedBody>& bo
             e.body = static_cast<int>(b);
             e.face = f;
             e.base = f < static_cast<int>(bodies[b].bases.size()) ? bodies[b].bases[f] : std::string("orphan");
-            e.key = k.faceCentroid(bodies[b].shape, f);
-            e.measure = k.faceArea(bodies[b].shape, f);
+            e.key = kernel::measure(k).faceCentroid(bodies[b].shape, f);
+            e.measure = kernel::measure(k).faceArea(bodies[b].shape, f);
             t.faces.push_back(e);
         }
     }
-    // Neighbors through logical edges.
     for (size_t b = 0; b < bodies.size(); ++b)
         for (const auto& le : topo[b].logicalEdges) {
             FaceEntry& a = t.faces[faceOffset[b] + le.faces.first];
@@ -209,7 +218,6 @@ NameTable computeNames(const kernel::Kernel& k, const std::vector<NamedBody>& bo
         }
         tie = tie || localTie;
     };
-    // 1. Faces.
     {
         std::map<std::string, std::vector<int>> groups;
         for (size_t i = 0; i < t.faces.size(); ++i) groups[t.faces[i].base].push_back(static_cast<int>(i));
@@ -243,7 +251,6 @@ NameTable computeNames(const kernel::Kernel& k, const std::vector<NamedBody>& bo
             for (auto& [d, sg] : sub) applyOrdinal(t.faces, sg);
         }
     }
-    // 2. Edges.
     for (size_t b = 0; b < bodies.size(); ++b)
         for (size_t le = 0; le < topo[b].logicalEdges.size(); ++le) {
             const auto& L = topo[b].logicalEdges[le];
@@ -254,12 +261,12 @@ NameTable computeNames(const kernel::Kernel& k, const std::vector<NamedBody>& bo
             e.f1 = faceOffset[b] + L.faces.first;
             e.f2 = faceOffset[b] + L.faces.second;
             for (int v : L.ends)
-                for (int f : k.vertexFaces(bodies[b].shape, v)) {
+                for (int f : kernel::topology(k).vertexFaces(bodies[b].shape, v)) {
                     const int fi = faceOffset[b] + f;
                     if (fi != e.f1 && fi != e.f2) e.ends.insert(t.faces[fi].base);
                 }
             e.key = kernel::logicalEdgeKey(k, bodies[b].shape, L);
-            for (int ke : L.edges) e.measure += k.edgeLength(bodies[b].shape, ke);
+            for (int ke : L.edges) e.measure += kernel::measure(k).edgeLength(bodies[b].shape, ke);
             std::string a = t.faces[e.f1].full, c = t.faces[e.f2].full;
             if (c < a) std::swap(a, c);
             e.full = "E{" + a + "|" + c + "}";
@@ -297,19 +304,20 @@ NameTable computeNames(const kernel::Kernel& k, const std::vector<NamedBody>& bo
             for (auto& [d, sg] : sub) applyOrdinal(t.edges, sg);
         }
     }
-    // 3. Vertices.
     for (size_t b = 0; b < bodies.size(); ++b)
-        for (int v : topo[b].essentialVertices) {
+        for (const bool special : {false, true})
+        for (int v : special ? topo[b].specialVertices : topo[b].essentialVertices) {
             VertexEntry e;
             e.body = static_cast<int>(b);
             e.vertex = v;
+            e.special = special;
             std::vector<std::string> names;
-            for (int f : k.vertexFaces(bodies[b].shape, v)) {
+            for (int f : kernel::topology(k).vertexFaces(bodies[b].shape, v)) {
                 e.faces.push_back(faceOffset[b] + f);
                 names.push_back(t.faces[faceOffset[b] + f].full);
             }
             e.full = "V{" + join(sortedUnique(names), "|") + "}";
-            e.key = k.vertexPoint(bodies[b].shape, v);
+            e.key = kernel::measure(k).vertexPoint(bodies[b].shape, v);
             t.vertices.push_back(e);
         }
     {
@@ -321,20 +329,30 @@ NameTable computeNames(const kernel::Kernel& k, const std::vector<NamedBody>& bo
             if (g.size() < 2) continue;
             bool localTie = false;
             const std::vector<int> order = geometricOrder(g, keys, localTie);
-            for (size_t i = 0; i < order.size(); ++i) t.vertices[order[i]].full += "#" + std::to_string(i + 1);
+            for (size_t i = 0; i < order.size(); ++i) {
+                t.vertices[order[i]].full += "#" + std::to_string(i + 1);
+                if (localTie) tied.push_back(t.vertices[order[i]].full);
+            }
+            tie = tie || localTie;
         }
     }
-    // byName.
     for (size_t i = 0; i < t.faces.size(); ++i) t.byName[t.faces[i].full] = {EntityKind::Face, static_cast<int>(i)};
     for (size_t i = 0; i < t.edges.size(); ++i) t.byName[t.edges[i].full] = {EntityKind::Edge, static_cast<int>(i)};
     for (size_t i = 0; i < t.vertices.size(); ++i) t.byName[t.vertices[i].full] = {EntityKind::Vertex, static_cast<int>(i)};
-    if (t.byName.size() != t.faces.size() + t.edges.size() + t.vertices.size())
-        t.warnings.push_back(Error("NAMING_INTERNAL"));
+    if (t.byName.size() != t.faces.size() + t.edges.size() + t.vertices.size()) {
+        std::set<std::string> seen;
+        std::string repeated;
+        auto check = [&](const std::string& n) {
+            if (repeated.empty() && !seen.insert(n).second) repeated = n;
+        };
+        for (const auto& f : t.faces) check(f.full);
+        for (const auto& e : t.edges) check(e.full);
+        for (const auto& v : t.vertices) check(v.full);
+        t.warnings.push_back(Error("NAMING_INTERNAL").with("name", repeated));
+    }
     if (tie) t.warnings.push_back(Error("NAMING_GEOMETRIC_TIE").with("ids", sortedUnique(tied)));
     return t;
 }
-
-// ---------------------------------------------------------------- parsing (§2.3)
 
 namespace {
 
@@ -343,7 +361,6 @@ struct Cursor {
     size_t i = 0;
 };
 
-// Index of the closing bracket for s[open].
 size_t matching(const std::string& s, size_t open) {
     int depth = 0;
     for (size_t i = open; i < s.size(); ++i) {
@@ -374,8 +391,6 @@ bool parseOrdinal(const std::string& s, size_t& i, int& ord) {
     return true;
 }
 
-// Strict check against the grammar and canonical form (§2.3): recursive descent; on violation —
-// position of the first invalid character (the name is ASCII, so bytes = characters up to the error location).
 class StrictName {
 public:
     explicit StrictName(const std::string& s) : s_(s) {}
@@ -399,7 +414,7 @@ private:
     bool lit(const char* t) {
         const size_t n = std::strlen(t);
         if (s_.compare(i_, n, t) != 0) {
-            size_t k = 0;  // first mismatching character
+            size_t k = 0;
             while (k < n && i_ + k < s_.size() && s_[i_ + k] == t[k]) ++k;
             return bad(i_ + k);
         }
@@ -419,7 +434,6 @@ private:
         return faceName();
     }
     bool ordinal() { return !peek("#") || (lit("#") && posInt()); }
-    // Set elements: each next one is strictly greater than the previous one bytewise.
     template <class F>
     bool sortedList(F item, char sep, size_t minCount, char close, size_t maxCount = SIZE_MAX) {
         std::string prev;
@@ -447,7 +461,7 @@ private:
         if (i_ >= s_.size() || s_[i_] < 'a' || s_[i_] > 'z') return bad(i_);
         while (i_ < s_.size() && s_[i_] >= 'a' && s_[i_] <= 'z') ++i_;
         if (!posInt()) return false;
-        if (peek("@")) {  // piece of a curve split at intersection points (sketch.md §3.2 item 2а)
+        if (peek("@")) {
             ++i_;
             return posInt();
         }
@@ -455,7 +469,7 @@ private:
     }
     bool genBase() {
         if (!lit("f") || !posInt() || !lit(".")) return false;
-        if (peek("sheet(")) {  // sheet metal face (§2.3, sheet.md §3): tag [PosInt ["_" PosInt]] ["," SegmentId]
+        if (peek("sheet(")) {
             i_ += 6;
             if (i_ >= s_.size() || s_[i_] < 'a' || s_[i_] > 'z') return bad(i_);
             while (i_ < s_.size() && s_[i_] >= 'a' && s_[i_] <= 'z') ++i_;
@@ -474,8 +488,9 @@ private:
         }
         if (peek("side(")) {
             i_ += 5;
+            if (peek("upto)")) return lit("upto)");
             if (!segment()) return false;
-            if (peek("/")) {  // sweep: path segment; or a connection output tag o<i>[p<k>][t<n>] (FX13-DRW-004)
+            if (peek("/")) {
                 ++i_;
                 if (!segment()) return false;
                 while (i_ < s_.size() && s_[i_] >= 'a' && s_[i_] <= 'z') {
@@ -496,11 +511,19 @@ private:
             return vertexName() && lit(")");
         }
         if (peek("orphan")) return lit("orphan");
-        if (peek("face(")) {  // face of an imported body (§2.3, S2-DOC-001)
+        if (peek("surface")) return lit("surface");
+        if (peek("cell(")) {
+            i_ += 5;
+            if (!lit("c") || !posInt() || !lit("/")) return false;
+            if (i_ >= s_.size() || s_[i_] < '0' || s_[i_] > '5') return bad(i_);
+            ++i_;
+            return lit(")");
+        }
+        if (peek("face(")) {
             i_ += 5;
             return posInt() && lit(")");
         }
-        if (peek("copy(")) {  // pattern instance: copy(Label,GenBase)
+        if (peek("copy(")) {
             i_ += 5;
             if (!nat()) return false;
             if (peek("_")) {
@@ -509,11 +532,11 @@ private:
             }
             return lit(",") && genBase() && lit(")");
         }
-        if (peek("mirror(")) {  // mirror copy: mirror(GenBase)
+        if (peek("mirror(")) {
             i_ += 7;
             return genBase() && lit(")");
         }
-        if (peek("inner(")) {  // inner shell face: inner(GenBase)
+        if (peek("inner(")) {
             i_ += 6;
             return genBase() && lit(")");
         }
@@ -544,7 +567,7 @@ private:
     }
     bool edgeName() {
         if (!lit("E{")) return false;
-        if (!sortedList([this] { return faceName(); }, '|', 2, '}', 2)) return false;  // exactly two faces
+        if (!sortedList([this] { return faceName(); }, '|', 2, '}', 2)) return false;
         if (peek("~{")) {
             i_ += 2;
             if (peek("}")) ++i_;
@@ -554,11 +577,11 @@ private:
     }
     bool vertexName() {
         if (!lit("V{")) return false;
-        return sortedList([this] { return faceName(); }, '|', 3, '}') && ordinal();
+        return sortedList([this] { return faceName(); }, '|', 1, '}') && ordinal();
     }
 };
 
-}  // namespace
+}
 
 std::string copyBase(const std::string& featureId, const std::string& label, const std::string& base) {
     if (base.rfind("merge(", 0) == 0) {
@@ -580,7 +603,6 @@ std::string innerBase(const std::string& featureId, const std::string& base) {
     return featureId + ".inner(" + base + ")";
 }
 
-// GenBase "F.inner(b)" → (F, b); otherwise nullopt.
 static std::optional<std::pair<std::string, std::string>> splitInner(const std::string& base) {
     const size_t dot = base.find('.');
     if (dot == std::string::npos || dot < 2 || base[0] != 'f') return std::nullopt;
@@ -588,7 +610,6 @@ static std::optional<std::pair<std::string, std::string>> splitInner(const std::
         if (!std::isdigit(static_cast<unsigned char>(base[i]))) return std::nullopt;
     static const std::string tag = ".inner(";
     if (base.compare(dot, tag.size(), tag) != 0 || base.back() != ')') return std::nullopt;
-    // The bracket after "inner" closes at the end of the string.
     int depth = 0;
     for (size_t i = dot + tag.size() - 1; i < base.size(); ++i) {
         if (base[i] == '(') ++depth;
@@ -616,6 +637,22 @@ std::optional<std::string> outerBaseOfInner(const std::string& base) {
     return fi->second;
 }
 
+std::string upToBase(const std::string& featureId, bool end) { return featureId + (end ? ".cap(end)" : ".side(upto)"); }
+
+std::vector<std::string> thickenBases(const std::string& featureId, const std::vector<std::optional<kernel::Origin::Kind>>& kinds) {
+    std::vector<std::string> out;
+    for (const auto& k : kinds)
+        out.push_back(featureId + (k == kernel::Origin::Kind::FromFace ? ".cap(back)" : k == kernel::Origin::Kind::Offset ? ".cap(front)" : ".side"));
+    return out;
+}
+
+std::vector<std::string> sectionCutBases(const std::string& sectionId, const std::vector<std::string>& bases, const std::vector<int>& origin) {
+    std::vector<std::string> out(origin.size(), sectionId + ".cap(start)");
+    for (size_t f = 0; f < origin.size(); ++f)
+        if (origin[f] >= 0 && size_t(origin[f]) < bases.size()) out[f] = bases[size_t(origin[f])];
+    return out;
+}
+
 std::string mirrorBase(const std::string& featureId, const std::string& base) {
     if (base.rfind("merge(", 0) == 0) {
         std::vector<std::string> members;
@@ -626,9 +663,71 @@ std::string mirrorBase(const std::string& featureId, const std::string& base) {
     return featureId + ".mirror(" + base + ")";
 }
 
+static bool needsGeometry(const ParsedName& p) {
+    if (isGeometricQuery(p)) return true;
+    if (p.set != "edges" || p.parts.empty()) return false;
+    const auto inner = parse(p.parts.front());
+    return inner && needsGeometry(*inner);
+}
+
+static Result<ParsedName> parseSet(const std::string& name, const std::string& word) {
+    ParsedName p;
+    p.set = word.substr(0, word.size() - 1);
+    const size_t n = word.size();
+    if (name.size() <= n || name.back() != ')') return parseError(name, name.size() <= n ? name.size() : name.size() - 1);
+    const std::string inner = name.substr(n, name.size() - n - 1);
+    if (inner == "*") {
+        p.kind = p.set == "faces" ? EntityKind::Face : EntityKind::Edge;
+        p.parts = {inner};
+        return p;
+    }
+    if (p.set == "faces") {
+        p.kind = EntityKind::Face;
+        if (inner.empty() || inner[0] != 'f') return parseError(name, n);
+        if (inner.size() < 2 || inner[1] == '0') return parseError(name, n + 1);
+        for (size_t i = 1; i < inner.size(); ++i)
+            if (!std::isdigit(static_cast<unsigned char>(inner[i]))) return parseError(name, n + i);
+    } else {
+        p.kind = EntityKind::Edge;
+        auto sub = parse(inner);
+        if (!sub) {
+            const auto pos = sub.error().numberParam("position");
+            return parseError(name, n + (pos ? size_t(*pos) : 0));
+        }
+        if (sub->kind != EntityKind::Face) return parseError(name, n);
+    }
+    p.parts = {inner};
+    return p;
+}
+
+static Result<ParsedName> parseGeometric(const std::string& name, const std::string& word) {
+    ParsedName p;
+    p.set = word.substr(0, word.size() - 1);
+    const size_t n = word.size();
+    if (name.size() <= n + 3 || name.back() != ')') return parseError(name, name.size() <= n ? name.size() : name.size() - 1);
+    const std::string dir = name.substr(n, 2);
+    if (dir[0] != '+' && dir[0] != '-') return parseError(name, n);
+    if (dir[1] != 'x' && dir[1] != 'y' && dir[1] != 'z') return parseError(name, n + 1);
+    if (name[n + 2] != ',') return parseError(name, n + 2);
+    const std::string inner = name.substr(n + 3, name.size() - n - 4);
+    auto sub = parse(inner);
+    if (!sub) {
+        const auto pos = sub.error().numberParam("position");
+        return parseError(name, n + 3 + (pos ? size_t(*pos) : 0));
+    }
+    if (sub->kind == EntityKind::Vertex || (p.set == "normal" && sub->kind != EntityKind::Face)) return parseError(name, n + 3);
+    p.kind = sub->kind;
+    p.parts = {dir, inner};
+    return p;
+}
+
 Result<ParsedName> parse(const std::string& name) {
     ParsedName p;
     if (name.empty()) return parseError(name, 0);
+    for (const char* w : {"edges(", "faces("})
+        if (name.rfind(w, 0) == 0) return parseSet(name, w);
+    for (const char* w : {"top(", "along(", "normal("})
+        if (name.rfind(w, 0) == 0) return parseGeometric(name, w);
     if (auto pos = StrictName(name).check()) return parseError(name, *pos);
     size_t i = 0;
     const char c0 = name[0];
@@ -639,9 +738,8 @@ Result<ParsedName> parse(const std::string& name) {
         p.kind = c0 == 'E' ? EntityKind::Edge : EntityKind::Vertex;
         p.parts = splitTop(name.substr(2, close - 2), '|');
         for (const auto& part : p.parts)
-            if (auto sub = parse(part); !sub || sub->kind != EntityKind::Face) return parseError(name, 2);
+            if (auto sub = parse(part); !sub || sub->kind != EntityKind::Face || !sub->set.empty()) return parseError(name, 2);
         if (p.kind == EntityKind::Edge && p.parts.size() != 2) return parseError(name, 2);
-        if (p.kind == EntityKind::Vertex && p.parts.size() < 3) return parseError(name, 2);
         i = close + 1;
         if (p.kind == EntityKind::Edge && i + 1 < name.size() && name[i] == '~' && name[i + 1] == '{') {
             const size_t dc = matching(name, i + 1);
@@ -669,12 +767,14 @@ Result<ParsedName> parse(const std::string& name) {
         ++j;
         if (name.compare(j, 6, "orphan") == 0) {
             i = j + 6;
+        } else if (name.compare(j, 7, "surface") == 0) {
+            i = j + 7;
         } else {
             const size_t open = name.find('(', j);
             if (open == std::string::npos) return parseError(name, j);
             const std::string role = name.substr(j, open - j);
             if (role != "side" && role != "cap" && role != "fillet" && role != "chamfer" && role != "corner" && role != "copy" && role != "mirror" &&
-                role != "inner" && role != "face" && role != "sheet")
+                role != "inner" && role != "face" && role != "sheet" && role != "cell")
                 return parseError(name, j);
             const size_t close = matching(name, open);
             if (close == std::string::npos) return parseError(name, name.size());
@@ -696,6 +796,8 @@ Result<ParsedName> parse(const std::string& name) {
 }
 
 std::string format(const ParsedName& p) {
+    if (isGeometricQuery(p) && p.parts.size() == 2) return p.set + "(" + p.parts[0] + "," + p.parts[1] + ")";
+    if (!p.set.empty()) return p.set + "(" + (p.parts.empty() ? std::string() : p.parts.front()) + ")";
     std::string out;
     switch (p.kind) {
         case EntityKind::Face:
@@ -712,15 +814,40 @@ std::string format(const ParsedName& p) {
     return out;
 }
 
-// ---------------------------------------------------------------- resolution (§5)
-
 namespace {
+
+std::string withoutPieces(const std::string& b) {
+    std::string out;
+    for (size_t i = 0; i < b.size(); ++i) {
+        if (b[i] == '@' && i + 1 < b.size() && std::isdigit(static_cast<unsigned char>(b[i + 1]))) {
+            while (i + 1 < b.size() && std::isdigit(static_cast<unsigned char>(b[i + 1]))) ++i;
+            continue;
+        }
+        out += b[i];
+    }
+    return out;
+}
+
+bool sideOfOnePrism(const std::string& base, const NameTable& t) {
+    const size_t at = base.find(".side(");
+    if (at == std::string::npos || at == 0 || base.back() != ')' || base.find('(') < at) return false;
+    const std::string f = base.substr(0, at);
+    int ends = 0;
+    for (const auto& fe : t.faces) {
+        if (fe.base == f + ".cap(start)") return false;
+        if (fe.base == f + ".cap(end)") ++ends;
+    }
+    return ends == 2;
+}
 
 ResolveResult resolveFace(const ParsedName& p, const NameTable& t) {
     ResolveResult r;
     std::vector<int> cand;
     for (size_t i = 0; i < t.faces.size(); ++i)
         if (t.faces[i].base == p.base) cand.push_back(static_cast<int>(i));
+    if (cand.empty() && p.base.find('@') == std::string::npos)
+        for (size_t i = 0; i < t.faces.size(); ++i)
+            if (t.faces[i].base.find('@') != std::string::npos && withoutPieces(t.faces[i].base) == p.base) cand.push_back(static_cast<int>(i));
     if (cand.empty()) {
         const auto members = mergeMembers(p.base);
         for (size_t i = 0; i < t.faces.size(); ++i) {
@@ -729,7 +856,7 @@ ResolveResult resolveFace(const ParsedName& p, const NameTable& t) {
             for (const auto& m : members) hit = hit || std::find(fm.begin(), fm.end(), m) != fm.end();
             if (hit) cand.push_back(static_cast<int>(i));
         }
-        if (!cand.empty()) r.merged = true;
+        if (!cand.empty() && !isMerge(p.base)) r.merged = true;
     }
     auto refs = [&](const std::vector<int>& v) {
         std::vector<EntityRef> out;
@@ -741,8 +868,9 @@ ResolveResult resolveFace(const ParsedName& p, const NameTable& t) {
         return r;
     }
     if (cand.size() == 1) {
-        r.status = ResolveStatus::Remapped;
-        r.entities = refs(cand);
+        const bool lost = p.ordinal > 1 && !sideOfOnePrism(p.base, t);
+        r.status = lost ? ResolveStatus::Lost : ResolveStatus::Remapped;
+        if (!lost) r.entities = refs(cand);
         return r;
     }
     bool tie = false;
@@ -775,8 +903,9 @@ ResolveResult resolveFace(const ParsedName& p, const NameTable& t) {
         return r;
     }
     if (T.size() == 1) {
-        r.status = ResolveStatus::Remapped;
-        r.entities = refs(T);
+        const bool lost = p.ordinal > 1 && !sideOfOnePrism(p.base, t);
+        r.status = lost ? ResolveStatus::Lost : ResolveStatus::Remapped;
+        if (!lost) r.entities = refs(T);
         return r;
     }
     if (p.ordinal > 0 && p.ordinal <= static_cast<int>(T.size())) {
@@ -791,8 +920,7 @@ ResolveResult resolveFace(const ParsedName& p, const NameTable& t) {
     return r;
 }
 
-// Set of candidate faces for a name part.
-std::set<int> faceSet(const std::string& name, const NameTable& t, bool& lost, bool& merged) {
+std::set<int> faceSet(const std::string& name, const NameTable& t, bool& lost, bool& merged, bool& ordinal) {
     std::set<int> s;
     auto it = t.byName.find(name);
     if (it != t.byName.end() && it->second.kind == EntityKind::Face) return {it->second.index};
@@ -804,14 +932,15 @@ std::set<int> faceSet(const std::string& name, const NameTable& t, bool& lost, b
     const ResolveResult r = resolveFace(*p, t);
     if (r.status == ResolveStatus::Lost) lost = true;
     merged = merged || r.merged;
+    ordinal = ordinal || r.ordinal;
     for (const auto& e : r.entities) s.insert(e.index);
     return s;
 }
 
-}  // namespace
+}
 
 PathName splitPath(const std::string& name) {
-    size_t i = 0, end = 0;  // end — position after the last "/" of the path
+    size_t i = 0, end = 0;
     while (i < name.size() && name[i] == 'i') {
         size_t j = i + 1;
         while (j < name.size() && std::isdigit(static_cast<unsigned char>(name[j]))) ++j;
@@ -823,20 +952,30 @@ PathName splitPath(const std::string& name) {
     return {name.substr(0, end - 1), name.substr(end)};
 }
 
+std::vector<int> resolvedIndices(const std::string& name, EntityKind kind, const NameTable& table, bool allowSplit) {
+    const auto rr = resolve(name, kind, table);
+    std::vector<int> out;
+    if (refFate(rr, allowSplit) != RefFate::Resolved) return out;
+    for (const auto& e : rr.entities) out.push_back(e.index);
+    return out;
+}
+
 ResolveResult resolve(const std::string& name, EntityKind expected, const NameTable& t) {
     ResolveResult r;
-    // Assembly name "<path>/<name>" (§5.3а): resolution in the instance's part table with an index offset.
+    bool instancePath = false;
+    std::optional<ResolveResult> inPath;
     if (!t.subs.empty())
         if (const PathName pn = splitPath(name); !pn.path.empty()) {
             auto it = t.subs.find(pn.path);
-            if (it == t.subs.end() || !it->second.table) return r;  // Lost
-            ResolveResult sub = resolve(pn.leaf, expected, *it->second.table);
-            for (auto& e : sub.entities)
-                e.index += e.kind == EntityKind::Face ? it->second.face0 : e.kind == EntityKind::Edge ? it->second.edge0 : it->second.vertex0;
-            return sub;
+            if (it != t.subs.end() && it->second.table) {
+                ResolveResult sub = resolve(pn.leaf, expected, *it->second.table);
+                for (auto& e : sub.entities)
+                    e.index += e.kind == EntityKind::Face ? it->second.face0 : e.kind == EntityKind::Edge ? it->second.edge0 : it->second.vertex0;
+                if (!sub.entities.empty() || sub.error) return sub;
+                inPath = std::move(sub);
+            }
+            instancePath = true;
         }
-    // A derived connection instance "<feature>/<output>/<name>" in a drawing view model (regen.md §3а, FX14-DRW-004):
-    // its path is not of the instance form — the longest sub path that the name starts with.
     if (!t.subs.empty() && name.find('/') != std::string::npos) {
         const NameTable::Sub* best = nullptr;
         size_t len = 0;
@@ -853,6 +992,7 @@ ResolveResult resolve(const std::string& name, EntityKind expected, const NameTa
             return sub;
         }
     }
+    if (instancePath) return inPath ? *inPath : r;
     auto p = parse(name);
     if (!p) {
         r.error = p.error();
@@ -865,6 +1005,48 @@ ResolveResult resolve(const std::string& name, EntityKind expected, const NameTa
         r.error = e;
         return r;
     }
+    if (!p->set.empty()) {
+        r.set = true;
+        if (needsGeometry(*p)) {
+            r.error = Error("NAMING_REF_GEOMETRY").with("name", name);
+            return r;
+        }
+        if (p->parts.front() == "*") {
+            const size_t n = p->set == "faces" ? t.faces.size() : t.edges.size();
+            for (size_t i = 0; i < n; ++i) r.entities.push_back({p->kind, static_cast<int>(i)});
+        } else if (p->set == "faces") {
+            const std::string prefix = p->parts.front() + ".";
+            for (size_t i = 0; i < t.faces.size(); ++i) {
+                const std::string& b = t.faces[i].base;
+                const auto members = isMerge(b) ? mergeMembers(b) : std::vector<std::string>{b};
+                bool hit = false;
+                for (const auto& m : members) hit = hit || m.rfind(prefix, 0) == 0;
+                if (hit) r.entities.push_back({EntityKind::Face, static_cast<int>(i)});
+            }
+        } else {
+            bool lost = false, merged = false, ordinal = false;
+            std::set<int> faces;
+            if (const auto inner = parse(p->parts.front()); inner && !inner->set.empty()) {
+                const ResolveResult fr = resolve(p->parts.front(), EntityKind::Face, t);
+                if (fr.error) {
+                    r.error = fr.error;
+                    return r;
+                }
+                for (const auto& e : fr.entities) faces.insert(e.index);
+                lost = faces.empty();
+                merged = fr.merged, ordinal = fr.ordinal;
+            } else {
+                faces = faceSet(p->parts.front(), t, lost, merged, ordinal);
+            }
+            r.merged = merged;
+            r.ordinal = ordinal;
+            for (size_t i = 0; i < t.edges.size() && !lost; ++i)
+                if (faces.count(t.edges[i].f1) || faces.count(t.edges[i].f2)) r.entities.push_back({EntityKind::Edge, static_cast<int>(i)});
+        }
+        r.status = r.entities.empty() ? ResolveStatus::Lost : ResolveStatus::Exact;
+        if (r.entities.empty()) r.merged = r.ordinal = false;
+        return r;
+    }
     if (auto it = t.byName.find(name); it != t.byName.end()) {
         r.status = ResolveStatus::Exact;
         r.entities = {it->second};
@@ -872,11 +1054,12 @@ ResolveResult resolve(const std::string& name, EntityKind expected, const NameTa
     }
     if (p->kind == EntityKind::Face) return resolveFace(*p, t);
 
-    bool lost = false, merged = false;
+    bool lost = false, merged = false, ordinal = false;
     std::vector<std::set<int>> sets;
-    for (const auto& part : p->parts) sets.push_back(faceSet(part, t, lost, merged));
+    for (const auto& part : p->parts) sets.push_back(faceSet(part, t, lost, merged, ordinal));
     if (lost) return r;
     r.merged = merged;
+    r.ordinal = ordinal;
     bool tie = false;
     if (p->kind == EntityKind::Edge) {
         std::vector<int> cand;
@@ -928,9 +1111,10 @@ ResolveResult resolve(const std::string& name, EntityKind expected, const NameTa
         r.entities = refs(geometricOrder(T, t.edges, tie));
         return r;
     }
-    // Vertex.
     std::vector<int> cand;
+    const bool special = p->parts.size() < 3;
     for (size_t i = 0; i < t.vertices.size(); ++i) {
+        if (t.vertices[i].special != special) continue;
         bool ok = true;
         for (const auto& s : sets) {
             bool any = false;
@@ -959,4 +1143,30 @@ ResolveResult resolve(const std::string& name, EntityKind expected, const NameTa
     return r;
 }
 
-}  // namespace construe::naming
+void setFacePlace(Error& e, const NameTable& t, int body, int face) {
+    for (const auto& fe : t.faces)
+        if (fe.body == body && fe.face == face) {
+            e.with("name", fe.full).with("ids", std::vector<std::string>{fe.full});
+            return;
+        }
+}
+
+void faceIndexToPlace(Error& e, const NameTable& t, int body) {
+    auto it = e.params.find("face");
+    if (it == e.params.end()) return;
+    const auto* idx = std::get_if<double>(&it->second);
+    const int face = idx ? int(*idx) : -1;
+    e.params.erase(it);
+    if (face >= 0) setFacePlace(e, t, body, face);
+}
+
+bool hasPath(const std::string& name) { return !splitPath(name).path.empty(); }
+
+RefFate refFate(const ResolveResult& rr, bool allowSplit) {
+    if (rr.error || rr.status == ResolveStatus::Lost || rr.entities.empty()) return RefFate::Lost;
+    if (rr.status == ResolveStatus::Ambiguous || (rr.status == ResolveStatus::Split && !allowSplit)) return RefFate::Ambiguous;
+    if (rr.set && rr.entities.size() > 1 && !allowSplit) return RefFate::Ambiguous;
+    return RefFate::Resolved;
+}
+
+}

@@ -1,0 +1,453 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "drain-plug",
+  "title": "Сливная или заливная пробка с прокладкой",
+  "description": "Пробка с прокладкой (Анурьев, т. I, табл. 32), пробка ГОСТ 12202 или ГОСТ 12217 в корпусе: резьбовое отверстие (сверло ГОСТ 19257) с цековкой под прокладку (Анурьев, т. III, табл. 3) или гладкое отверстие; по выбору — бобышка на грани (solutions.md §12.14).",
+  "section": [
+    "Смазочные устройства"
+  ],
+  "standards": [
+    "ГОСТ 12202-66",
+    "ГОСТ 12217-66",
+    "ГОСТ 19257-73"
+  ],
+  "inputs": [
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Поверхность корпуса"
+    },
+    {
+      "id": "point",
+      "type": "point",
+      "title": "Точка на грани",
+      "face": "face"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "point": "point"
+  },
+  "tables": [
+    {
+      "id": "plug32",
+      "title": "Пробка с прокладкой (Анурьев, т. I, табл. 32)",
+      "library": "anuryev-1-32.plug"
+    },
+    {
+      "id": "plug12202",
+      "title": "Пробка резьбовая ГОСТ 12202",
+      "library": "gost-12202.plug"
+    },
+    {
+      "id": "plug12217",
+      "title": "Пробка ГОСТ 12217",
+      "library": "gost-12217.plug"
+    },
+    {
+      "id": "gasket",
+      "title": "Прокладка (Анурьев, т. III, табл. 3)",
+      "library": "anuryev-3-3.gasket"
+    },
+    {
+      "id": "pitches",
+      "title": "Шаги резьбы пробок ГОСТ 12202",
+      "file": "pitches-12202.csv"
+    },
+    {
+      "id": "tapDrills",
+      "builtin": "tapDrills"
+    }
+  ],
+  "choices": [
+    {
+      "id": "plug",
+      "title": "Пробка",
+      "type": "table",
+      "options": [
+        "plug32",
+        "plug12202",
+        "plug12217"
+      ],
+      "default": "plug32"
+    },
+    {
+      "id": "d",
+      "title": "Диаметр",
+      "type": "value",
+      "from": {
+        "table": "$plug",
+        "column": "d"
+      },
+      "label": "{value}",
+      "default": "16 mm"
+    },
+    {
+      "id": "boss",
+      "title": "Бобышка",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "id": "bossHeight",
+      "title": "Высота бобышки",
+      "type": "length",
+      "default": "3 mm"
+    }
+  ],
+  "rules": [
+    {
+      "select": "p",
+      "table": "$plug",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "let": "zb",
+      "expr": "0 mm"
+    },
+    {
+      "let": "zb",
+      "expr": "-bossHeight",
+      "when": [
+        [
+          "boss",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "P",
+      "expr": "p.P",
+      "when": [
+        [
+          "plug",
+          "=",
+          "plug32"
+        ]
+      ]
+    },
+    {
+      "select": "pt",
+      "table": "pitches",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ],
+      "when": [
+        [
+          "plug",
+          "=",
+          "plug12202"
+        ]
+      ]
+    },
+    {
+      "let": "P",
+      "expr": "pt.P",
+      "when": [
+        [
+          "plug",
+          "=",
+          "plug12202"
+        ]
+      ]
+    },
+    {
+      "select": "td",
+      "table": "tapDrills",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "P",
+          "=",
+          "P"
+        ]
+      ],
+      "when": [
+        [
+          "plug",
+          "=",
+          "plug32"
+        ]
+      ]
+    },
+    {
+      "select": "td",
+      "table": "tapDrills",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "P",
+          "=",
+          "P"
+        ]
+      ],
+      "when": [
+        [
+          "plug",
+          "=",
+          "plug12202"
+        ]
+      ]
+    },
+    {
+      "select": "gk",
+      "table": "gasket",
+      "where": [
+        [
+          "d",
+          ">=",
+          "d"
+        ]
+      ],
+      "order": [
+        "d",
+        "asc"
+      ],
+      "when": [
+        [
+          "plug",
+          "=",
+          "plug32"
+        ]
+      ]
+    },
+    {
+      "let": "bossD",
+      "expr": "max(p.D2, gk.D + 1 mm) + 6 mm",
+      "when": [
+        [
+          "plug",
+          "=",
+          "plug32"
+        ]
+      ]
+    },
+    {
+      "let": "bossD",
+      "expr": "d + 6 mm",
+      "when": [
+        [
+          "plug",
+          "=",
+          "plug12202"
+        ]
+      ]
+    },
+    {
+      "let": "bossD",
+      "expr": "p.D + 6 mm",
+      "when": [
+        [
+          "plug",
+          "=",
+          "plug12217"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "boss",
+      "type": "boss",
+      "title": "Бобышка",
+      "parts": "face",
+      "when": [
+        [
+          "boss",
+          "=",
+          true
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "zb"
+          ],
+          [
+            "bossD / 2",
+            "zb"
+          ],
+          [
+            "bossD / 2",
+            "0.5 mm"
+          ],
+          [
+            "0 mm",
+            "0.5 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "hole",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "plug",
+          "=",
+          "plug32"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "zb - 1 mm"
+          ],
+          [
+            "gk.D / 2 + 0.5 mm",
+            "zb - 1 mm"
+          ],
+          [
+            "gk.D / 2 + 0.5 mm",
+            "zb + gk.s"
+          ],
+          [
+            "td.drill / 2",
+            "zb + gk.s"
+          ],
+          [
+            "td.drill / 2",
+            "zb + p.l + 2 * P"
+          ],
+          [
+            "0 mm",
+            "zb + p.l + 2 * P"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "p.l - gk.s + P"
+      }
+    },
+    {
+      "id": "holeFlush",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "plug",
+          "=",
+          "plug12202"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "zb - 1 mm"
+          ],
+          [
+            "td.drill / 2",
+            "zb - 1 mm"
+          ],
+          [
+            "td.drill / 2",
+            "zb + p.H + 2 * P"
+          ],
+          [
+            "0 mm",
+            "zb + p.H + 2 * P"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "p.H + P"
+      }
+    },
+    {
+      "id": "holePlain",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "plug",
+          "=",
+          "plug12217"
+        ]
+      ],
+      "fit": "H11",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "zb - 1 mm"
+          ],
+          [
+            "d / 2",
+            "zb - 1 mm"
+          ],
+          [
+            "d / 2",
+            "zb + p.l"
+          ],
+          [
+            "0 mm",
+            "zb + p.l"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "gasket",
+      "type": "part",
+      "title": "Прокладка",
+      "table": "gasket",
+      "row": "gk",
+      "z": "zb",
+      "direction": "out",
+      "when": [
+        [
+          "plug",
+          "=",
+          "plug32"
+        ]
+      ]
+    },
+    {
+      "id": "plug",
+      "type": "part",
+      "title": "Пробка",
+      "table": "$plug",
+      "row": "p",
+      "z": "zb",
+      "direction": "out"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 12202-66",
+      "table": "Таблица (п. 1): шаги резьбы пробок — pitches-12202.csv",
+      "note": "пробки и прокладки — только из пакетов библиотеки; свёрла — hole-tables.json (ГОСТ 19257)"
+    }
+  ]
+}

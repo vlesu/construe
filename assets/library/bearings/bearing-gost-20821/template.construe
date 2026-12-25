@@ -1,0 +1,121 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 6,
+    "entity": 9,
+    "constraint": 9,
+    "variable": 12
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "178820", "comment": "Условное обозначение подшипника"},
+    {"id": "v2", "name": "type", "type": "string", "expr": "178800", "comment": "Тип подшипника по стандарту"},
+    {"id": "v3", "name": "iso", "type": "string", "expr": "", "comment": "Обозначение по ISO (по таблицам взаимозаменяемости; пусто — нет)"},
+    {"id": "v4", "name": "d", "expr": "100 mm", "comment": "Диаметр отверстия тугого кольца"},
+    {"id": "v5", "name": "D", "expr": "150 mm", "comment": "Наружный диаметр свободного кольца"},
+    {"id": "v6", "name": "H", "expr": "60 mm", "comment": "Монтажная высота подшипника"},
+    {"id": "v7", "name": "C", "expr": "30 mm", "comment": "Ширина свободного кольца"},
+    {"id": "v8", "name": "C1", "expr": "15 mm", "comment": "Ширина тугого кольца"},
+    {"id": "v9", "name": "d1", "expr": "133 mm", "comment": "Наружный диаметр тугого кольца"},
+    {"id": "v10", "name": "r", "expr": "2.5 mm", "comment": "Координата монтажной фаски тугого кольца"},
+    {"id": "v11", "name": "r1", "expr": "0.5 mm", "comment": "Координата монтажной фаски свободного кольца"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Подшипник",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 66.5},
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "circle", "center": "e3", "r": 50}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "fix", "refs": ["e1"], "target": [0, 0]},
+            {"id": "c2", "type": "fix", "refs": ["e3"], "target": [0, 0]},
+            {"id": "c3", "type": "diameter", "refs": ["e2"], "value": "d1", "driving": true},
+            {"id": "c4", "type": "diameter", "refs": ["e4"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "H"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "plane",
+          "name": "Плоскость1",
+          "suppressed": false,
+          "mode": "offset",
+          "ref": {
+            "datum": "plane:top"
+          },
+          "distance": "(H - C)/2"
+        },
+        {
+          "id": "f4",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "feature": "f3"
+          },
+          "entities": [
+            {"id": "e5", "type": "point", "x": 0, "y": 0},
+            {"id": "e6", "type": "circle", "center": "e5", "r": 75},
+            {"id": "e7", "type": "point", "x": 0, "y": 0},
+            {"id": "e8", "type": "circle", "center": "e7", "r": 66.5}
+          ],
+          "constraints": [
+            {"id": "c5", "type": "fix", "refs": ["e5"], "target": [0, 0]},
+            {"id": "c6", "type": "fix", "refs": ["e7"], "target": [0, 0]},
+            {"id": "c7", "type": "diameter", "refs": ["e6"], "value": "D", "driving": true},
+            {"id": "c8", "type": "diameter", "refs": ["e8"], "value": "d1", "driving": true}
+          ]
+        },
+        {
+          "id": "f5",
+          "type": "extrude",
+          "name": "Выдавливание2",
+          "suppressed": false,
+          "sketch": "f4",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "C"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

@@ -1,22 +1,29 @@
 {
   "format": "construe-document",
-  "schemaVersion": 3,
+  "schemaVersion": 8,
   "units": {
     "length": "mm",
     "angle": "deg"
   },
   "counters": {
     "element": 2,
-    "feature": 5,
+    "feature": 10,
     "entity": 15,
     "constraint": 15,
-    "variable": 5
+    "variable": 12
   },
   "variables": [
     {"id": "v1", "name": "code", "type": "string", "expr": "5×6,5", "comment": "Размер шпонки b × h1 (для обозначения)"},
     {"id": "v2", "name": "b", "expr": "5 mm", "comment": "Ширина шпонки"},
     {"id": "v3", "name": "h1", "expr": "6.5 mm", "comment": "Высота шпонки"},
-    {"id": "v4", "name": "D", "expr": "16 mm", "comment": "Диаметр шпонки"}
+    {"id": "v4", "name": "D", "expr": "16 mm", "comment": "Диаметр шпонки"},
+    {"id": "v5", "name": "s", "expr": "0.4 mm", "comment": "Фаска шпонки (наибольшая)"},
+    {"id": "v6", "name": "dmin", "expr": "16 mm", "comment": "Диаметр вала — от (таблица 2 стандарта)"},
+    {"id": "v7", "name": "dmax", "expr": "18 mm", "comment": "Диаметр вала — до (таблица 2 стандарта)"},
+    {"id": "v8", "name": "t1", "expr": "4.5 mm", "comment": "Глубина паза вала (таблица 2 стандарта)"},
+    {"id": "v9", "name": "t2", "expr": "2.3 mm", "comment": "Глубина паза ступицы (таблица 2 стандарта)"},
+    {"id": "v10", "name": "d", "expr": "18 mm", "comment": "Диаметр шейки вала (по месту привязки «Шейка вала»)"},
+    {"id": "v11", "name": "a", "expr": "D / 2", "comment": "Расстояние от торца шейки до середины шпонки"}
   ],
   "elements": [
     {
@@ -27,6 +34,53 @@
       "features": [
         {
           "id": "f1",
+          "type": "point",
+          "name": "Точка1",
+          "suppressed": false,
+          "mode": "coords",
+          "x": "-D / 2",
+          "y": "b / 2",
+          "z": "t1 - h1 - d / 2"
+        },
+        {
+          "id": "f2",
+          "type": "point",
+          "name": "Точка2",
+          "suppressed": false,
+          "mode": "coords",
+          "x": "D / 2",
+          "y": "b / 2",
+          "z": "t1 - h1 - d / 2"
+        },
+        {
+          "id": "f3",
+          "type": "axis",
+          "name": "Ось1",
+          "suppressed": false,
+          "mode": "twoPoints",
+          "points": [
+            {
+              "feature": "f1"
+            },
+            {
+              "feature": "f2"
+            }
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "plane",
+          "name": "Плоскость1",
+          "suppressed": false,
+          "mode": "offset",
+          "ref": {
+            "datum": "plane:right"
+          },
+          "distance": "a",
+          "flip": true
+        },
+        {
+          "id": "f5",
           "type": "sketch",
           "name": "Эскиз1",
           "suppressed": false,
@@ -44,11 +98,11 @@
           ]
         },
         {
-          "id": "f2",
+          "id": "f6",
           "type": "extrude",
           "name": "Выдавливание1",
           "suppressed": false,
-          "sketch": "f1",
+          "sketch": "f5",
           "profiles": "all",
           "direction": "normal",
           "end": {
@@ -59,7 +113,7 @@
           "targets": "all"
         },
         {
-          "id": "f3",
+          "id": "f7",
           "type": "sketch",
           "name": "Эскиз2",
           "suppressed": false,
@@ -95,11 +149,11 @@
           ]
         },
         {
-          "id": "f4",
+          "id": "f8",
           "type": "extrude",
           "name": "Вырез1",
           "suppressed": false,
-          "sketch": "f3",
+          "sketch": "f7",
           "profiles": "all",
           "direction": "normal",
           "end": {
@@ -107,6 +161,103 @@
           },
           "operation": "cut",
           "targets": "all"
+        },
+        {
+          "id": "f9",
+          "type": "chamfer",
+          "name": "Фаска1",
+          "suppressed": false,
+          "refHints": {
+            "E{f6.cap(start)|f6.side(e2)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                0,
+                -4.185306661
+              ],
+              "measure": 22.114879050000003,
+              "origin": [
+                0,
+                0,
+                1.5
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 8
+            },
+            "E{f6.cap(end)|f6.side(e2)}": {
+              "kind": "edge",
+              "type": "circle",
+              "point": [
+                0,
+                5,
+                -4.185306661
+              ],
+              "measure": 22.114879050000003,
+              "origin": [
+                0,
+                5,
+                1.5
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 8
+            },
+            "E{f6.cap(start)|f8.side(e11)}": {
+              "kind": "edge",
+              "type": "line",
+              "point": [
+                0,
+                0,
+                0
+              ],
+              "measure": 15.716233646000001,
+              "origin": [
+                -7.8581168230000005,
+                0,
+                0
+              ],
+              "dir": [
+                1,
+                0,
+                0
+              ]
+            },
+            "E{f6.cap(end)|f8.side(e11)}": {
+              "kind": "edge",
+              "type": "line",
+              "point": [
+                0,
+                5,
+                0
+              ],
+              "measure": 15.716233646000001,
+              "origin": [
+                -7.8581168230000005,
+                5,
+                0
+              ],
+              "dir": [
+                1,
+                0,
+                0
+              ]
+            }
+          },
+          "edges": [
+            "E{f6.cap(start)|f6.side(e2)}",
+            "E{f6.cap(end)|f6.side(e2)}",
+            "E{f6.cap(start)|f8.side(e11)}",
+            "E{f6.cap(end)|f8.side(e11)}"
+          ],
+          "distance": "s"
         }
       ]
     }

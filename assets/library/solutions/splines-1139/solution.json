@@ -1,0 +1,446 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "splines-1139",
+  "title": "Шлицы прямобочные",
+  "description": "Шлицы прямобочные ГОСТ 1139 на валу или во втулке: серия лёгкая, средняя или тяжёлая, центрирование по d, D или b; размер — по наружному диаметру вала или отверстию втулки (solutions.md §12.4).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "inputs": [
+    {
+      "id": "spline",
+      "type": "cylinder",
+      "title": "Вал или отверстие втулки"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "spline"
+  },
+  "choices": [
+    {
+      "id": "part",
+      "title": "Деталь",
+      "type": "list",
+      "options": [
+        "shaft",
+        "hub"
+      ],
+      "labels": [
+        "Вал",
+        "Втулка"
+      ],
+      "default": "shaft"
+    },
+    {
+      "id": "series",
+      "title": "Серия",
+      "type": "list",
+      "options": [
+        "1",
+        "2",
+        "3"
+      ],
+      "labels": [
+        "Лёгкая",
+        "Средняя",
+        "Тяжёлая"
+      ],
+      "default": "2"
+    },
+    {
+      "id": "centering",
+      "title": "Центрирование",
+      "type": "list",
+      "options": [
+        "d",
+        "D",
+        "b"
+      ],
+      "labels": [
+        "По внутреннему диаметру d",
+        "По наружному диаметру D",
+        "По боковым сторонам b"
+      ],
+      "default": "d"
+    },
+    {
+      "id": "length",
+      "title": "Длина шлицев",
+      "type": "length",
+      "default": "30 mm"
+    }
+  ],
+  "tables": [
+    {
+      "id": "splines",
+      "title": "ГОСТ 1139",
+      "file": "splines-1139.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "r",
+      "table": "splines",
+      "where": [
+        [
+          "s",
+          "=",
+          "1"
+        ],
+        [
+          "D",
+          "=",
+          "spline.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "series",
+          "=",
+          "1"
+        ],
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "select": "r",
+      "table": "splines",
+      "where": [
+        [
+          "s",
+          "=",
+          "1"
+        ],
+        [
+          "d",
+          "=",
+          "spline.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "series",
+          "=",
+          "1"
+        ],
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "select": "r",
+      "table": "splines",
+      "where": [
+        [
+          "s",
+          "=",
+          "2"
+        ],
+        [
+          "D",
+          "=",
+          "spline.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "series",
+          "=",
+          "2"
+        ],
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "select": "r",
+      "table": "splines",
+      "where": [
+        [
+          "s",
+          "=",
+          "2"
+        ],
+        [
+          "d",
+          "=",
+          "spline.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "series",
+          "=",
+          "2"
+        ],
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "select": "r",
+      "table": "splines",
+      "where": [
+        [
+          "s",
+          "=",
+          "3"
+        ],
+        [
+          "D",
+          "=",
+          "spline.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "series",
+          "=",
+          "3"
+        ],
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ]
+    },
+    {
+      "select": "r",
+      "table": "splines",
+      "where": [
+        [
+          "s",
+          "=",
+          "3"
+        ],
+        [
+          "d",
+          "=",
+          "spline.diameter"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "series",
+          "=",
+          "3"
+        ],
+        [
+          "part",
+          "=",
+          "hub"
+        ]
+      ]
+    },
+    {
+      "let": "t",
+      "expr": "360 deg / r.z"
+    },
+    {
+      "let": "ri",
+      "expr": "sqrt((r.d / 2) ^ 2 - (r.b / 2) ^ 2)"
+    },
+    {
+      "let": "Ro",
+      "expr": "r.D / 1.7 + 1 mm"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "spaces",
+      "type": "cut",
+      "title": "Впадины шлицев",
+      "parts": "spline",
+      "when": [
+        [
+          "part",
+          "=",
+          "shaft"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "ri * cos(t) + r.b / 2 * sin(t)",
+              "ri * sin(t) - r.b / 2 * cos(t)"
+            ],
+            {
+              "to": [
+                "ri",
+                "r.b / 2"
+              ],
+              "through": [
+                "r.d / 2 * cos(t / 2)",
+                "r.d / 2 * sin(t / 2)"
+              ]
+            },
+            [
+              "Ro",
+              "r.b / 2"
+            ],
+            [
+              "Ro * cos(t) + r.b / 2 * sin(t)",
+              "Ro * sin(t) - r.b / 2 * cos(t)"
+            ]
+          ],
+          "z": [
+            "-1 mm",
+            "length"
+          ]
+        },
+        "pattern": {
+          "count": "r.z"
+        }
+      }
+    },
+    {
+      "id": "slotsd",
+      "type": "cut",
+      "title": "Пазы шлицев",
+      "parts": "spline",
+      "fit": "H7",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ],
+        [
+          "centering",
+          "=",
+          "d"
+        ]
+      ],
+      "tool": {
+        "box": {
+          "x": [
+            "r.d / 2 - 1 mm",
+            "r.D / 2"
+          ],
+          "y": [
+            "-r.b / 2",
+            "r.b / 2"
+          ],
+          "z": [
+            "-1 mm",
+            "length"
+          ]
+        },
+        "pattern": {
+          "count": "r.z"
+        }
+      }
+    },
+    {
+      "id": "slotsOD",
+      "type": "cut",
+      "title": "Пазы шлицев",
+      "parts": "spline",
+      "fit": "H7",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ],
+        [
+          "centering",
+          "=",
+          "D"
+        ]
+      ],
+      "tool": {
+        "box": {
+          "x": [
+            "r.d / 2 - 1 mm",
+            "r.D / 2"
+          ],
+          "y": [
+            "-r.b / 2",
+            "r.b / 2"
+          ],
+          "z": [
+            "-1 mm",
+            "length"
+          ]
+        },
+        "pattern": {
+          "count": "r.z"
+        }
+      }
+    },
+    {
+      "id": "slotsb",
+      "type": "cut",
+      "title": "Пазы шлицев",
+      "parts": "spline",
+      "fit": "D9",
+      "when": [
+        [
+          "part",
+          "=",
+          "hub"
+        ],
+        [
+          "centering",
+          "=",
+          "b"
+        ]
+      ],
+      "tool": {
+        "box": {
+          "x": [
+            "r.d / 2 - 1 mm",
+            "r.D / 2"
+          ],
+          "y": [
+            "-r.b / 2",
+            "r.b / 2"
+          ],
+          "z": [
+            "-1 mm",
+            "length"
+          ]
+        },
+        "pattern": {
+          "count": "r.z"
+        }
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 1139-80",
+      "table": "Прямобочные шлицевые соединения лёгкой, средней и тяжёлой серий — splines-1139.csv",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из своих таблиц и hole-tables.json"
+    }
+  ]
+}

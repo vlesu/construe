@@ -1,0 +1,244 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 1,
+  "id": "piston-ring-gb",
+  "title": "Кольцо поршня с опорными кольцами GB/T 10708.2",
+  "description": "Канавка поршня по табл. 1 GB/T 10708.2-2000 и двустороннее уплотнительное кольцо (бочкообразное G или с гребнем S) с двумя пластмассовыми опорными кольцами табл. 2 (L-образными или прямоугольными) по диаметру поршня; канавка — на заданном расстоянии от торца поршня (solutions.md §12.12).",
+  "section": [
+    "Уплотнения"
+  ],
+  "standards": [
+    "GB/T 10708.2-2000"
+  ],
+  "inputs": [
+    {
+      "id": "piston",
+      "type": "cylinder",
+      "title": "Поршень"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец поршня"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "piston"
+  },
+  "choices": [
+    {
+      "id": "ring",
+      "title": "Уплотнение",
+      "type": "table",
+      "options": [
+        "g",
+        "s"
+      ],
+      "labels": [
+        "Кольцо G с L-образными опорными кольцами",
+        "Кольцо S с прямоугольными опорными кольцами"
+      ],
+      "default": "g"
+    },
+    {
+      "id": "offset",
+      "title": "Расстояние от торца поршня до канавки",
+      "type": "length",
+      "default": "5 mm"
+    }
+  ],
+  "tables": [
+    {
+      "id": "g",
+      "title": "Кольцо G GB/T 10708.2",
+      "library": "gb-t-10708-2-g.seal"
+    },
+    {
+      "id": "s",
+      "title": "Кольцо S GB/T 10708.2",
+      "library": "gb-t-10708-2-s.seal"
+    },
+    {
+      "id": "lRing",
+      "title": "Кольцо опорное L-образное GB/T 10708.2",
+      "library": "gb-t-10708-2-l.support-ring"
+    },
+    {
+      "id": "rRing",
+      "title": "Кольцо опорное прямоугольное GB/T 10708.2",
+      "library": "gb-t-10708-2-r.support-ring"
+    }
+  ],
+  "rules": [
+    {
+      "select": "k",
+      "table": "$ring",
+      "where": [
+        [
+          "D",
+          "=",
+          "piston.diameter"
+        ]
+      ],
+      "order": [
+        "d",
+        "desc"
+      ]
+    },
+    {
+      "select": "sl",
+      "table": "lRing",
+      "where": [
+        [
+          "D",
+          "=",
+          "k.D"
+        ],
+        [
+          "d",
+          "=",
+          "k.d"
+        ]
+      ],
+      "when": [
+        [
+          "ring",
+          "=",
+          "g"
+        ]
+      ]
+    },
+    {
+      "select": "sr",
+      "table": "rRing",
+      "where": [
+        [
+          "D",
+          "=",
+          "k.D"
+        ],
+        [
+          "d",
+          "=",
+          "k.d"
+        ]
+      ],
+      "when": [
+        [
+          "ring",
+          "=",
+          "s"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "groove",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "piston",
+      "tool": {
+        "revolve": [
+          [
+            "k.d / 2",
+            "offset"
+          ],
+          [
+            "piston.diameter / 2 + 1 mm",
+            "offset"
+          ],
+          [
+            "piston.diameter / 2 + 1 mm",
+            "offset + k.L"
+          ],
+          [
+            "k.d / 2",
+            "offset + k.L"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "seal",
+      "type": "part",
+      "title": "Кольцо уплотнительное",
+      "table": "$ring",
+      "row": "k",
+      "z": "offset + (k.L - k.h) / 2",
+      "direction": "in"
+    },
+    {
+      "id": "support1",
+      "type": "part",
+      "title": "Кольцо опорное",
+      "table": "lRing",
+      "row": "sl",
+      "z": "offset",
+      "direction": "in",
+      "when": [
+        [
+          "ring",
+          "=",
+          "g"
+        ]
+      ]
+    },
+    {
+      "id": "support2",
+      "type": "part",
+      "title": "Кольцо опорное",
+      "table": "lRing",
+      "row": "sl",
+      "z": "offset + k.L",
+      "direction": "out",
+      "when": [
+        [
+          "ring",
+          "=",
+          "g"
+        ]
+      ]
+    },
+    {
+      "id": "support3",
+      "type": "part",
+      "title": "Кольцо опорное",
+      "table": "rRing",
+      "row": "sr",
+      "z": "offset",
+      "direction": "in",
+      "when": [
+        [
+          "ring",
+          "=",
+          "s"
+        ]
+      ]
+    },
+    {
+      "id": "support4",
+      "type": "part",
+      "title": "Кольцо опорное",
+      "table": "rRing",
+      "row": "sr",
+      "z": "offset + k.L",
+      "direction": "out",
+      "when": [
+        [
+          "ring",
+          "=",
+          "s"
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "GB/T 10708.2-2000",
+      "table": "Табл. 1 (канавки и кольца G, S), табл. 2 (опорные кольца)",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из пакетов библиотеки"
+    }
+  ]
+}

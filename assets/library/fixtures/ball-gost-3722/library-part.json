@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-3722.ball",
+  "title": "Шарик стальной",
+  "description": "Модель: шар диаметром Dw, касающийся плоскости «Сверху» снизу (центр на оси на высоте Dw/2); степень точности и группа шарика — части обозначения (переменные grade, group).",
+  "section": [
+    "Подшипники качения",
+    "Тела качения"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 3722",
+      "year": 2014
+    }
+  ],
+  "keyVariables": [
+    "Dw"
+  ],
+  "defaultSize": "5.8",
+  "designation": "Шарик {Dw} {grade}{group} ГОСТ 3722-2014",
+  "source": [
+    {
+      "standard": "ГОСТ 3722-2014",
+      "table": "Таблица 1",
+      "note": "по тексту стандарта: все номинальные диаметры Dw 0,25…150 мм; диаметры в дюймах (справочные) не вводятся; mass — масса 1000 шт. по таблице, делённая на 1000; степень точности G 10 и группа +5 (по примеру 1 разд. 11) — переменные grade, group"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Гнездо",
+      "diameterKey": "Dw"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная плоскость",
+      "optional": true
+    }
+  ]
+}

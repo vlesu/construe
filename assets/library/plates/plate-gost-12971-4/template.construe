@@ -1,0 +1,166 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 13,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 5,
+    "entity": 37,
+    "constraint": 41,
+    "variable": 9
+  },
+  "variables": [
+    {"id": "v1", "name": "L", "expr": "50 mm", "comment": "Длина"},
+    {"id": "v2", "name": "B", "expr": "32 mm", "comment": "Ширина"},
+    {"id": "v3", "name": "A", "expr": "40 mm", "comment": "Расстояние между отверстиями по длине"},
+    {"id": "v4", "name": "A1", "expr": "22 mm", "comment": "Расстояние между отверстиями по ширине"},
+    {"id": "v5", "name": "s", "expr": "0.8 mm", "comment": "Толщина"},
+    {"id": "v6", "name": "r", "expr": "5 mm", "comment": "Радиус закругления углов"},
+    {"id": "v7", "name": "d", "expr": "2.4 mm", "comment": "Диаметр отверстия"},
+    {"id": "v8", "name": "mass", "expr": "0.00995", "comment": "Масса стальной таблички, кг"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Табличка",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": -20, "y": -16},
+            {"id": "e2", "type": "point", "x": 20, "y": -16},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 20, "y": -16},
+            {"id": "e5", "type": "point", "x": 25, "y": -11},
+            {"id": "e6", "type": "point", "x": 20, "y": -11},
+            {"id": "e7", "type": "arc", "center": "e6", "start": "e4", "end": "e5"},
+            {"id": "e8", "type": "point", "x": 25, "y": -11},
+            {"id": "e9", "type": "point", "x": 25, "y": 11},
+            {"id": "e10", "type": "line", "p1": "e8", "p2": "e9"},
+            {"id": "e11", "type": "point", "x": 25, "y": 11},
+            {"id": "e12", "type": "point", "x": 20, "y": 16},
+            {"id": "e13", "type": "point", "x": 20, "y": 11},
+            {"id": "e14", "type": "arc", "center": "e13", "start": "e11", "end": "e12"},
+            {"id": "e15", "type": "point", "x": 20, "y": 16},
+            {"id": "e16", "type": "point", "x": -20, "y": 16},
+            {"id": "e17", "type": "line", "p1": "e15", "p2": "e16"},
+            {"id": "e18", "type": "point", "x": -20, "y": 16},
+            {"id": "e19", "type": "point", "x": -25, "y": 11},
+            {"id": "e20", "type": "point", "x": -20, "y": 11},
+            {"id": "e21", "type": "arc", "center": "e20", "start": "e18", "end": "e19"},
+            {"id": "e22", "type": "point", "x": -25, "y": 11},
+            {"id": "e23", "type": "point", "x": -25, "y": -11},
+            {"id": "e24", "type": "line", "p1": "e22", "p2": "e23"},
+            {"id": "e25", "type": "point", "x": -25, "y": -11},
+            {"id": "e26", "type": "point", "x": -20, "y": -16},
+            {"id": "e27", "type": "point", "x": -20, "y": -11},
+            {"id": "e28", "type": "arc", "center": "e27", "start": "e25", "end": "e26"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "-L/2 + r", "driving": true},
+            {"id": "c2", "type": "distanceY", "refs": ["origin", "e1"], "value": "-B/2", "driving": true},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "L/2 - r", "driving": true},
+            {"id": "c4", "type": "distanceY", "refs": ["origin", "e4"], "value": "-B/2", "driving": true},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e8"], "value": "L/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e8"], "value": "-B/2 + r", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e11"], "value": "L/2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e11"], "value": "B/2 - r", "driving": true},
+            {"id": "c9", "type": "distanceX", "refs": ["origin", "e15"], "value": "L/2 - r", "driving": true},
+            {"id": "c10", "type": "distanceY", "refs": ["origin", "e15"], "value": "B/2", "driving": true},
+            {"id": "c11", "type": "distanceX", "refs": ["origin", "e18"], "value": "-L/2 + r", "driving": true},
+            {"id": "c12", "type": "distanceY", "refs": ["origin", "e18"], "value": "B/2", "driving": true},
+            {"id": "c13", "type": "distanceX", "refs": ["origin", "e22"], "value": "-L/2", "driving": true},
+            {"id": "c14", "type": "distanceY", "refs": ["origin", "e22"], "value": "B/2 - r", "driving": true},
+            {"id": "c15", "type": "distanceX", "refs": ["origin", "e25"], "value": "-L/2", "driving": true},
+            {"id": "c16", "type": "distanceY", "refs": ["origin", "e25"], "value": "-B/2 + r", "driving": true},
+            {"id": "c17", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c18", "type": "coincident", "refs": ["e5", "e8"]},
+            {"id": "c19", "type": "coincident", "refs": ["e9", "e11"]},
+            {"id": "c20", "type": "coincident", "refs": ["e12", "e15"]},
+            {"id": "c21", "type": "coincident", "refs": ["e16", "e18"]},
+            {"id": "c22", "type": "coincident", "refs": ["e19", "e22"]},
+            {"id": "c23", "type": "coincident", "refs": ["e23", "e25"]},
+            {"id": "c24", "type": "coincident", "refs": ["e26", "e1"]},
+            {"id": "c25", "type": "distanceX", "refs": ["origin", "e6"], "value": "L/2 - r", "driving": true},
+            {"id": "c26", "type": "distanceX", "refs": ["origin", "e13"], "value": "L/2 - r", "driving": true},
+            {"id": "c27", "type": "distanceX", "refs": ["origin", "e20"], "value": "-L/2 + r", "driving": true},
+            {"id": "c28", "type": "distanceX", "refs": ["origin", "e27"], "value": "-L/2 + r", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "s"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e29", "type": "point", "x": 20, "y": 11},
+            {"id": "e30", "type": "circle", "center": "e29", "r": 1.2},
+            {"id": "e31", "type": "point", "x": -20, "y": 11},
+            {"id": "e32", "type": "circle", "center": "e31", "r": 1.2},
+            {"id": "e33", "type": "point", "x": -20, "y": -11},
+            {"id": "e34", "type": "circle", "center": "e33", "r": 1.2},
+            {"id": "e35", "type": "point", "x": 20, "y": -11},
+            {"id": "e36", "type": "circle", "center": "e35", "r": 1.2}
+          ],
+          "constraints": [
+            {"id": "c29", "type": "distanceX", "refs": ["origin", "e29"], "value": "A/2", "driving": true},
+            {"id": "c30", "type": "distanceY", "refs": ["origin", "e29"], "value": "A1/2", "driving": true},
+            {"id": "c31", "type": "diameter", "refs": ["e30"], "value": "d", "driving": true},
+            {"id": "c32", "type": "distanceX", "refs": ["origin", "e31"], "value": "-A/2", "driving": true},
+            {"id": "c33", "type": "distanceY", "refs": ["origin", "e31"], "value": "A1/2", "driving": true},
+            {"id": "c34", "type": "diameter", "refs": ["e32"], "value": "d", "driving": true},
+            {"id": "c35", "type": "distanceX", "refs": ["origin", "e33"], "value": "-A/2", "driving": true},
+            {"id": "c36", "type": "distanceY", "refs": ["origin", "e33"], "value": "-A1/2", "driving": true},
+            {"id": "c37", "type": "diameter", "refs": ["e34"], "value": "d", "driving": true},
+            {"id": "c38", "type": "distanceX", "refs": ["origin", "e35"], "value": "A/2", "driving": true},
+            {"id": "c39", "type": "distanceY", "refs": ["origin", "e35"], "value": "-A1/2", "driving": true},
+            {"id": "c40", "type": "diameter", "refs": ["e36"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "extrude",
+          "name": "Вырез1",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "throughAllBoth"
+          },
+          "operation": "cut",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

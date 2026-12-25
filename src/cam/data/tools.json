@@ -1,0 +1,41 @@
+{
+  "format": "construe-cam-tools",
+  "version": 1,
+  "description": "Встроенная параметрическая библиотека инструмента и оправок (cam.md §4): типовой набор без ссылки на стандарт инструмента; хвостовики оправок — 7:24 (ГОСТ 24644-81, ГОСТ 15945-82) и конус Морзе (ГОСТ 25557-2016); размеры — типовые, проверьте по своему инструменту.",
+  "holders": [
+    {"id": "sk40-er32", "name": "7:24 №40, цанговый патрон ER32", "segments": [[30, 40, 50], [30, 63, 63]]},
+    {"id": "sk40-shell", "name": "7:24 №40, оправка насадной фрезы", "segments": [[25, 40, 40], [30, 63, 63]]},
+    {"id": "morse3-chuck", "name": "Конус Морзе 3, сверлильный патрон", "segments": [[45, 40, 50]]},
+    {"id": "turret", "name": "Резцедержка револьверной головки", "segments": [[30, 40, 40]]}
+  ],
+  "tools": [
+    {"id": "fem3", "kind": "flatEndMill", "number": 1, "name": "Фреза концевая Ø3", "holder": "sk40-er32", "params": {"diameter": 3, "flutes": 3, "fluteLength": 8, "length": 50, "stickout": 20, "material": "carbide"}},
+    {"id": "fem6", "kind": "flatEndMill", "number": 2, "name": "Фреза концевая Ø6", "holder": "sk40-er32", "params": {"diameter": 6, "flutes": 4, "fluteLength": 16, "length": 57, "stickout": 30, "material": "carbide"}},
+    {"id": "fem10", "kind": "flatEndMill", "number": 3, "name": "Фреза концевая Ø10", "holder": "sk40-er32", "params": {"diameter": 10, "flutes": 4, "fluteLength": 22, "length": 72, "stickout": 40, "material": "carbide"}},
+    {"id": "fem16", "kind": "flatEndMill", "number": 4, "name": "Фреза концевая Ø16", "holder": "sk40-er32", "params": {"diameter": 16, "flutes": 4, "fluteLength": 32, "length": 92, "stickout": 55, "material": "carbide"}},
+    {"id": "bem6", "kind": "ballEndMill", "number": 5, "name": "Фреза сферическая Ø6", "holder": "sk40-er32", "params": {"diameter": 6, "flutes": 2, "fluteLength": 12, "length": 57, "stickout": 30, "material": "carbide"}},
+    {"id": "bem10", "kind": "ballEndMill", "number": 6, "name": "Фреза сферическая Ø10", "holder": "sk40-er32", "params": {"diameter": 10, "flutes": 2, "fluteLength": 20, "length": 72, "stickout": 40, "material": "carbide"}},
+    {"id": "bnm10", "kind": "bullNoseMill", "number": 7, "name": "Фреза с радиусом Ø10 R1", "holder": "sk40-er32", "params": {"diameter": 10, "cornerRadius": 1, "flutes": 4, "fluteLength": 22, "length": 72, "stickout": 40, "material": "carbide"}},
+    {"id": "fm50", "kind": "faceMill", "number": 8, "name": "Фреза торцевая Ø50", "holder": "sk40-shell", "params": {"diameter": 50, "inserts": 5, "fluteLength": 6, "length": 40, "stickout": 40, "material": "carbide"}},
+    {"id": "cm90-10", "kind": "chamferMill", "number": 9, "name": "Фреза фасочная 90° Ø10", "holder": "sk40-er32", "params": {"diameter": 10, "tipDiameter": 1, "angle": 90, "flutes": 2, "fluteLength": 5, "length": 60, "stickout": 35, "material": "carbide"}},
+    {"id": "cd6", "kind": "centerDrill", "number": 10, "name": "Сверло центровочное Ø6 90°", "holder": "sk40-er32", "params": {"diameter": 6, "pointAngle": 90, "fluteLength": 10, "length": 50, "stickout": 30, "material": "carbide"}},
+    {"id": "dr3.3", "kind": "drill", "number": 11, "name": "Сверло Ø3,3", "holder": "morse3-chuck", "params": {"diameter": 3.3, "pointAngle": 118, "fluteLength": 36, "length": 65, "stickout": 50, "material": "hss"}},
+    {"id": "dr4.2", "kind": "drill", "number": 12, "name": "Сверло Ø4,2", "holder": "morse3-chuck", "params": {"diameter": 4.2, "pointAngle": 118, "fluteLength": 43, "length": 75, "stickout": 55, "material": "hss"}},
+    {"id": "dr5", "kind": "drill", "number": 13, "name": "Сверло Ø5", "holder": "morse3-chuck", "params": {"diameter": 5, "pointAngle": 118, "fluteLength": 52, "length": 86, "stickout": 60, "material": "hss"}},
+    {"id": "dr6.8", "kind": "drill", "number": 14, "name": "Сверло Ø6,8", "holder": "morse3-chuck", "params": {"diameter": 6.8, "pointAngle": 118, "fluteLength": 69, "length": 109, "stickout": 80, "material": "hss"}},
+    {"id": "dr8.5", "kind": "drill", "number": 15, "name": "Сверло Ø8,5", "holder": "morse3-chuck", "params": {"diameter": 8.5, "pointAngle": 118, "fluteLength": 75, "length": 117, "stickout": 85, "material": "hss"}},
+    {"id": "dr10.2", "kind": "drill", "number": 16, "name": "Сверло Ø10,2", "holder": "morse3-chuck", "params": {"diameter": 10.2, "pointAngle": 118, "fluteLength": 87, "length": 133, "stickout": 95, "material": "hss"}},
+    {"id": "tap-m4", "kind": "tap", "number": 17, "name": "Метчик M4", "holder": "sk40-er32", "params": {"diameter": 4, "thread": "M4", "pitch": 0.7, "fluteLength": 12, "length": 63, "stickout": 40, "material": "hss"}},
+    {"id": "tap-m5", "kind": "tap", "number": 18, "name": "Метчик M5", "holder": "sk40-er32", "params": {"diameter": 5, "thread": "M5", "pitch": 0.8, "fluteLength": 14, "length": 70, "stickout": 45, "material": "hss"}},
+    {"id": "tap-m8", "kind": "tap", "number": 19, "name": "Метчик M8", "holder": "sk40-er32", "params": {"diameter": 8, "thread": "M8", "pitch": 1.25, "fluteLength": 20, "length": 90, "stickout": 55, "material": "hss"}},
+    {"id": "tap-m10", "kind": "tap", "number": 20, "name": "Метчик M10", "holder": "sk40-er32", "params": {"diameter": 10, "thread": "M10", "pitch": 1.5, "fluteLength": 22, "length": 100, "stickout": 60, "material": "hss"}},
+    {"id": "tap-m12", "kind": "tap", "number": 21, "name": "Метчик M12", "holder": "sk40-er32", "params": {"diameter": 12, "thread": "M12", "pitch": 1.75, "fluteLength": 24, "length": 110, "stickout": 65, "material": "hss"}},
+    {"id": "tr-c80", "kind": "turnInsert", "number": 1, "name": "Резец проходной, пластина C 80° R0,8", "holder": "turret", "params": {"shape": "C", "clearance": 0, "size": 12, "noseRadius": 0.8, "thickness": 4.76, "holderKind": "external", "hand": "right", "leadAngle": 95, "material": "carbide"}},
+    {"id": "tr-d55", "kind": "turnInsert", "number": 2, "name": "Резец контурный, пластина D 55° R0,4", "holder": "turret", "params": {"shape": "D", "clearance": 0, "size": 11, "noseRadius": 0.4, "thickness": 4.76, "holderKind": "external", "hand": "right", "leadAngle": 93, "material": "carbide"}},
+    {"id": "tr-bore", "kind": "turnInsert", "number": 3, "name": "Резец расточной, пластина C 80° R0,4", "holder": "turret", "params": {"shape": "C", "clearance": 7, "size": 6, "noseRadius": 0.4, "thickness": 2.38, "holderKind": "boring", "hand": "right", "leadAngle": 95, "minBore": 12, "material": "carbide"}},
+    {"id": "tg3", "kind": "turnGroove", "number": 4, "name": "Резец канавочный 3 мм", "holder": "turret", "params": {"width": 3, "noseRadius": 0.2, "depthMax": 8, "material": "carbide"}},
+    {"id": "tt60", "kind": "turnThread", "number": 5, "name": "Резец резьбовой 60° наружный", "holder": "turret", "params": {"angle": 60, "pitchMin": 0.5, "pitchMax": 3, "holderKind": "external", "material": "carbide"}},
+    {"id": "tt60i", "kind": "turnThread", "number": 6, "name": "Резец резьбовой 60° внутренний", "holder": "turret", "params": {"angle": 60, "pitchMin": 0.5, "pitchMax": 2, "holderKind": "boring", "minBore": 10, "material": "carbide"}},
+    {"id": "td10", "kind": "turnDrill", "number": 7, "name": "Сверло Ø10 по оси", "holder": "turret", "params": {"diameter": 10, "pointAngle": 118, "fluteLength": 60, "length": 100, "stickout": 70, "material": "hss"}}
+  ]
+}

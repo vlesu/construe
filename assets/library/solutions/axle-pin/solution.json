@@ -1,0 +1,1558 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "axle-pin",
+  "title": "Ось со шплинтом (шарнир вилка – проушина)",
+  "description": "Шарнир: соосные отверстия в щеках вилки и в проушине с посадками (подвижная D11, неподвижная H11), ось ГОСТ 9650 (типы 1–8) наименьшей стандартной длины по пакету между наружными гранями щёк, шайбы ГОСТ 9649 и шплинты ГОСТ 397 (типы 2, 6 — в отверстия оси; типы 1, 5 — в отверстия, просверленные в оси по табл. 2 ГОСТ 9650) или пружинные кольца ГОСТ 13942 в канавках оси (типы 1, 5) (solutions.md §12.13).",
+  "section": [
+    "Детали соединений"
+  ],
+  "standards": [
+    "ГОСТ 9650-80",
+    "ГОСТ 9649-78",
+    "ГОСТ 397-79",
+    "ГОСТ 13942-86"
+  ],
+  "inputs": [
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Наружная грань щеки вилки"
+    },
+    {
+      "id": "hole",
+      "type": "cylinder",
+      "title": "Ось отверстия",
+      "optional": true
+    },
+    {
+      "id": "point",
+      "type": "point",
+      "title": "Точка",
+      "optional": true,
+      "face": "face"
+    },
+    {
+      "id": "farFace",
+      "type": "face",
+      "title": "Наружная грань второй щеки"
+    },
+    {
+      "id": "lug",
+      "type": "face",
+      "title": "Грань проушины"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "hole",
+    "point": "point",
+    "packEnd": "farFace"
+  },
+  "pack": {
+    "probe": "d"
+  },
+  "choices": [
+    {
+      "id": "kind",
+      "title": "Ось",
+      "type": "table",
+      "options": [
+        "axle1",
+        "axle2",
+        "axle3",
+        "axle4",
+        "axle5",
+        "axle6",
+        "axle7",
+        "axle8"
+      ],
+      "labels": [
+        "Ось тип 1 (гладкая) ГОСТ 9650",
+        "Ось тип 2 (под шплинт) ГОСТ 9650",
+        "Ось тип 3 (под замковую шайбу) ГОСТ 9650",
+        "Ось тип 4 (под запорное кольцо) ГОСТ 9650",
+        "Ось тип 5 (с головкой) ГОСТ 9650",
+        "Ось тип 6 (с головкой под шплинт) ГОСТ 9650",
+        "Ось тип 7 (с головкой под замковую шайбу) ГОСТ 9650",
+        "Ось тип 8 (с головкой под запорное кольцо) ГОСТ 9650"
+      ],
+      "default": "axle2"
+    },
+    {
+      "id": "d",
+      "title": "Диаметр",
+      "type": "value",
+      "from": {
+        "table": "$kind",
+        "column": "d"
+      },
+      "default": "12 mm"
+    },
+    {
+      "id": "fix",
+      "title": "Фиксация гладкой оси (типы 1, 5)",
+      "type": "list",
+      "options": [
+        "splitPin",
+        "ring"
+      ],
+      "labels": [
+        "Шплинт в отверстии оси",
+        "Пружинное кольцо в канавке оси"
+      ],
+      "default": "splitPin"
+    },
+    {
+      "id": "moving",
+      "title": "Подвижная деталь",
+      "type": "list",
+      "options": [
+        "lug",
+        "fork"
+      ],
+      "labels": [
+        "Проушина на оси (ось неподвижна в вилке)",
+        "Ось в вилке (ось неподвижна в проушине)"
+      ],
+      "default": "lug"
+    }
+  ],
+  "tables": [
+    {
+      "id": "axle1",
+      "title": "Ось тип 1 ГОСТ 9650",
+      "library": "gost-9650-1.axle"
+    },
+    {
+      "id": "axle2",
+      "title": "Ось тип 2 ГОСТ 9650",
+      "library": "gost-9650-2.axle"
+    },
+    {
+      "id": "axle3",
+      "title": "Ось тип 3 ГОСТ 9650",
+      "library": "gost-9650-3.axle"
+    },
+    {
+      "id": "axle4",
+      "title": "Ось тип 4 ГОСТ 9650",
+      "library": "gost-9650-4.axle"
+    },
+    {
+      "id": "axle5",
+      "title": "Ось тип 5 ГОСТ 9650",
+      "library": "gost-9650-5.axle"
+    },
+    {
+      "id": "axle6",
+      "title": "Ось тип 6 ГОСТ 9650",
+      "library": "gost-9650-6.axle"
+    },
+    {
+      "id": "axle7",
+      "title": "Ось тип 7 ГОСТ 9650",
+      "library": "gost-9650-7.axle"
+    },
+    {
+      "id": "axle8",
+      "title": "Ось тип 8 ГОСТ 9650",
+      "library": "gost-9650-8.axle"
+    },
+    {
+      "id": "washer",
+      "title": "Шайба ГОСТ 9649",
+      "library": "gost-9649.washer"
+    },
+    {
+      "id": "splitPin",
+      "title": "Шплинт ГОСТ 397",
+      "library": "gost-397.split-pin"
+    },
+    {
+      "id": "ring",
+      "title": "Кольцо ГОСТ 13942",
+      "library": "gost-13942.ring"
+    },
+    {
+      "id": "pinHoles",
+      "title": "Отверстия под шплинт ГОСТ 9650, табл. 2",
+      "file": "holes-9650.csv"
+    }
+  ],
+  "rules": [
+    {
+      "let": "T",
+      "expr": "pack.thickness"
+    },
+    {
+      "select": "q",
+      "table": "pinHoles",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "select": "w",
+      "table": "washer",
+      "where": [
+        [
+          "d",
+          ">=",
+          "d"
+        ]
+      ],
+      "order": [
+        "d",
+        "asc"
+      ]
+    },
+    {
+      "select": "r",
+      "table": "ring",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ],
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "ring"
+        ]
+      ]
+    },
+    {
+      "select": "r",
+      "table": "ring",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ],
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle5"
+        ],
+        [
+          "fix",
+          "=",
+          "ring"
+        ]
+      ]
+    },
+    {
+      "select": "gd",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "select": "a",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          ">=",
+          "T + 2 * w.h + q.d1 + 2 * q.le"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "select": "a",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          ">=",
+          "T + 4 * r.w"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "ring"
+        ]
+      ]
+    },
+    {
+      "select": "a",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l3",
+          ">=",
+          "T + 2 * w.h + q.d1"
+        ]
+      ],
+      "order": [
+        "l3",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle2"
+        ]
+      ]
+    },
+    {
+      "select": "a",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l4",
+          ">=",
+          "T + 2 * w.h + 2 * gd.b"
+        ]
+      ],
+      "order": [
+        "l4",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle3"
+        ]
+      ]
+    },
+    {
+      "select": "a",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l5",
+          ">=",
+          "T + 2 * w.h + 2 * gd.r1"
+        ]
+      ],
+      "order": [
+        "l5",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle4"
+        ]
+      ]
+    },
+    {
+      "select": "a",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          ">=",
+          "T + w.h + q.d1 / 2 + q.le"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle5"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "select": "a",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          ">=",
+          "T + 2 * r.w"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle5"
+        ],
+        [
+          "fix",
+          "=",
+          "ring"
+        ]
+      ]
+    },
+    {
+      "select": "a",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "lh",
+          ">=",
+          "T + w.h + q.d1 / 2"
+        ]
+      ],
+      "order": [
+        "lh",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle6"
+        ]
+      ]
+    },
+    {
+      "select": "a",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l6",
+          ">=",
+          "T + w.h + gd.b"
+        ]
+      ],
+      "order": [
+        "l6",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle7"
+        ]
+      ]
+    },
+    {
+      "select": "a",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l7",
+          ">=",
+          "T + w.h + gd.r1"
+        ]
+      ],
+      "order": [
+        "l7",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle8"
+        ]
+      ]
+    },
+    {
+      "let": "z0",
+      "expr": "T / 2 - a.l / 2"
+    },
+    {
+      "let": "zh1",
+      "expr": "z0 + q.le",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "let": "zh2",
+      "expr": "z0 + a.l - q.le",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "let": "zh1",
+      "expr": "T / 2 - a.l3 / 2",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle2"
+        ]
+      ]
+    },
+    {
+      "let": "zh2",
+      "expr": "T / 2 + a.l3 / 2",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle2"
+        ]
+      ]
+    },
+    {
+      "let": "zh2",
+      "expr": "a.l - q.le",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle5"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "let": "zh2",
+      "expr": "a.lh",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle6"
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "splitPin",
+      "where": [
+        [
+          "d",
+          "=",
+          "q.d1"
+        ],
+        [
+          "l",
+          ">=",
+          "d + 2 * q.d1"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "splitPin",
+      "where": [
+        [
+          "d",
+          "=",
+          "q.d1"
+        ],
+        [
+          "l",
+          ">=",
+          "d + 2 * q.d1"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle2"
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "splitPin",
+      "where": [
+        [
+          "d",
+          "=",
+          "q.d1"
+        ],
+        [
+          "l",
+          ">=",
+          "d + 2 * q.d1"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle5"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "splitPin",
+      "where": [
+        [
+          "d",
+          "=",
+          "q.d1"
+        ],
+        [
+          "l",
+          ">=",
+          "d + 2 * q.d1"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle6"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "forkHoleFixed",
+      "type": "cut",
+      "title": "Отверстие в вилке",
+      "parts": "face",
+      "fit": "H11",
+      "when": [
+        [
+          "moving",
+          "=",
+          "lug"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "T + 1 mm"
+          ],
+          [
+            "0 mm",
+            "T + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "forkHoleMoving",
+      "type": "cut",
+      "title": "Отверстие в вилке",
+      "parts": "face",
+      "fit": "D11",
+      "when": [
+        [
+          "moving",
+          "=",
+          "fork"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "T + 1 mm"
+          ],
+          [
+            "0 mm",
+            "T + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "forkFarHoleFixed",
+      "type": "cut",
+      "title": "Отверстие во второй щеке",
+      "parts": "packLast",
+      "fit": "H11",
+      "when": [
+        [
+          "moving",
+          "=",
+          "lug"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "T + 1 mm"
+          ],
+          [
+            "0 mm",
+            "T + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "forkFarHoleMoving",
+      "type": "cut",
+      "title": "Отверстие во второй щеке",
+      "parts": "packLast",
+      "fit": "D11",
+      "when": [
+        [
+          "moving",
+          "=",
+          "fork"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "T + 1 mm"
+          ],
+          [
+            "0 mm",
+            "T + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "lugHoleMoving",
+      "type": "cut",
+      "title": "Отверстие в проушине",
+      "parts": "lug",
+      "fit": "D11",
+      "when": [
+        [
+          "moving",
+          "=",
+          "lug"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "T + 1 mm"
+          ],
+          [
+            "0 mm",
+            "T + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "lugHoleFixed",
+      "type": "cut",
+      "title": "Отверстие в проушине",
+      "parts": "lug",
+      "fit": "H11",
+      "when": [
+        [
+          "moving",
+          "=",
+          "fork"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "-1 mm"
+          ],
+          [
+            "d / 2",
+            "T + 1 mm"
+          ],
+          [
+            "0 mm",
+            "T + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "axle",
+      "type": "part",
+      "title": "Ось",
+      "table": "$kind",
+      "row": "a",
+      "z": "z0",
+      "direction": "in",
+      "when": [
+        [
+          "kind",
+          "!=",
+          "axle5"
+        ],
+        [
+          "kind",
+          "!=",
+          "axle6"
+        ],
+        [
+          "kind",
+          "!=",
+          "axle7"
+        ],
+        [
+          "kind",
+          "!=",
+          "axle8"
+        ]
+      ]
+    },
+    {
+      "id": "axleHead",
+      "type": "part",
+      "title": "Ось",
+      "table": "$kind",
+      "row": "a",
+      "z": "0 mm",
+      "direction": "out",
+      "when": [
+        [
+          "kind",
+          "!=",
+          "axle1"
+        ],
+        [
+          "kind",
+          "!=",
+          "axle2"
+        ],
+        [
+          "kind",
+          "!=",
+          "axle3"
+        ],
+        [
+          "kind",
+          "!=",
+          "axle4"
+        ]
+      ]
+    },
+    {
+      "id": "axleHole1",
+      "type": "cut",
+      "title": "Отверстие под шплинт в оси",
+      "parts": "output:axle",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ],
+      "tool": {
+        "disc": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zh1"
+          ],
+          "radius": "q.d1 / 2",
+          "width": "d + 2 mm",
+          "axis": "x"
+        }
+      }
+    },
+    {
+      "id": "axleHole2",
+      "type": "cut",
+      "title": "Отверстие под шплинт в оси",
+      "parts": "output:axle",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ],
+      "tool": {
+        "disc": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zh2"
+          ],
+          "radius": "q.d1 / 2",
+          "width": "d + 2 mm",
+          "axis": "x"
+        }
+      }
+    },
+    {
+      "id": "axleHole5",
+      "type": "cut",
+      "title": "Отверстие под шплинт в оси",
+      "parts": "output:axleHead",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle5"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ],
+      "tool": {
+        "disc": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zh2"
+          ],
+          "radius": "q.d1 / 2",
+          "width": "d + 2 mm",
+          "axis": "x"
+        }
+      }
+    },
+    {
+      "id": "axleGroove1",
+      "type": "cut",
+      "title": "Канавка под кольцо в оси",
+      "parts": "output:axle",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "ring"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "r.d1 / 2",
+            "-(r.w)"
+          ],
+          [
+            "d / 2 + 1 mm",
+            "-(r.w)"
+          ],
+          [
+            "d / 2 + 1 mm",
+            "-(r.w) + r.w"
+          ],
+          [
+            "r.d1 / 2",
+            "-(r.w) + r.w"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "axleGroove2",
+      "type": "cut",
+      "title": "Канавка под кольцо в оси",
+      "parts": "output:axle",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "ring"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "r.d1 / 2",
+            "T"
+          ],
+          [
+            "d / 2 + 1 mm",
+            "T"
+          ],
+          [
+            "d / 2 + 1 mm",
+            "T + r.w"
+          ],
+          [
+            "r.d1 / 2",
+            "T + r.w"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "axleGroove5",
+      "type": "cut",
+      "title": "Канавка под кольцо в оси",
+      "parts": "output:axleHead",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle5"
+        ],
+        [
+          "fix",
+          "=",
+          "ring"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "r.d1 / 2",
+            "T"
+          ],
+          [
+            "d / 2 + 1 mm",
+            "T"
+          ],
+          [
+            "d / 2 + 1 mm",
+            "T + r.w"
+          ],
+          [
+            "r.d1 / 2",
+            "T + r.w"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "washerNear",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer",
+      "row": "w",
+      "z": "0 mm",
+      "direction": "out",
+      "when": [
+        [
+          "kind",
+          "!=",
+          "axle1"
+        ],
+        [
+          "kind",
+          "!=",
+          "axle5"
+        ],
+        [
+          "kind",
+          "!=",
+          "axle6"
+        ],
+        [
+          "kind",
+          "!=",
+          "axle7"
+        ],
+        [
+          "kind",
+          "!=",
+          "axle8"
+        ]
+      ]
+    },
+    {
+      "id": "washerNear1",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer",
+      "row": "w",
+      "z": "0 mm",
+      "direction": "out",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "id": "washerFar",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer",
+      "row": "w",
+      "z": "T",
+      "direction": "in",
+      "when": [
+        [
+          "kind",
+          "!=",
+          "axle1"
+        ],
+        [
+          "kind",
+          "!=",
+          "axle5"
+        ]
+      ]
+    },
+    {
+      "id": "washerFar1",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer",
+      "row": "w",
+      "z": "T",
+      "direction": "in",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "id": "washerFar5",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer",
+      "row": "w",
+      "z": "T",
+      "direction": "in",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle5"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "id": "splitPinNear1",
+      "type": "part",
+      "title": "Шплинт",
+      "table": "splitPin",
+      "row": "p",
+      "x": "d / 2",
+      "z": "zh1",
+      "direction": "x",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "id": "splitPinFar1",
+      "type": "part",
+      "title": "Шплинт",
+      "table": "splitPin",
+      "row": "p",
+      "x": "d / 2",
+      "z": "zh2",
+      "direction": "x",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "id": "splitPinNear2",
+      "type": "part",
+      "title": "Шплинт",
+      "table": "splitPin",
+      "row": "p",
+      "x": "d / 2",
+      "z": "zh1",
+      "direction": "x",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle2"
+        ]
+      ]
+    },
+    {
+      "id": "splitPinFar2",
+      "type": "part",
+      "title": "Шплинт",
+      "table": "splitPin",
+      "row": "p",
+      "x": "d / 2",
+      "z": "zh2",
+      "direction": "x",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle2"
+        ]
+      ]
+    },
+    {
+      "id": "splitPinFar5",
+      "type": "part",
+      "title": "Шплинт",
+      "table": "splitPin",
+      "row": "p",
+      "x": "d / 2",
+      "z": "zh2",
+      "direction": "x",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle5"
+        ],
+        [
+          "fix",
+          "=",
+          "splitPin"
+        ]
+      ]
+    },
+    {
+      "id": "splitPinFar6",
+      "type": "part",
+      "title": "Шплинт",
+      "table": "splitPin",
+      "row": "p",
+      "x": "d / 2",
+      "z": "zh2",
+      "direction": "x",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle6"
+        ]
+      ]
+    },
+    {
+      "id": "ringNear1",
+      "type": "part",
+      "title": "Кольцо",
+      "table": "ring",
+      "row": "r",
+      "z": "-(r.w) + (r.w - r.s) / 2",
+      "direction": "in",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "ring"
+        ]
+      ]
+    },
+    {
+      "id": "ringFar1",
+      "type": "part",
+      "title": "Кольцо",
+      "table": "ring",
+      "row": "r",
+      "z": "T + (r.w - r.s) / 2",
+      "direction": "in",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle1"
+        ],
+        [
+          "fix",
+          "=",
+          "ring"
+        ]
+      ]
+    },
+    {
+      "id": "ringFar5",
+      "type": "part",
+      "title": "Кольцо",
+      "table": "ring",
+      "row": "r",
+      "z": "T + (r.w - r.s) / 2",
+      "direction": "in",
+      "when": [
+        [
+          "kind",
+          "=",
+          "axle5"
+        ],
+        [
+          "fix",
+          "=",
+          "ring"
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 9650-80",
+      "table": "Таблица 2 (d, l_e норм., d1) — своя таблица holes-9650.csv",
+      "note": "отверстие под шплинт в гладкой оси типов 1, 5 — как у оси типа 2 (6): диаметр d1 и расстояние l_e от торца нормальное; размеры оси, шайбы ГОСТ 9649-78, шплинта ГОСТ 397-79 и кольца ГОСТ 13942-86 — из пакетов библиотеки"
+    }
+  ]
+}

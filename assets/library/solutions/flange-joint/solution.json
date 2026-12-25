@@ -1,0 +1,593 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 1,
+  "id": "flange-joint",
+  "title": "Фланцевое соединение",
+  "description": "Болты или шпильки ГОСТ 9066 с гайками и шайбами через отверстия двух фланцев ГОСТ 12820 / ГОСТ 12822 одного Ру и Dy: диаметр болта — по диаметру отверстия фланца (присоединительные размеры ГОСТ 12815), длина — по толщине пакета двух фланцев с прокладкой (solutions.md §12.14).",
+  "section": [
+    "Трубопроводы"
+  ],
+  "standards": [
+    "ГОСТ 12815-80",
+    "ГОСТ 12820-80",
+    "ГОСТ 12822-80"
+  ],
+  "inputs": [
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Тыльная грань первого фланца (под головки)"
+    },
+    {
+      "id": "hole",
+      "type": "cylinder",
+      "title": "Отверстие фланца под болт"
+    },
+    {
+      "id": "nutFace",
+      "type": "face",
+      "title": "Тыльная грань второго фланца (под гайки)"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "hole",
+    "packEnd": "nutFace"
+  },
+  "pack": {
+    "probe": "hole.diameter"
+  },
+  "tables": [
+    {
+      "id": "bolts",
+      "title": "Диаметры болтов по отверстиям ГОСТ 12815",
+      "file": "bolts-12815.csv"
+    },
+    {
+      "id": "bolt7798",
+      "title": "Болт ГОСТ 7798",
+      "library": "gost-7798.bolt"
+    },
+    {
+      "id": "bolt4014",
+      "title": "Болт ГОСТ Р ИСО 4014",
+      "library": "gost-r-iso-4014.bolt"
+    },
+    {
+      "id": "stud9066",
+      "title": "Шпилька ГОСТ 9066",
+      "library": "gost-9066.stud"
+    },
+    {
+      "id": "nut5915",
+      "title": "Гайка ГОСТ 5915",
+      "library": "gost-5915.nut"
+    },
+    {
+      "id": "nut4032",
+      "title": "Гайка ГОСТ ISO 4032",
+      "library": "gost-iso-4032.nut"
+    },
+    {
+      "id": "washer11371",
+      "title": "Шайба ГОСТ 11371",
+      "library": "gost-11371.washer"
+    },
+    {
+      "id": "washer6958",
+      "title": "Шайба увеличенная ГОСТ 6958",
+      "library": "gost-6958.washer"
+    },
+    {
+      "id": "spring6402n",
+      "title": "ГОСТ 6402 нормальная (Н)",
+      "library": "gost-6402-n.washer"
+    }
+  ],
+  "choices": [
+    {
+      "id": "fastener",
+      "title": "Крепёж",
+      "type": "table",
+      "options": [
+        "bolt7798",
+        "bolt4014",
+        "stud9066"
+      ],
+      "default": "bolt7798",
+      "query": [
+        {
+          "kind": [
+            "bolt"
+          ],
+          "columns": [
+            "d",
+            "l",
+            "P"
+          ]
+        },
+        {
+          "kind": [
+            "studThrough"
+          ],
+          "columns": [
+            "d",
+            "l",
+            "P"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "autoLength",
+      "title": "Подбирать длину автоматически",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "boltLength",
+      "title": "Длина, мм",
+      "type": "value",
+      "from": {
+        "table": "$fastener",
+        "column": "l"
+      },
+      "label": "{value}",
+      "auto": {
+        "choice": "autoLength",
+        "row": "f"
+      }
+    },
+    {
+      "id": "washerHead",
+      "title": "Шайба под головку",
+      "type": "bool",
+      "default": true,
+      "variants": "washer"
+    },
+    {
+      "id": "washerNut",
+      "title": "Шайба под гайку",
+      "type": "bool",
+      "default": true,
+      "variants": "washer"
+    },
+    {
+      "id": "washer",
+      "title": "Шайбы плоские",
+      "type": "table",
+      "options": [
+        "washer11371",
+        "washer6958"
+      ],
+      "default": "washer11371",
+      "query": [
+        {
+          "kind": [
+            "washer"
+          ],
+          "columns": [
+            "d",
+            "h"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nut",
+      "title": "Гайка",
+      "type": "table",
+      "options": [
+        "nut5915",
+        "nut4032"
+      ],
+      "default": "nut5915",
+      "query": [
+        {
+          "kind": [
+            "nut"
+          ],
+          "columns": [
+            "d",
+            "h",
+            "P"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spring",
+      "title": "Шайба пружинная",
+      "type": "bool",
+      "default": false,
+      "variants": "springType"
+    },
+    {
+      "id": "springType",
+      "title": "Пружинная шайба",
+      "type": "table",
+      "options": [
+        "spring6402n"
+      ],
+      "default": "spring6402n",
+      "query": [
+        {
+          "kind": [
+            "springWasher"
+          ],
+          "columns": [
+            "d",
+            "s"
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "select": "fb",
+      "table": "bolts",
+      "where": [
+        [
+          "d",
+          "=",
+          "hole.diameter"
+        ]
+      ]
+    },
+    {
+      "let": "d",
+      "expr": "fb.bolt"
+    },
+    {
+      "select": "fp",
+      "table": "$fastener",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "let": "P",
+      "expr": "fp.P"
+    },
+    {
+      "select": "w",
+      "table": "$washer",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ],
+      "when": [
+        [
+          "washerHead",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "select": "w",
+      "table": "$washer",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ],
+      "when": [
+        [
+          "washerNut",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "hw1",
+      "expr": "0 mm"
+    },
+    {
+      "let": "hw1",
+      "expr": "w.h",
+      "when": [
+        [
+          "washerHead",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "hw2",
+      "expr": "0 mm"
+    },
+    {
+      "let": "hw2",
+      "expr": "w.h",
+      "when": [
+        [
+          "washerNut",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "select": "n",
+      "table": "$nut",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "P",
+          "=",
+          "P"
+        ]
+      ]
+    },
+    {
+      "let": "hn",
+      "expr": "n.h"
+    },
+    {
+      "let": "hs",
+      "expr": "0 mm"
+    },
+    {
+      "select": "sw",
+      "table": "$springType",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ],
+      "when": [
+        [
+          "spring",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "hs",
+      "expr": "sw.s",
+      "when": [
+        [
+          "spring",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "Lmin",
+      "expr": "hw1 + pack.thickness + hw2 + hs + hn + 2 * P"
+    },
+    {
+      "let": "Lmin",
+      "expr": "pack.thickness + hw1 + hw2 + hs + 2 * hn + 4 * P",
+      "when": [
+        [
+          "fastener.kind",
+          "=",
+          "studThrough"
+        ]
+      ]
+    },
+    {
+      "select": "f",
+      "table": "$fastener",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          ">=",
+          "Lmin"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "select": "f",
+      "table": "$fastener",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          "=",
+          "boltLength"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "check": "boltNut",
+      "fastener": "f",
+      "nut": "n"
+    },
+    {
+      "let": "zStud",
+      "expr": "-hw1 - hn - 2 * P"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "holes",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "pack",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "fb.d / 2",
+            "-1 mm"
+          ],
+          [
+            "fb.d / 2",
+            "pack.thickness + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.thickness + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "fastener",
+      "type": "part",
+      "title": "Болт",
+      "table": "$fastener",
+      "row": "f",
+      "z": "-hw1",
+      "direction": "out",
+      "when": [
+        [
+          "fastener.kind",
+          "!=",
+          "studThrough"
+        ]
+      ]
+    },
+    {
+      "id": "stud",
+      "type": "part",
+      "title": "Шпилька",
+      "table": "$fastener",
+      "row": "f",
+      "z": "zStud",
+      "direction": "in",
+      "when": [
+        [
+          "fastener.kind",
+          "=",
+          "studThrough"
+        ]
+      ]
+    },
+    {
+      "id": "studNutHead",
+      "type": "part",
+      "title": "Гайка",
+      "table": "$nut",
+      "row": "n",
+      "z": "-hw1",
+      "direction": "out",
+      "when": [
+        [
+          "fastener.kind",
+          "=",
+          "studThrough"
+        ]
+      ]
+    },
+    {
+      "id": "washer1",
+      "type": "part",
+      "title": "Шайба",
+      "table": "$washer",
+      "row": "w",
+      "z": "0 mm",
+      "direction": "out",
+      "when": [
+        [
+          "washerHead",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "washer2",
+      "type": "part",
+      "title": "Шайба",
+      "table": "$washer",
+      "row": "w",
+      "z": "pack.thickness",
+      "direction": "in",
+      "when": [
+        [
+          "washerNut",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "springNut",
+      "type": "part",
+      "title": "Шайба пружинная",
+      "table": "$springType",
+      "row": "sw",
+      "z": "pack.thickness + hw2",
+      "direction": "in",
+      "when": [
+        [
+          "spring",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "nut",
+      "type": "part",
+      "title": "Гайка",
+      "table": "$nut",
+      "row": "n",
+      "z": "pack.thickness + hw2 + hs",
+      "direction": "in"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 12815-80",
+      "table": "Таблицы 2–11 (номинальный диаметр болтов или шпилек по диаметру отверстия d, ряды 1 и 2) — bolts-12815.csv",
+      "note": "размеры фланцев, крепежа, гаек и шайб — только из пакетов библиотеки"
+    }
+  ]
+}

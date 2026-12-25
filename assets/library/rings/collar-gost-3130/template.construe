@@ -1,0 +1,119 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 5,
+    "entity": 15,
+    "constraint": 16,
+    "variable": 8
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "32 mm", "comment": "Внутренний диаметр кольца (диаметр вала)"},
+    {"id": "v2", "name": "D", "expr": "52 mm", "comment": "Наружный диаметр кольца"},
+    {"id": "v3", "name": "H", "expr": "14 mm", "comment": "Ширина кольца"},
+    {"id": "v4", "name": "d1", "expr": "6 mm", "comment": "Диаметр отверстия под конический штифт"},
+    {"id": "v5", "name": "pin", "type": "string", "expr": "6×55", "comment": "Штифт конический ГОСТ 3129 (размер; длина справочная)"},
+    {"id": "v6", "name": "mass", "expr": "0.143", "comment": "Масса 1 шт., кг (справочная)"},
+    {"id": "v7", "name": "mat", "type": "string", "expr": "20", "comment": "Марка материала и покрытие (для обозначения; пример стандарта — 20.066: сталь 20, покрытие 06 толщиной 6 мкм)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Кольцо",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 16, "y": 0},
+            {"id": "e2", "type": "point", "x": 26, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 26, "y": 0},
+            {"id": "e5", "type": "point", "x": 26, "y": 14},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 26, "y": 14},
+            {"id": "e8", "type": "point", "x": 16, "y": 14},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 16, "y": 14},
+            {"id": "e11", "type": "point", "x": 16, "y": 0},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "d/2", "driving": true},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "D/2", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "D/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "H", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "d/2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "H", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c11", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c12", "type": "coincident", "refs": ["e11", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:right"
+          },
+          "entities": [
+            {"id": "e13", "type": "point", "x": 0, "y": 7},
+            {"id": "e14", "type": "circle", "center": "e13", "r": 3}
+          ],
+          "constraints": [
+            {"id": "c13", "type": "vertical", "refs": ["origin", "e13"]},
+            {"id": "c14", "type": "distanceY", "refs": ["origin", "e13"], "value": "H/2", "driving": true},
+            {"id": "c15", "type": "diameter", "refs": ["e14"], "value": "d1", "driving": true}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "extrude",
+          "name": "Вырез1",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "throughAllBoth"
+          },
+          "operation": "cut",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

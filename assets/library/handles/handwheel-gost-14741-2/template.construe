@@ -1,0 +1,595 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 4,
+    "feature": 14,
+    "entity": 92,
+    "constraint": 95,
+    "variable": 24,
+    "instance": 6
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "7061-0151", "comment": "Обозначение рукоятки"},
+    {"id": "v2", "name": "thread", "type": "string", "expr": "M20", "comment": "Резьба"},
+    {"id": "v3", "name": "d1", "expr": "20 mm", "comment": "Номинальный диаметр резьбы"},
+    {"id": "v4", "name": "D", "expr": "63 mm", "comment": "Диаметр головки корпуса"},
+    {"id": "v5", "name": "D1", "expr": "36 mm", "comment": "Диаметр ступицы"},
+    {"id": "v6", "name": "H", "expr": "50 mm", "comment": "Высота корпуса"},
+    {"id": "v7", "name": "h", "expr": "28 mm", "comment": "Высота ступицы"},
+    {"id": "v8", "name": "d2", "expr": "22 mm", "comment": "Диаметр внутренней полости"},
+    {"id": "v9", "name": "d3", "expr": "17 mm", "comment": "Диаметр цековки гнезда под рукоятку"},
+    {"id": "v10", "name": "d4", "expr": "12 mm", "comment": "Номинальный диаметр резьбы гнезда под рукоятку"},
+    {"id": "v11", "name": "d5", "expr": "13 mm", "comment": "Диаметр гладкого участка гнезда"},
+    {"id": "v12", "name": "d6", "expr": "5.8 mm", "comment": "Диаметр отверстия под штифт"},
+    {"id": "v13", "name": "h1", "expr": "23 mm", "comment": "Глубина внутренней полости"},
+    {"id": "v14", "name": "h2", "expr": "12 mm", "comment": "Расстояние от кромки D до оси гнезда по конусу 15°"},
+    {"id": "v15", "name": "h3", "expr": "3 mm", "comment": "Длина гладкого участка гнезда"},
+    {"id": "v16", "name": "h4", "expr": "10 mm", "comment": "Расстояние от опорного торца до оси отверстия под штифт"},
+    {"id": "v17", "name": "handle", "type": "string", "expr": "7061-0114", "comment": "Обозначение рукоятки"},
+    {"id": "v18", "name": "Dh", "expr": "16 mm", "comment": "Диаметр стержня рукоятки"},
+    {"id": "v19", "name": "D2", "expr": "30 mm", "comment": "Диаметр шаровой ручки"},
+    {"id": "v20", "name": "Lh", "expr": "100 mm", "comment": "Длина рукоятки"},
+    {"id": "v21", "name": "ds", "expr": "12 mm", "comment": "Диаметр резьбового хвостовика рукоятки"},
+    {"id": "v22", "name": "L1h", "expr": "115 mm", "comment": "Длина рукоятки с хвостовиком"},
+    {"id": "v23", "name": "index", "type": "string", "expr": "", "comment": "Исполнение «Ст» (рукоятки со стальными шаровыми ручками) — «Ст» или пусто"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Корпус",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 10, "y": 0},
+            {"id": "e2", "type": "point", "x": 17, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 17, "y": 0},
+            {"id": "e5", "type": "point", "x": 18, "y": 1},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 18, "y": 1},
+            {"id": "e8", "type": "point", "x": 18, "y": 18.47372055837117},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 18, "y": 18.47372055837117},
+            {"id": "e11", "type": "point", "x": 19.5, "y": 21.071796769724486},
+            {"id": "e12", "type": "point", "x": 21, "y": 18.473720558371163},
+            {"id": "e13", "type": "arc", "center": "e12", "start": "e11", "end": "e10"},
+            {"id": "e14", "type": "point", "x": 19.5, "y": 21.071796769724486},
+            {"id": "e15", "type": "point", "x": 31.5, "y": 28},
+            {"id": "e16", "type": "line", "p1": "e14", "p2": "e15"},
+            {"id": "e17", "type": "point", "x": 31.5, "y": 28},
+            {"id": "e18", "type": "point", "x": 25.87306695894642, "y": 49},
+            {"id": "e19", "type": "line", "p1": "e17", "p2": "e18"},
+            {"id": "e20", "type": "point", "x": 25.87306695894642, "y": 49},
+            {"id": "e21", "type": "point", "x": 24.87306695894642, "y": 50},
+            {"id": "e22", "type": "line", "p1": "e20", "p2": "e21"},
+            {"id": "e23", "type": "point", "x": 24.87306695894642, "y": 50},
+            {"id": "e24", "type": "point", "x": 12, "y": 50},
+            {"id": "e25", "type": "line", "p1": "e23", "p2": "e24"},
+            {"id": "e26", "type": "point", "x": 12, "y": 50},
+            {"id": "e27", "type": "point", "x": 11, "y": 49},
+            {"id": "e28", "type": "line", "p1": "e26", "p2": "e27"},
+            {"id": "e29", "type": "point", "x": 11, "y": 49},
+            {"id": "e30", "type": "point", "x": 11, "y": 27},
+            {"id": "e31", "type": "line", "p1": "e29", "p2": "e30"},
+            {"id": "e32", "type": "point", "x": 11, "y": 27},
+            {"id": "e33", "type": "point", "x": 10, "y": 27},
+            {"id": "e34", "type": "line", "p1": "e32", "p2": "e33"},
+            {"id": "e35", "type": "point", "x": 10, "y": 27},
+            {"id": "e36", "type": "point", "x": 10, "y": 0},
+            {"id": "e37", "type": "line", "p1": "e35", "p2": "e36"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "d1/2", "driving": true},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "D1/2 - 1 mm", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "D1/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "1 mm", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "D1/2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "(h - (D - D1)/2/tan(60 deg)) - (3 mm*tan(30 deg))", "driving": true},
+            {"id": "c9", "type": "distanceX", "refs": ["origin", "e14"], "value": "D1/2 + 1.5 mm", "driving": true},
+            {"id": "c10", "type": "distanceY", "refs": ["origin", "e14"], "value": "(h - (D - D1)/2/tan(60 deg)) + (3 mm*tan(30 deg))*cos(60 deg)", "driving": true},
+            {"id": "c11", "type": "distanceX", "refs": ["origin", "e17"], "value": "D/2", "driving": true},
+            {"id": "c12", "type": "distanceY", "refs": ["origin", "e17"], "value": "h", "driving": true},
+            {"id": "c13", "type": "distanceX", "refs": ["origin", "e20"], "value": "(D/2 - (H - h)*tan(15 deg)) + 1 mm*tan(15 deg)", "driving": true},
+            {"id": "c14", "type": "distanceY", "refs": ["origin", "e20"], "value": "H - 1 mm", "driving": true},
+            {"id": "c15", "type": "distanceX", "refs": ["origin", "e23"], "value": "(D/2 - (H - h)*tan(15 deg)) + 1 mm*tan(15 deg) - 1 mm", "driving": true},
+            {"id": "c16", "type": "distanceY", "refs": ["origin", "e23"], "value": "H", "driving": true},
+            {"id": "c17", "type": "distanceX", "refs": ["origin", "e26"], "value": "d2/2 + 1 mm", "driving": true},
+            {"id": "c18", "type": "distanceY", "refs": ["origin", "e26"], "value": "H", "driving": true},
+            {"id": "c19", "type": "distanceX", "refs": ["origin", "e29"], "value": "d2/2", "driving": true},
+            {"id": "c20", "type": "distanceY", "refs": ["origin", "e29"], "value": "H - 1 mm", "driving": true},
+            {"id": "c21", "type": "distanceX", "refs": ["origin", "e32"], "value": "d2/2", "driving": true},
+            {"id": "c22", "type": "distanceY", "refs": ["origin", "e32"], "value": "H - h1", "driving": true},
+            {"id": "c23", "type": "distanceX", "refs": ["origin", "e35"], "value": "d1/2", "driving": true},
+            {"id": "c24", "type": "distanceY", "refs": ["origin", "e35"], "value": "H - h1", "driving": true},
+            {"id": "c25", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c26", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c27", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c28", "type": "coincident", "refs": ["e11", "e14"]},
+            {"id": "c29", "type": "coincident", "refs": ["e15", "e17"]},
+            {"id": "c30", "type": "coincident", "refs": ["e18", "e20"]},
+            {"id": "c31", "type": "coincident", "refs": ["e21", "e23"]},
+            {"id": "c32", "type": "coincident", "refs": ["e24", "e26"]},
+            {"id": "c33", "type": "coincident", "refs": ["e27", "e29"]},
+            {"id": "c34", "type": "coincident", "refs": ["e30", "e32"]},
+            {"id": "c35", "type": "coincident", "refs": ["e33", "e35"]},
+            {"id": "c36", "type": "coincident", "refs": ["e36", "e1"]},
+            {"id": "c37", "type": "distanceX", "refs": ["origin", "e12"], "value": "D1/2 + 3 mm", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e38", "type": "point", "x": 0, "y": 31.98291460334063},
+            {"id": "e39", "type": "point", "x": 9.659258262890683, "y": 34.57110505436584},
+            {"id": "e40", "type": "line", "p1": "e38", "p2": "e39", "construction": true},
+            {"id": "e41", "type": "point", "x": 9.068148347421863, "y": 34.41271762987794},
+            {"id": "e42", "type": "point", "x": 10.621062618036987, "y": 28.61716267214353},
+            {"id": "e43", "type": "line", "p1": "e41", "p2": "e42"},
+            {"id": "e44", "type": "point", "x": 10.621062618036987, "y": 28.61716267214353},
+            {"id": "e45", "type": "point", "x": 18.552914270615126, "y": 30.742495916935304},
+            {"id": "e46", "type": "line", "p1": "e44", "p2": "e45"},
+            {"id": "e47", "type": "point", "x": 18.552914270615126, "y": 30.742495916935304},
+            {"id": "e48", "type": "point", "x": 25.50382692845516, "y": 32.60498735026281},
+            {"id": "e49", "type": "line", "p1": "e47", "p2": "e48"},
+            {"id": "e50", "type": "point", "x": 25.50382692845516, "y": 32.60498735026281},
+            {"id": "e51", "type": "point", "x": 25.63323645100642, "y": 32.12202443711828},
+            {"id": "e52", "type": "line", "p1": "e50", "p2": "e51"},
+            {"id": "e53", "type": "point", "x": 25.63323645100642, "y": 32.12202443711828},
+            {"id": "e54", "type": "point", "x": 28.531013929873627, "y": 32.898481572425844},
+            {"id": "e55", "type": "line", "p1": "e53", "p2": "e54"},
+            {"id": "e56", "type": "point", "x": 28.531013929873627, "y": 32.898481572425844},
+            {"id": "e57", "type": "point", "x": 29.048652020078666, "y": 30.966629919847705},
+            {"id": "e58", "type": "line", "p1": "e56", "p2": "e57"},
+            {"id": "e59", "type": "point", "x": 29.048652020078666, "y": 30.966629919847705},
+            {"id": "e60", "type": "point", "x": 31.560059168430247, "y": 31.639559437114258},
+            {"id": "e61", "type": "line", "p1": "e59", "p2": "e60"},
+            {"id": "e62", "type": "point", "x": 31.560059168430247, "y": 31.639559437114258},
+            {"id": "e63", "type": "point", "x": 29.36009728505882, "y": 39.84992896057134},
+            {"id": "e64", "type": "line", "p1": "e62", "p2": "e63"},
+            {"id": "e65", "type": "point", "x": 29.36009728505882, "y": 39.84992896057134},
+            {"id": "e66", "type": "point", "x": 9.068148347421863, "y": 34.41271762987794},
+            {"id": "e67", "type": "line", "p1": "e65", "p2": "e66"}
+          ],
+          "constraints": [
+            {"id": "c38", "type": "vertical", "refs": ["origin", "e38"]},
+            {"id": "c39", "type": "distanceY", "refs": ["origin", "e38"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg))", "driving": true},
+            {"id": "c40", "type": "distanceX", "refs": ["origin", "e39"], "value": "(10 mm)*sin(75)", "driving": true},
+            {"id": "c41", "type": "distanceY", "refs": ["origin", "e39"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + (10 mm)*cos(75)", "driving": true},
+            {"id": "c42", "type": "distanceX", "refs": ["origin", "e41"], "value": "(d2/2/cos(15 deg) - 2 mm)*sin(75)", "driving": true},
+            {"id": "c43", "type": "distanceY", "refs": ["origin", "e41"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + (d2/2/cos(15 deg) - 2 mm)*cos(75)", "driving": true},
+            {"id": "c44", "type": "distanceX", "refs": ["origin", "e44"], "value": "(d2/2/cos(15 deg) - 2 mm)*sin(75) + (d4/2)*cos(75)", "driving": true},
+            {"id": "c45", "type": "distanceY", "refs": ["origin", "e44"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + (d2/2/cos(15 deg) - 2 mm)*cos(75) + -(d4/2)*sin(75)", "driving": true},
+            {"id": "c46", "type": "distanceX", "refs": ["origin", "e47"], "value": "((d2/2 + d4/2)/sin(75 deg))*sin(75) + (d4/2)*cos(75)", "driving": true},
+            {"id": "c47", "type": "distanceY", "refs": ["origin", "e47"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + ((d2/2 + d4/2)/sin(75 deg))*cos(75) + -(d4/2)*sin(75)", "driving": true},
+            {"id": "c48", "type": "distanceX", "refs": ["origin", "e50"], "value": "(((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm - h3)*sin(75) + (d4/2)*cos(75)", "driving": true},
+            {"id": "c49", "type": "distanceY", "refs": ["origin", "e50"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + (((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm - h3)*cos(75) + -(d4/2)*sin(75)", "driving": true},
+            {"id": "c50", "type": "distanceX", "refs": ["origin", "e53"], "value": "(((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm - h3)*sin(75) + (d5/2)*cos(75)", "driving": true},
+            {"id": "c51", "type": "distanceY", "refs": ["origin", "e53"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + (((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm - h3)*cos(75) + -(d5/2)*sin(75)", "driving": true},
+            {"id": "c52", "type": "distanceX", "refs": ["origin", "e56"], "value": "(((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm)*sin(75) + (d5/2)*cos(75)", "driving": true},
+            {"id": "c53", "type": "distanceY", "refs": ["origin", "e56"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + (((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm)*cos(75) + -(d5/2)*sin(75)", "driving": true},
+            {"id": "c54", "type": "distanceX", "refs": ["origin", "e59"], "value": "(((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm)*sin(75) + (d3/2)*cos(75)", "driving": true},
+            {"id": "c55", "type": "distanceY", "refs": ["origin", "e59"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + (((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm)*cos(75) + -(d3/2)*sin(75)", "driving": true},
+            {"id": "c56", "type": "distanceX", "refs": ["origin", "e62"], "value": "(((D/2 - h2*sin(15 deg))/cos(15 deg)) + 1 mm)*sin(75) + (d3/2)*cos(75)", "driving": true},
+            {"id": "c57", "type": "distanceY", "refs": ["origin", "e62"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + (((D/2 - h2*sin(15 deg))/cos(15 deg)) + 1 mm)*cos(75) + -(d3/2)*sin(75)", "driving": true},
+            {"id": "c58", "type": "distanceX", "refs": ["origin", "e65"], "value": "(((D/2 - h2*sin(15 deg))/cos(15 deg)) + 1 mm)*sin(75)", "driving": true},
+            {"id": "c59", "type": "distanceY", "refs": ["origin", "e65"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + (((D/2 - h2*sin(15 deg))/cos(15 deg)) + 1 mm)*cos(75)", "driving": true},
+            {"id": "c60", "type": "coincident", "refs": ["e42", "e44"]},
+            {"id": "c61", "type": "coincident", "refs": ["e45", "e47"]},
+            {"id": "c62", "type": "coincident", "refs": ["e48", "e50"]},
+            {"id": "c63", "type": "coincident", "refs": ["e51", "e53"]},
+            {"id": "c64", "type": "coincident", "refs": ["e54", "e56"]},
+            {"id": "c65", "type": "coincident", "refs": ["e57", "e59"]},
+            {"id": "c66", "type": "coincident", "refs": ["e60", "e62"]},
+            {"id": "c67", "type": "coincident", "refs": ["e63", "e65"]},
+            {"id": "c68", "type": "coincident", "refs": ["e66", "e41"]}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "revolve",
+          "name": "Вырез вращением1",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "axis": {
+            "sketchLine": "e40"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f5",
+          "type": "pattern",
+          "name": "Массив1",
+          "suppressed": false,
+          "mode": "circular",
+          "features": [
+            "f4"
+          ],
+          "axis": {
+            "datum": "axis:y"
+          },
+          "count": "4",
+          "angle": "360 deg"
+        },
+        {
+          "id": "f6",
+          "type": "thread",
+          "name": "Резьба1",
+          "suppressed": false,
+          "refHints": {
+            "f4.side(e49)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                20.475456329,
+                37.469296591,
+                0
+              ],
+              "measure": 271.287118087,
+              "origin": [
+                -7.995728651,
+                29.840465568000003,
+                0
+              ],
+              "dir": [
+                0.9659258260000001,
+                0.258819045,
+                0
+              ],
+              "radius": 6
+            }
+          },
+          "face": "f4.side(e49)",
+          "diameter": "d4"
+        },
+        {
+          "id": "f7",
+          "type": "thread",
+          "name": "Резьба2",
+          "suppressed": false,
+          "refHints": {
+            "f5.copy(2,f4.side(e49))": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                -20.475456329,
+                37.469296591,
+                0
+              ],
+              "measure": 271.287118087,
+              "origin": [
+                7.995728651,
+                29.840465568000003,
+                0
+              ],
+              "dir": [
+                0.9659258260000001,
+                -0.258819045,
+                0
+              ],
+              "radius": 6
+            }
+          },
+          "face": "f5.copy(2,f4.side(e49))",
+          "diameter": "d4"
+        },
+        {
+          "id": "f8",
+          "type": "thread",
+          "name": "Резьба3",
+          "suppressed": false,
+          "refHints": {
+            "f5.copy(1,f4.side(e49))": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                37.469296591,
+                -20.475456329
+              ],
+              "measure": 271.287118087,
+              "origin": [
+                0,
+                29.840465568000003,
+                7.995728651
+              ],
+              "dir": [
+                0,
+                0.258819045,
+                -0.9659258260000001
+              ],
+              "radius": 6
+            }
+          },
+          "face": "f5.copy(1,f4.side(e49))",
+          "diameter": "d4"
+        },
+        {
+          "id": "f9",
+          "type": "thread",
+          "name": "Резьба4",
+          "suppressed": false,
+          "refHints": {
+            "f5.copy(3,f4.side(e49))": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                37.469296591,
+                20.475456329
+              ],
+              "measure": 271.287118087,
+              "origin": [
+                0,
+                29.840465568000003,
+                -7.995728651
+              ],
+              "dir": [
+                0,
+                0.258819045,
+                0.9659258260000001
+              ],
+              "radius": 6
+            }
+          },
+          "face": "f5.copy(3,f4.side(e49))",
+          "diameter": "d4"
+        },
+        {
+          "id": "f10",
+          "type": "sketch",
+          "name": "Эскиз3",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:right"
+          },
+          "entities": [
+            {"id": "e68", "type": "point", "x": 0, "y": 10},
+            {"id": "e69", "type": "circle", "center": "e68", "r": 2.9}
+          ],
+          "constraints": [
+            {"id": "c69", "type": "vertical", "refs": ["origin", "e68"]},
+            {"id": "c70", "type": "distanceY", "refs": ["origin", "e68"], "value": "h4", "driving": true},
+            {"id": "c71", "type": "diameter", "refs": ["e69"], "value": "d6", "driving": true}
+          ]
+        },
+        {
+          "id": "f11",
+          "type": "extrude",
+          "name": "Вырез1",
+          "suppressed": false,
+          "sketch": "f10",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "throughAllBoth"
+          },
+          "operation": "cut",
+          "targets": "all"
+        }
+      ]
+    },
+    {
+      "id": "el2",
+      "kind": "part",
+      "name": "Рукоятка",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f12",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e70", "type": "point", "x": 0, "y": 31.98291460334063},
+            {"id": "e71", "type": "point", "x": 9.659258262890683, "y": 34.57110505436584},
+            {"id": "e72", "type": "line", "p1": "e70", "p2": "e71", "construction": true},
+            {"id": "e73", "type": "point", "x": 12.359802742371215, "y": 35.294713766766975},
+            {"id": "e74", "type": "point", "x": 13.91271701298634, "y": 29.499158809032565},
+            {"id": "e75", "type": "line", "p1": "e73", "p2": "e74"},
+            {"id": "e76", "type": "point", "x": 13.91271701298634, "y": 29.499158809032565},
+            {"id": "e77", "type": "point", "x": 28.401604407322367, "y": 33.38144448557038},
+            {"id": "e78", "type": "line", "p1": "e76", "p2": "e77"},
+            {"id": "e79", "type": "point", "x": 28.401604407322367, "y": 33.38144448557038},
+            {"id": "e80", "type": "point", "x": 28.919242497527406, "y": 31.44959283299224},
+            {"id": "e81", "type": "line", "p1": "e79", "p2": "e80"},
+            {"id": "e82", "type": "point", "x": 28.919242497527406, "y": 31.44959283299224},
+            {"id": "e83", "type": "point", "x": 98.76671298690658, "y": 50.16516614397806},
+            {"id": "e84", "type": "line", "p1": "e82", "p2": "e83"},
+            {"id": "e85", "type": "point", "x": 98.76671298690658, "y": 50.16516614397806},
+            {"id": "e86", "type": "point", "x": 123.44127276561406, "y": 65.05890395355686},
+            {"id": "e87", "type": "point", "x": 108.95238537127804, "y": 61.176618277019045},
+            {"id": "e88", "type": "arc", "center": "e87", "start": "e85", "end": "e86"},
+            {"id": "e89", "type": "point", "x": 123.44127276561406, "y": 65.05890395355686},
+            {"id": "e90", "type": "point", "x": 12.359802742371215, "y": 35.294713766766975},
+            {"id": "e91", "type": "line", "p1": "e89", "p2": "e90"}
+          ],
+          "constraints": [
+            {"id": "c72", "type": "vertical", "refs": ["origin", "e70"]},
+            {"id": "c73", "type": "distanceY", "refs": ["origin", "e70"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg))", "driving": true},
+            {"id": "c74", "type": "distanceX", "refs": ["origin", "e71"], "value": "(10 mm)*sin(75)", "driving": true},
+            {"id": "c75", "type": "distanceY", "refs": ["origin", "e71"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + (10 mm)*cos(75)", "driving": true},
+            {"id": "c76", "type": "distanceX", "refs": ["origin", "e73"], "value": "((((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm) - (L1h - Lh))*sin(75)", "driving": true},
+            {"id": "c77", "type": "distanceY", "refs": ["origin", "e73"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + ((((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm) - (L1h - Lh))*cos(75)", "driving": true},
+            {"id": "c78", "type": "distanceX", "refs": ["origin", "e76"], "value": "((((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm) - (L1h - Lh))*sin(75) + (ds/2)*cos(75)", "driving": true},
+            {"id": "c79", "type": "distanceY", "refs": ["origin", "e76"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + ((((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm) - (L1h - Lh))*cos(75) + -(ds/2)*sin(75)", "driving": true},
+            {"id": "c80", "type": "distanceX", "refs": ["origin", "e79"], "value": "((((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm))*sin(75) + (ds/2)*cos(75)", "driving": true},
+            {"id": "c81", "type": "distanceY", "refs": ["origin", "e79"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + ((((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm))*cos(75) + -(ds/2)*sin(75)", "driving": true},
+            {"id": "c82", "type": "distanceX", "refs": ["origin", "e82"], "value": "((((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm))*sin(75) + (Dh/2)*cos(75)", "driving": true},
+            {"id": "c83", "type": "distanceY", "refs": ["origin", "e82"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + ((((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm))*cos(75) + -(Dh/2)*sin(75)", "driving": true},
+            {"id": "c84", "type": "distanceX", "refs": ["origin", "e85"], "value": "((((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm) + Lh - D2/2 - sqrt(D2*D2/4 - Dh*Dh/4))*sin(75) + (Dh/2)*cos(75)", "driving": true},
+            {"id": "c85", "type": "distanceY", "refs": ["origin", "e85"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + ((((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm) + Lh - D2/2 - sqrt(D2*D2/4 - Dh*Dh/4))*cos(75) + -(Dh/2)*sin(75)", "driving": true},
+            {"id": "c86", "type": "distanceX", "refs": ["origin", "e89"], "value": "((((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm) + Lh)*sin(75)", "driving": true},
+            {"id": "c87", "type": "distanceY", "refs": ["origin", "e89"], "value": "(h + h2*cos(15 deg) - (D/2 - h2*sin(15 deg))*tan(15 deg)) + ((((D/2 - h2*sin(15 deg))/cos(15 deg)) - 1.6 mm) + Lh)*cos(75)", "driving": true},
+            {"id": "c88", "type": "coincident", "refs": ["e74", "e76"]},
+            {"id": "c89", "type": "coincident", "refs": ["e77", "e79"]},
+            {"id": "c90", "type": "coincident", "refs": ["e80", "e82"]},
+            {"id": "c91", "type": "coincident", "refs": ["e83", "e85"]},
+            {"id": "c92", "type": "coincident", "refs": ["e86", "e89"]},
+            {"id": "c93", "type": "coincident", "refs": ["e90", "e73"]},
+            {"id": "c94", "type": "pointOnObject", "refs": ["e87", "e72"]}
+          ]
+        },
+        {
+          "id": "f13",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f12",
+          "profiles": "all",
+          "axis": {
+            "sketchLine": "e72"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    },
+    {
+      "id": "el3",
+      "kind": "assembly",
+      "name": "Рукоятка штурвальная",
+      "instances": [
+        {
+          "id": "i1",
+          "name": "Корпус <1>",
+          "ref": {
+            "element": "el1"
+          },
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "fixed": true
+        },
+        {
+          "id": "i2",
+          "name": "Рукоятка <1>",
+          "ref": {
+            "element": "el2"
+          },
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "i3",
+          "name": "Рукоятка <2>",
+          "ref": {
+            "element": "el2"
+          },
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0.7071067811865476,
+            0,
+            0.7071067811865475,
+            0
+          ]
+        },
+        {
+          "id": "i4",
+          "name": "Рукоятка <3>",
+          "ref": {
+            "element": "el2"
+          },
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            6.123233995736766e-17,
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "id": "i5",
+          "name": "Рукоятка <4>",
+          "ref": {
+            "element": "el2"
+          },
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            -0.7071067811865475,
+            0,
+            0.7071067811865476,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

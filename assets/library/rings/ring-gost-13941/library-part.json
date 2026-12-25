@@ -19,6 +19,7 @@
   ],
   "defaultSize": "40",
   "designation": "Кольцо A{d} ГОСТ 13941-86",
+  "kind": "retainingRingBore",
   "source": [
     {
       "standard": "ГОСТ 13941-86",

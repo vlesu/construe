@@ -1,0 +1,137 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 5,
+    "entity": 25,
+    "constraint": 25,
+    "variable": 7
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "5 mm", "comment": "Внутренний диаметр (диаметр канавки вала)"},
+    {"id": "v2", "name": "D", "expr": "12 mm", "comment": "Наружный диаметр"},
+    {"id": "v3", "name": "s", "expr": "0.8 mm", "comment": "Толщина шайбы"},
+    {"id": "v4", "name": "B", "expr": "5.5 mm", "comment": "Ширина зева"},
+    {"id": "v5", "name": "b", "expr": "4.4 mm", "comment": "Размер b (справочный)"},
+    {"id": "v6", "name": "mass", "expr": "0.000386", "comment": "Масса стальной шайбы, кг (справочная, приложение стандарта)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Шайба",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 2.5, "y": 0},
+            {"id": "e2", "type": "point", "x": 6, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 6, "y": 0},
+            {"id": "e5", "type": "point", "x": 6, "y": 0.8},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 6, "y": 0.8},
+            {"id": "e8", "type": "point", "x": 2.5, "y": 0.8},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 2.5, "y": 0.8},
+            {"id": "e11", "type": "point", "x": 2.5, "y": 0},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "d / 2", "driving": true},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "D / 2", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "D / 2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "s", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "d / 2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "s", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c11", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c12", "type": "coincident", "refs": ["e11", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e13", "type": "point", "x": 0, "y": -2.75},
+            {"id": "e14", "type": "point", "x": 7, "y": -2.75},
+            {"id": "e15", "type": "line", "p1": "e13", "p2": "e14"},
+            {"id": "e16", "type": "point", "x": 7, "y": -2.75},
+            {"id": "e17", "type": "point", "x": 7, "y": 2.75},
+            {"id": "e18", "type": "line", "p1": "e16", "p2": "e17"},
+            {"id": "e19", "type": "point", "x": 7, "y": 2.75},
+            {"id": "e20", "type": "point", "x": 0, "y": 2.75},
+            {"id": "e21", "type": "line", "p1": "e19", "p2": "e20"},
+            {"id": "e22", "type": "point", "x": 0, "y": 2.75},
+            {"id": "e23", "type": "point", "x": 0, "y": -2.75},
+            {"id": "e24", "type": "line", "p1": "e22", "p2": "e23"}
+          ],
+          "constraints": [
+            {"id": "c13", "type": "coincident", "refs": ["e14", "e16"]},
+            {"id": "c14", "type": "vertical", "refs": ["origin", "e13"]},
+            {"id": "c15", "type": "distanceY", "refs": ["e13", "origin"], "value": "B / 2", "driving": true},
+            {"id": "c16", "type": "coincident", "refs": ["e17", "e19"]},
+            {"id": "c17", "type": "distanceX", "refs": ["origin", "e16"], "value": "D / 2 + 1 mm", "driving": true},
+            {"id": "c18", "type": "distanceY", "refs": ["e16", "origin"], "value": "B / 2", "driving": true},
+            {"id": "c19", "type": "coincident", "refs": ["e20", "e22"]},
+            {"id": "c20", "type": "distanceX", "refs": ["origin", "e19"], "value": "D / 2 + 1 mm", "driving": true},
+            {"id": "c21", "type": "distanceY", "refs": ["origin", "e19"], "value": "B / 2", "driving": true},
+            {"id": "c22", "type": "coincident", "refs": ["e23", "e13"]},
+            {"id": "c23", "type": "vertical", "refs": ["origin", "e22"]},
+            {"id": "c24", "type": "distanceY", "refs": ["origin", "e22"], "value": "B / 2", "driving": true}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "extrude",
+          "name": "Вырез1",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "throughAllBoth"
+          },
+          "operation": "cut",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

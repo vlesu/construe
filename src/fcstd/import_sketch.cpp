@@ -1,9 +1,15 @@
-// Sketcher sketch → our sketch (spec/fcstd.md §6): plane and frame, geometry, constraints and dimensions.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "fcstd/import_internal.h"
 
-#include "base/number_format.h"
-#include "base/spline.h"
+#include "base_util/number_format.h"
+#include "base_geom/spline.h"
 #include "sketch/sketch.h"
+#include "kernel/kernel_fwd.h"
+#include "kernel/kernel_geometry.h"
+#include "kernel/kernel_measure.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,7 +24,6 @@ using sketch::Constraint;
 using sketch::Entity;
 using sketch::EntityType;
 
-// FreeCAD constraint type codes (spec/fcstd.md §6.2).
 enum FcType {
     T_COINCIDENT = 1, T_HORIZONTAL = 2, T_VERTICAL = 3, T_PARALLEL = 4, T_TANGENT = 5, T_DISTANCE = 6,
     T_DISTANCE_X = 7, T_DISTANCE_Y = 8, T_ANGLE = 9, T_PERPENDICULAR = 10, T_RADIUS = 11, T_EQUAL = 12,
@@ -35,8 +40,8 @@ const char* fcTypeName(int t) {
 }
 
 constexpr int POS_NONE = 0, POS_START = 1, POS_END = 2, POS_MID = 3;
-constexpr int IA_BSPLINE_POLE = 9, IA_BSPLINE_KNOT = 10;  // InternalAlignmentType of B-spline internal geometry (§6.1)
-constexpr int BEZIER_MAX_POLES = 26;                      // sketch.md §2.1
+constexpr int IA_BSPLINE_POLE = 9, IA_BSPLINE_KNOT = 10;
+constexpr int BEZIER_MAX_POLES = 26;
 
 struct Builder {
     Ctx& c;
@@ -44,20 +49,20 @@ struct Builder {
     const SketchData& fc;
     sketch::SketchData sd;
     SketchMap map;
-    Eigen::Matrix2d A = Eigen::Matrix2d::Identity();  // FreeCAD local → our local: A·p + t
+    Eigen::Matrix2d A = Eigen::Matrix2d::Identity();
     Vec2 t = Vec2::Zero();
-    bool swapXY = false;      // FreeCAD x axis → our ±y (axis-aligned rotation by ±90°)
-    std::map<int, int> internalOf;  // internal geometry GeoId → its ellipse GeoId (§6.1)
+    bool swapXY = false;
+    std::map<int, int> internalOf;
     std::map<int, int> internalType;
-    std::map<int, std::pair<int, int>> poleOf;  // pole circle GeoId → (B-spline GeoId, pole index) (§6.1)
-    std::set<int> knotPoints;                   // knot points of B-splines: no entities
-    std::set<int> splines;                      // GeoIds of transferred B-splines
-    std::map<size_t, std::string> boundExpr;    // FreeCAD constraint index → bound expression (§6.4)
-    std::map<int, SkGeometry::Kind> externalKind;  // external GeoId → kind of its projection
-    std::string axisX, axisY, rootPoint;  // lazily created references to FreeCAD axes and root point
-    std::map<size_t, std::string> dimensionOf;  // FreeCAD constraint index → our dimension ID
-    std::map<std::string, double> fcValueOf;    // our dimension ID → FreeCAD value (mm, rad; sign as in FreeCAD)
-    std::map<std::string, double> valueScale;   // our dimension ID → our value = scale · FreeCAD value (semi-axes)
+    std::map<int, std::pair<int, int>> poleOf;
+    std::set<int> knotPoints;
+    std::set<int> splines;
+    std::map<size_t, std::string> boundExpr;
+    std::map<int, SkGeometry::Kind> externalKind;
+    std::string axisX, axisY, rootPoint;
+    std::map<size_t, std::string> dimensionOf;
+    std::map<std::string, double> fcValueOf;
+    std::map<std::string, double> valueScale;
     bool holeSketch = false;
 
     Builder(Ctx& cc, const Object& o, const SketchData& d) : c(cc), obj(o), fc(d) {}
@@ -83,17 +88,14 @@ struct Builder {
         if (std::find(c.notes.begin(), c.notes.end(), n) == c.notes.end()) c.notes.push_back(n);
     }
 
-    // FreeCAD parameter point of a circle-based curve in FreeCAD local coordinates.
     static Point2 circlePoint(const SkGeometry& g, double a, double b, double par) {
         const Vec2 X(std::cos(g.angleXU), std::sin(g.angleXU));
         const Vec2 Y = g.normalDown ? Vec2(X.y(), -X.x()) : Vec2(-X.y(), X.x());
         return Point2(g.center + a * std::cos(par) * X + b * std::sin(par) * Y);
     }
-    // Our arcs run counterclockwise in our coordinates: is FreeCAD's start our start?
     bool keepsOrientation(const SkGeometry& g) const { return (!g.normalDown) == (A.determinant() > 0); }
 
     void geometry() {
-        // Internal geometry of ellipses (§6.1): from InternalAlignment constraints.
         for (const auto& k : fc.constraints)
             if (k.type == T_INTERNAL_ALIGNMENT && k.first >= 0) {
                 if (k.alignmentType == IA_BSPLINE_POLE) {
@@ -105,9 +107,27 @@ struct Builder {
                     internalType[k.first] = k.alignmentType;
                 }
             }
+        std::map<int, std::pair<int, int>> markOf;
+        if (holeSketch)
+            for (const auto& k : fc.constraints) {
+                if (k.type != T_COINCIDENT || !k.active || k.first < 0 || k.second < 0) continue;
+                if (size_t(k.first) >= fc.geometry.size() || size_t(k.second) >= fc.geometry.size()) continue;
+                auto isCircleCenter = [&](int geo, int pos) {
+                    const SkGeometry& g = fc.geometry[size_t(geo)];
+                    return pos == POS_MID && g.kind == SkGeometry::Kind::Circle && !g.construction;
+                };
+                const bool a = isCircleCenter(k.first, k.firstPos), b = isCircleCenter(k.second, k.secondPos);
+                if (a == b) continue;
+                const int circle = a ? k.first : k.second;
+                if (!markOf.count(circle)) markOf[circle] = a ? std::make_pair(k.second, k.secondPos) : std::make_pair(k.first, k.firstPos);
+            }
         for (int gi = 0; gi < static_cast<int>(fc.geometry.size()); ++gi) {
             const SkGeometry& g = fc.geometry[size_t(gi)];
             if (internalOf.count(gi) || poleOf.count(gi) || knotPoints.count(gi)) continue;
+            if (markOf.count(gi)) {
+                map.circlesAsPoints.insert(gi);
+                continue;
+            }
             using K = SkGeometry::Kind;
             switch (g.kind) {
                 case K::Point:
@@ -129,7 +149,6 @@ struct Builder {
                 }
                 case K::Circle: {
                     if (holeSketch && !g.construction) {
-                        // Hole centers (§6.1): the circle becomes a standalone point.
                         map.point[{gi, POS_MID}] = addPoint(g.center, false);
                         map.circlesAsPoints.insert(gi);
                         note("holeCirclesToPoints");
@@ -189,9 +208,17 @@ struct Builder {
                     break;
             }
         }
+        for (const auto& [gi, at] : markOf) {
+            auto it = map.point.find(at);
+            if (it != map.point.end()) {
+                map.point[{gi, POS_MID}] = it->second;
+            } else {
+                map.point[{gi, POS_MID}] = addPoint(fc.geometry[size_t(gi)].center, false);
+                note("holeCirclesToPoints");
+            }
+        }
         externalGeometry();
     }
-    // B-spline (§6.1): poles — points before the curve; Bezier when the knots say so; internal geometry → pole points.
     void spline(int gi, const SkGeometry& g) {
         const size_t n = g.poles.size();
         spline::Curve cv;
@@ -233,16 +260,22 @@ struct Builder {
             if (pole.first == gi && pole.second >= 0 && pole.second < static_cast<int>(n))
                 map.point[{circle, POS_MID}] = e.poles[size_t(pole.second)];
     }
-    // External geometry (GeoId −3, −4, …; §6.2): edges of earlier features → projected entities of our sketch.
     void externalGeometry() {
         int gi = -3;
         for (const auto& ls : fc.external) {
             const Object* o = c.fc.find(ls.object);
-            for (const auto& sub : ls.subs) {
+            for (size_t si = 0; si < ls.subs.size(); ++si) {
+                const std::string& sub = ls.subs[si];
                 const int geo = gi--;
-                const size_t xi = size_t(-geo - 1);  // index in ExternalGeo (H, V axes first)
+                const size_t xi = size_t(-geo - 1);
                 std::optional<std::vector<std::string>> names;
-                if (o && c.featureOf.count(o->name) && sub.rfind("Edge", 0) == 0) names = c.edgeNames(*o, {sub});
+                const std::string element = si < ls.shadows.size() && !ls.shadows[si].empty() ? ls.shadows[si] : sub;
+                const bool isPoint = xi < fc.externalGeometry.size() && fc.externalGeometry[xi].kind == SkGeometry::Kind::Point;
+                if (o && c.featureOf.count(o->name)) {
+                    auto byName = isPoint ? vertexFromElementName(c, element) : edgeFromElementName(c, element);
+                    if (byName) names = std::vector<std::string>{*byName};
+                }
+                if (!names && o && c.featureOf.count(o->name) && sub.rfind("Edge", 0) == 0) names = c.edgeNames(*o, {sub});
                 if (!names || names->size() != 1 || xi >= fc.externalGeometry.size()) {
                     note("externalSkipped:" + sub);
                     continue;
@@ -252,7 +285,6 @@ struct Builder {
                 p.type = EntityType::Projected;
                 p.source = (*names)[0];
                 p.construction = true;
-                // Its geometry for branches and measuring: FreeCAD's projection in sketch coordinates (§6.2).
                 const SkGeometry& g = fc.externalGeometry[xi];
                 sketch::Projection pr;
                 using K = SkGeometry::Kind;
@@ -271,13 +303,18 @@ struct Builder {
                         pr.sx = (keep ? ps : pe).x(), pr.sy = (keep ? ps : pe).y();
                         pr.ex = (keep ? pe : ps).x(), pr.ey = (keep ? pe : ps).y();
                     }
+                } else if (g.kind == K::Point && isPoint) {
+                    const Point2 a = apply(g.center);
+                    pr.kind = sketch::Projection::Kind::Point;
+                    pr.px = a.x(), pr.py = a.y();
                 } else {
                     note("externalSkipped:" + sub);
                     continue;
                 }
                 sd.entities.push_back(p);
                 sd.projections[p.id] = pr;
-                map.curve[geo] = p.id;
+                if (g.kind == K::Point) map.point[{geo, 1}] = p.id;
+                else map.curve[geo] = p.id;
                 externalKind[geo] = g.kind;
             }
         }
@@ -289,7 +326,6 @@ struct Builder {
         e.angle = std::atan2(major.y(), major.x());
     }
 
-    // Fixed construction geometry standing for FreeCAD's root point / axes when they are not ours (§6.3).
     std::string fixedPoint(const Point2& fcLocal) {
         const std::string id = addPoint(fcLocal, true);
         Constraint f;
@@ -317,7 +353,6 @@ struct Builder {
             p.source = ourX ? "sketch:x" : "sketch:y";
             p.construction = true;
             sd.entities.push_back(p);
-            // Geometry of the axis for branches and measuring (sketch.md §2.5; transient, not written).
             sketch::Projection g;
             g.kind = sketch::Projection::Kind::Line;
             const double h = sketch::SKETCH_AXIS_HALF;
@@ -379,7 +414,7 @@ struct Builder {
         k.type = type;
         k.refs = std::move(refs);
         k.driving = driving;
-        k.value = "0";  // measured from the geometry below (§6.4)
+        k.value = "0";
         if (type == "distance") {
             bool curveRef = false;
             for (const auto& r : k.refs)
@@ -393,10 +428,9 @@ struct Builder {
         return k.id;
     }
 
-    // Constraint i of the FreeCAD sketch (§6.2).
     void constraint(size_t i) {
         const SkConstraint& k = fc.constraints[i];
-        if (k.type == T_INTERNAL_ALIGNMENT) return;  // geometry of ellipses (§6.1)
+        if (k.type == T_INTERNAL_ALIGNMENT) return;
         const std::string tname = fcTypeName(k.type);
         if (!k.active) {
             note("constraintInactive:" + tname);
@@ -407,11 +441,9 @@ struct Builder {
         auto P2 = [&] { return point(k.second, k.secondPos); };
         auto C1 = [&] { return curve(k.first); };
         auto C2 = [&] { return curve(k.second); };
-        // Hole circles turned into points: constraints on the circle as a curve have no subject.
         if ((map.circlesAsPoints.count(k.first) && k.firstPos == POS_NONE) ||
             (map.circlesAsPoints.count(k.second) && k.secondPos == POS_NONE))
             return;
-        // B-spline internal geometry (§6.1): pole circles carry weights, knot points nothing of ours.
         if (knotPoints.count(k.first) || knotPoints.count(k.second) || knotPoints.count(k.third)) return skip();
         if (k.type == T_BLOCK && poleOf.count(k.first)) {
             if (auto p = point(k.first, POS_MID)) return fixPoint(*p);
@@ -421,7 +453,6 @@ struct Builder {
             if ((k.type == T_WEIGHT || k.type == T_RADIUS) && k.second == GEO_UNDEF) return poleWeight(i);
             return skip();
         }
-        // Dimensions of ellipse axes given on internal lines (§6.1).
         if (internalOf.count(k.first)) {
             const int ell = internalOf[k.first];
             auto ce = curve(ell);
@@ -443,7 +474,7 @@ struct Builder {
             case T_COINCIDENT: {
                 auto a = P1(), b = P2();
                 if (!a || !b) return skip();
-                if (*a != *b) add("coincident", {*a, *b});  // a pole center and the spline end are one point of ours
+                if (*a != *b) add("coincident", {*a, *b});
                 return;
             }
             case T_HORIZONTAL:
@@ -476,7 +507,6 @@ struct Builder {
                 auto a = C1(), b = C2();
                 if (!a || !b) return skip();
                 if (isSpline(k.first) || isSpline(k.second)) {
-                    // With a spline — only at a joint of ends: a line, an arc or a spline with an end of the spline.
                     auto joinable = [&](int g) { return g >= 0 && (isLine(g) || kind(g) == SkGeometry::Kind::Arc || isSpline(g)); };
                     auto end = [](int pos) { return pos == POS_START || pos == POS_END; };
                     if (!joinable(k.first) || !joinable(k.second) || !end(k.firstPos) || !end(k.secondPos)) return skip();
@@ -577,7 +607,6 @@ struct Builder {
                 }
                 auto m = point(k.third, k.thirdPos);
                 if (!m) return skip();
-                // About a point: midpoint of a line through the two points (the line itself, if they are its ends).
                 std::string line;
                 if (k.first == k.second && k.first >= 0 && isLine(k.first)) line = *curve(k.first);
                 if (line.empty()) {
@@ -623,7 +652,6 @@ struct Builder {
                         return;
                     }
                     case K::Arc: {
-                        // Center and start fixed, the end by its offset from the center (§6.2: no redundancy).
                         fixPoint(*point(k.first, POS_MID));
                         fixPoint(*point(k.first, POS_START));
                         const Entity* ce = sd.findEntity(*point(k.first, POS_MID));
@@ -656,7 +684,6 @@ struct Builder {
         f.target = {e->x, e->y};
         sd.constraints.push_back(f);
     }
-    // Weight / Radius of a pole circle (§6.1): the weight is in the curve; a dimension only when it says more.
     void poleWeight(size_t i) {
         const SkConstraint& k = fc.constraints[i];
         auto pole = point(k.first, POS_MID);
@@ -669,7 +696,6 @@ struct Builder {
         addDim("weight", {*pole, *c}, i, k.driving, k.value);
     }
 
-    // Expressions bound to constraints (§6.4): ".Constraints.<name>" or ".Constraints[<index>]".
     void bindExpressions() {
         for (const auto& [path, e] : expressions(obj)) {
             std::string p = path;
@@ -687,16 +713,13 @@ struct Builder {
         }
     }
 
-    // Branches, values and expressions of dimensions (§6.4) once all geometry and constraints exist.
     void finish() {
-        // Ref order as our API normalizes it (sketch.md §2.2).
         for (auto& k : sd.constraints)
             if (auto refs = sketch::normalizeRefs(sd, k)) k.refs = *refs;
         for (auto& k : sd.constraints) {
             bool withSpline = false;
             for (const auto& r : k.refs)
                 if (const Entity* e = sd.findEntity(r)) withSpline = withSpline || sketch::isSplineType(e->type);
-            // Tangency with a spline has no branch (sketch.md §2.2).
             const bool needsBranch = (k.type == "tangent" && !withSpline) || k.type == "angle" ||
                                      (k.type == "distance" && branchDistance(k));
             if (!needsBranch) continue;
@@ -727,11 +750,10 @@ struct Builder {
             const std::string ex = scale == 1.0 ? *conv : "(" + *conv + ") / 2";
             if (std::abs(v - f) <= FCSTD_VALUE_TOL * std::max(1.0, std::abs(v))) k->value = ex;
             else if (std::abs(v + f) <= FCSTD_VALUE_TOL * std::max(1.0, std::abs(v))) k->value = "-(" + ex + ")";
-            else note("expressionFixed:" + std::string(fcTypeName(fc.constraints[fcIndex].type)));
+            else note("expressionFixed:" + fc.constraints[fcIndex].name);
         }
     }
     bool branchDistance(const Constraint& k) const {
-        // Point–line, point–curve, line–curve distances carry a side (sketch.md §2.2).
         if (k.refs.size() != 2) return false;
         const Entity* a = sd.findEntity(k.refs[0]);
         const Entity* b = sd.findEntity(k.refs[1]);
@@ -742,7 +764,7 @@ struct Builder {
     }
 };
 
-}  // namespace
+}
 
 Result<Json> convertSketch(Ctx& c, const Object& sk, const std::set<std::string>& holeSketches) {
     auto data = sketchData(sk);
@@ -755,8 +777,6 @@ Result<Json> convertSketch(Ctx& c, const Object& sk, const std::set<std::string>
     b.holeSketch = holeSketches.count(sk.name) > 0;
     Json plane;
     Plane frame;
-    // Our plane (§6.3): a face of the part the sketch is attached to, a built-in plane, a datum plane, or an explicit
-    // frame — the first whose plane equals FreeCAD's and whose axes are FreeCAD's up to a quarter turn or mirror.
     auto aligned = [&](const Plane& f) {
         if (!parallel(f.normal, fn, 1e-9) || std::abs((fo - f.origin).dot(f.normal)) > FCSTD_GEOM_TOL) return false;
         Eigen::Matrix2d A;
@@ -773,18 +793,22 @@ Result<Json> convertSketch(Ctx& c, const Object& sk, const std::set<std::string>
     else if (const Property* s2 = sk.prop("Support")) support = s2->linkSubList();
     if (plane.is_null() && support.size() == 1 && support[0].subs.size() == 1) {
         const Object* target = c.fc.find(support[0].object);
-        if (target && c.featureOf.count(target->name) && support[0].subs[0].rfind("Face", 0) == 0) {
-            if (auto names = c.faceNames(*target, support[0].subs); names && names->size() == 1) {
+        const std::string& sub0 = support[0].subs[0];
+        if (target && c.featureOf.count(target->name) && (sub0.rfind("Face", 0) == 0 || sub0.rfind(";", 0) == 0)) {
+            auto tryFace = [&](const std::string& name) {
                 auto st = c.state();
-                const auto ref = naming::resolve((*names)[0], naming::EntityKind::Face, st->names);
-                if (ref.status == naming::ResolveStatus::Exact && ref.entities.size() == 1) {
-                    const auto& fe = st->names.faces[size_t(ref.entities[0].index)];
-                    const auto& body = st->bodies[size_t(fe.body)].shape;
-                    const Point3 cen = c.k.faceCentroid(body, fe.face);
-                    const Plane f = sketch::faceFrame(cen, c.k.faceNormalAt(body, fe.face, cen));
-                    if (aligned(f)) plane = Json{{"face", (*names)[0]}}, frame = f;
-                }
-            }
+                const auto ref = naming::resolve(name, naming::EntityKind::Face, st->names);
+                if (ref.status != naming::ResolveStatus::Exact || ref.entities.size() != 1) return;
+                const auto& fe = st->names.faces[size_t(ref.entities[0].index)];
+                const auto& body = st->bodies[size_t(fe.body)].shape;
+                const Point3 cen = measure(c.k).faceCentroid(body, fe.face);
+                const Plane f = sketch::faceFrame(cen, geometry(c.k).faceNormalAt(body, fe.face, cen));
+                if (aligned(f)) plane = Json{{"face", name}}, frame = f;
+            };
+            const std::string& element = support[0].shadows[0].empty() ? sub0 : support[0].shadows[0];
+            if (auto byName = faceFromElementName(c, element)) tryFace(*byName);
+            if (plane.is_null() && sub0.rfind("Face", 0) == 0)
+                if (auto names = c.faceNames(*target, support[0].subs); names && names->size() == 1) tryFace((*names)[0]);
         }
         if (plane.is_null() && target && c.planeOf.count(target->name)) {
             auto st = c.state();
@@ -829,4 +853,4 @@ Result<Json> convertSketch(Ctx& c, const Object& sk, const std::set<std::string>
                 {"entities", ents}, {"constraints", cons}};
 }
 
-}  // namespace construe::fcstd::detail
+}

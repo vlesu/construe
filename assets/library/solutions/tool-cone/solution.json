@@ -1,0 +1,169 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "tool-cone",
+  "title": "Конус инструментальный",
+  "description": "Внутренний инструментальный конус Морзе или метрический ГОСТ 25557 либо конус 7:24 ГОСТ 15945 в точке грани (solutions.md §12.4).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "inputs": [
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Грань"
+    },
+    {
+      "id": "point",
+      "type": "point",
+      "title": "Точка",
+      "face": "face"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "point": "point"
+  },
+  "choices": [
+    {
+      "id": "kind",
+      "title": "Конус",
+      "type": "table",
+      "options": [
+        "morse",
+        "metric",
+        "k724"
+      ],
+      "labels": [
+        "Морзе ГОСТ 25557",
+        "Метрический ГОСТ 25557",
+        "7:24 ГОСТ 15945"
+      ],
+      "default": "morse"
+    },
+    {
+      "id": "no",
+      "title": "Номер",
+      "type": "value",
+      "from": {
+        "table": "$kind",
+        "column": "no"
+      },
+      "label": "{value}",
+      "default": "3"
+    }
+  ],
+  "tables": [
+    {
+      "id": "morse",
+      "title": "Конусы Морзе ГОСТ 25557",
+      "file": "cones-morse-25557.csv"
+    },
+    {
+      "id": "metric",
+      "title": "Конусы метрические ГОСТ 25557",
+      "file": "cones-metric-25557.csv"
+    },
+    {
+      "id": "k724",
+      "title": "Конусы 7:24 ГОСТ 15945",
+      "file": "cones-724-15945.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "c",
+      "table": "$kind",
+      "where": [
+        [
+          "no",
+          "=",
+          "no"
+        ]
+      ]
+    },
+    {
+      "let": "k",
+      "expr": "7 / 24",
+      "when": [
+        [
+          "kind",
+          "=",
+          "k724"
+        ]
+      ]
+    },
+    {
+      "let": "k",
+      "expr": "c.k",
+      "when": [
+        [
+          "kind",
+          "!=",
+          "k724"
+        ]
+      ]
+    },
+    {
+      "let": "L",
+      "expr": "c.L",
+      "when": [
+        [
+          "kind",
+          "=",
+          "k724"
+        ]
+      ]
+    },
+    {
+      "let": "L",
+      "expr": "c.l5",
+      "when": [
+        [
+          "kind",
+          "!=",
+          "k724"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "cone",
+      "type": "cut",
+      "title": "Конус",
+      "parts": "face",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "c.D / 2 + k / 2 * 1 mm",
+            "-1 mm"
+          ],
+          [
+            "c.D / 2 - k * L / 2",
+            "L"
+          ],
+          [
+            "0 mm",
+            "L"
+          ]
+        ]
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 25557-82",
+      "table": "Внутренние конусы Морзе — cones-morse-25557.csv; метрические — cones-metric-25557.csv"
+    },
+    {
+      "standard": "ГОСТ 15945-82",
+      "table": "Конусы 7:24 — cones-724-15945.csv",
+      "note": "обозначения стандартов в названиях таблиц и вариантов; размеры — только из своих таблиц и hole-tables.json"
+    }
+  ]
+}

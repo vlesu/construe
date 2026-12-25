@@ -1,0 +1,77 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 10,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 5,
+    "constraint": 5,
+    "variable": 4
+  },
+  "variables": [
+    {"id": "v1", "name": "D", "expr": "20 mm", "comment": "Наружный диаметр"},
+    {"id": "v2", "name": "s", "expr": "1 mm", "comment": "Толщина стенки"},
+    {"id": "v3", "name": "m1", "expr": "0.162", "comment": "Масса 1 м из алюминиевого сплава, кг (по таблице стандарта)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Труба",
+      "material": {
+        "id": "d16t",
+        "name": "Алюминиевый сплав Д16Т",
+        "density": 2780,
+        "youngModulus": 72000,
+        "poisson": 0.33,
+        "yieldStrength": 290,
+        "tensileStrength": 440,
+        "color": "#C3C8CD",
+        "hatch": "metal"
+      },
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 10},
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "circle", "center": "e3", "r": 9}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "coincident", "refs": ["e1", "origin"]},
+            {"id": "c2", "type": "coincident", "refs": ["e3", "origin"]},
+            {"id": "c3", "type": "diameter", "refs": ["e2"], "value": "D", "driving": true},
+            {"id": "c4", "type": "diameter", "refs": ["e4"], "value": "D - 2 * s", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "1000 mm"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

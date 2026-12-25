@@ -1,0 +1,95 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 19,
+    "constraint": 18,
+    "variable": 5
+  },
+  "variables": [
+    {"id": "v1", "name": "Dw", "expr": "10 mm", "comment": "Диаметр ролика Dw"},
+    {"id": "v2", "name": "Lw", "expr": "10 mm", "comment": "Длина ролика Lw"},
+    {"id": "v3", "name": "rsmin", "expr": "0.3 mm", "comment": "Фаска rs min"},
+    {"id": "v4", "name": "rsmax", "expr": "1 mm", "comment": "Фаска rs max"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Ролик",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "point", "x": 4.7, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 4.7, "y": 0},
+            {"id": "e5", "type": "point", "x": 5, "y": 0.3},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 5, "y": 0.3},
+            {"id": "e8", "type": "point", "x": 5, "y": 9.7},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 5, "y": 9.7},
+            {"id": "e11", "type": "point", "x": 4.7, "y": 10},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"},
+            {"id": "e13", "type": "point", "x": 4.7, "y": 10},
+            {"id": "e14", "type": "point", "x": 0, "y": 10},
+            {"id": "e15", "type": "line", "p1": "e13", "p2": "e14"},
+            {"id": "e16", "type": "point", "x": 0, "y": 10},
+            {"id": "e17", "type": "point", "x": 0, "y": 0},
+            {"id": "e18", "type": "line", "p1": "e16", "p2": "e17"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c2", "type": "coincident", "refs": ["e1", "origin"]},
+            {"id": "c3", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c4", "type": "distanceX", "refs": ["origin", "e4"], "value": "Dw / 2 - rsmin", "driving": true},
+            {"id": "c5", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c6", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e7"], "value": "Dw / 2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e7"], "value": "rsmin", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e11", "e13"]},
+            {"id": "c10", "type": "distanceX", "refs": ["origin", "e10"], "value": "Dw / 2", "driving": true},
+            {"id": "c11", "type": "distanceY", "refs": ["origin", "e10"], "value": "Lw - rsmin", "driving": true},
+            {"id": "c12", "type": "coincident", "refs": ["e14", "e16"]},
+            {"id": "c13", "type": "distanceX", "refs": ["origin", "e13"], "value": "Dw / 2 - rsmin", "driving": true},
+            {"id": "c14", "type": "distanceY", "refs": ["origin", "e13"], "value": "Lw", "driving": true},
+            {"id": "c15", "type": "coincident", "refs": ["e17", "e1"]},
+            {"id": "c16", "type": "vertical", "refs": ["origin", "e16"]},
+            {"id": "c17", "type": "distanceY", "refs": ["origin", "e16"], "value": "Lw", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

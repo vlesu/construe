@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-22078.mold-bush",
+  "title": "Втулка центральная пресс-формы",
+  "description": "Модель: бурт D толщиной 5 мм на плоскости «Сверху», корпус d до длины L; отверстие d1, у противоположного торца — d2 на длину 6 мм (разгрузочная расточка d1 + 0,5 и конус 10° не моделируются).",
+  "section": [
+    "Пресс-формы",
+    "Литниковая система"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 22078",
+      "year": 1976
+    }
+  ],
+  "keyVariables": [
+    "code",
+    "d"
+  ],
+  "defaultSize": "0602-0521",
+  "designation": "Втулка {code} ГОСТ 22078-76",
+  "source": [
+    {
+      "standard": "ГОСТ 22078-76",
+      "table": "Таблица (п. 1)",
+      "note": "L, D, d, d1, d2, l — по таблице (с. 2); бурт 5h8 и длина 6 мм — по чертежу"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность бурта"
+    }
+  ]
+}

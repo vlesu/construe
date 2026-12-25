@@ -1,0 +1,23 @@
+name,T,d,series,D,L,l,mass,b,dp,d3,l1,l4,lk,lp,db1,lb
+"11,2-8","11,2",8 mm,1,16 mm,56 mm,20 mm,0.057,10 mm,3 mm,4 mm,32 mm,12 mm,8 mm,16 mm,2 mm,7 mm
+"11,2-9","11,2",9 mm,1,16 mm,56 mm,20 mm,0.051,10 mm,3 mm,4 mm,32 mm,12 mm,8 mm,16 mm,2 mm,7 mm
+"11,2-10","11,2",10 mm,1,16 mm,62 mm,23 mm,0.058,10 mm,3 mm,4 mm,35 mm,15 mm,8 mm,16 mm,2 mm,7 mm
+"22,4-10","22,4",10 mm,1,20 mm,66 mm,23 mm,0.109,12 mm,4 mm,5 mm,38 mm,15 mm,10 mm,20 mm,2.5 mm,8.5 mm
+"22,4-11","22,4",11 mm,1,20 mm,66 mm,23 mm,0.094,12 mm,4 mm,5 mm,38 mm,15 mm,10 mm,20 mm,2.5 mm,8.5 mm
+"22,4-12","22,4",12 mm,1,20 mm,80 mm,30 mm,0.102,12 mm,4 mm,5 mm,45 mm,21 mm,10 mm,20 mm,2.5 mm,8.5 mm
+45-12,45,12 mm,1,25 mm,86 mm,30 mm,0.170,14 mm,5 mm,6 mm,49 mm,18 mm,12 mm,25 mm,3 mm,10.5 mm
+45-14,45,14 mm,1,25 mm,86 mm,30 mm,0.150,14 mm,5 mm,6 mm,49 mm,18 mm,12 mm,25 mm,3 mm,10.5 mm
+71-16,71,16 mm,1,32 mm,112 mm,40 mm,0.390,18 mm,6 mm,7 mm,63 mm,25 mm,15 mm,32 mm,4 mm,13.5 mm
+71-18,71,18 mm,1,32 mm,112 mm,40 mm,0.367,18 mm,6 mm,7 mm,63 mm,25 mm,15 mm,32 mm,4 mm,13.5 mm
+140-19,140,19 mm,2,40 mm,120 mm,40 mm,0.653,22 mm,8 mm,8 mm,68 mm,22 mm,19 mm,40 mm,5 mm,17 mm
+140-20,140,20 mm,1,40 mm,140 mm,50 mm,0.720,22 mm,8 mm,8 mm,78 mm,32 mm,19 mm,40 mm,5 mm,17 mm
+140-22,140,22 mm,1,40 mm,140 mm,50 mm,0.667,22 mm,8 mm,8 mm,78 mm,32 mm,19 mm,40 mm,5 mm,17 mm
+280-24,280,24 mm,2,50 mm,148 mm,50 mm,1.170,28 mm,10 mm,10 mm,84 mm,26 mm,24 mm,50 mm,6 mm,21.5 mm
+280-25,280,25 mm,1,50 mm,168 mm,60 mm,1.280,28 mm,10 mm,10 mm,94 mm,36 mm,24 mm,50 mm,6 mm,21.5 mm
+280-28,280,28 mm,1,50 mm,168 mm,60 mm,1.160,28 mm,10 mm,10 mm,94 mm,36 mm,24 mm,50 mm,6 mm,21.5 mm
+560-30,560,30 mm,1,60 mm,222 mm,80 mm,2.830,34 mm,12 mm,13 mm,124 mm,50 mm,30 mm,60 mm,8 mm,25.5 mm
+560-32,560,32 mm,1,60 mm,222 mm,80 mm,2.710,34 mm,12 mm,13 mm,124 mm,50 mm,30 mm,60 mm,8 mm,25.5 mm
+560-35,560,35 mm,1,60 mm,222 mm,80 mm,2.510,34 mm,12 mm,13 mm,124 mm,50 mm,30 mm,60 mm,8 mm,25.5 mm
+1120-38,1120,38 mm,2,75 mm,236 mm,80 mm,4.310,42 mm,16 mm,16 mm,134 mm,45 mm,38 mm,75 mm,10 mm,32.5 mm
+1120-40,1120,40 mm,1,75 mm,296 mm,110 mm,5.030,42 mm,16 mm,16 mm,164 mm,75 mm,38 mm,75 mm,10 mm,32.5 mm
+1120-42,1120,42 mm,2,75 mm,296 mm,110 mm,4.810,42 mm,16 mm,16 mm,164 mm,75 mm,38 mm,75 mm,10 mm,32.5 mm

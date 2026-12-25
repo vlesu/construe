@@ -1,0 +1,949 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "setscrew-hub",
+  "title": "Установочный винт в ступице",
+  "description": "Установочный винт ГОСТ 1476 (конический конец), 1477 (плоский), 1478 (цилиндрический), 1479 (засверленный) или 8878 (с шестигранным углублением, конический конец) в радиальном резьбовом отверстии ступицы; на валу — засверловка 90° под конический конец, лунка под засверленный, отверстие под цилиндрический конец, лыска под плоский; один винт или два под 90° или 120° (solutions.md §12.10).",
+  "section": [
+    "Детали соединений"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец ступицы"
+    },
+    {
+      "id": "hub",
+      "type": "cylinder",
+      "title": "Наружный цилиндр ступицы"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "kind",
+      "title": "Винт",
+      "type": "table",
+      "options": [
+        "screw1476",
+        "screw1477",
+        "screw1478",
+        "screw1479",
+        "screw8878"
+      ],
+      "labels": [
+        "С коническим концом ГОСТ 1476",
+        "С плоским концом ГОСТ 1477",
+        "С цилиндрическим концом ГОСТ 1478",
+        "С засверленным концом ГОСТ 1479",
+        "С шестигранным углублением ГОСТ 8878"
+      ],
+      "default": "screw1476"
+    },
+    {
+      "id": "d",
+      "title": "Резьба",
+      "type": "value",
+      "from": {
+        "table": "$kind",
+        "column": "d"
+      },
+      "label": "M{value}",
+      "default": "6 mm"
+    },
+    {
+      "id": "count",
+      "title": "Число винтов",
+      "type": "list",
+      "options": [
+        "1",
+        "90",
+        "120"
+      ],
+      "labels": [
+        "Один",
+        "Два под 90°",
+        "Два под 120°"
+      ],
+      "default": "1"
+    },
+    {
+      "id": "offset",
+      "title": "Смещение от середины ступицы",
+      "type": "length",
+      "default": "0 mm"
+    },
+    {
+      "id": "angle",
+      "title": "Угол вокруг оси вала, °",
+      "type": "number",
+      "default": "0"
+    }
+  ],
+  "tables": [
+    {
+      "id": "screw1476",
+      "title": "Винт ГОСТ 1476",
+      "library": "gost-1476.screw"
+    },
+    {
+      "id": "screw1477",
+      "title": "Винт ГОСТ 1477",
+      "library": "gost-1477.screw"
+    },
+    {
+      "id": "screw1478",
+      "title": "Винт ГОСТ 1478",
+      "library": "gost-1478.screw"
+    },
+    {
+      "id": "screw1479",
+      "title": "Винт ГОСТ 1479",
+      "library": "gost-1479.screw"
+    },
+    {
+      "id": "screw8878",
+      "title": "Винт ГОСТ 8878",
+      "library": "gost-8878.screw"
+    },
+    {
+      "id": "drills",
+      "builtin": "tapDrills"
+    }
+  ],
+  "rules": [
+    {
+      "select": "th",
+      "table": "drills",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "let": "Rs",
+      "expr": "shaft.diameter / 2"
+    },
+    {
+      "let": "wall",
+      "expr": "(hub.diameter - shaft.diameter) / 2"
+    },
+    {
+      "let": "zc",
+      "expr": "face.depth / 2 + offset"
+    },
+    {
+      "select": "q",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "let": "e",
+      "expr": "(d - q.dt) / 2",
+      "when": [
+        [
+          "kind",
+          "!=",
+          "screw1477"
+        ],
+        [
+          "kind",
+          "!=",
+          "screw1478"
+        ],
+        [
+          "kind",
+          "!=",
+          "screw1479"
+        ]
+      ]
+    },
+    {
+      "let": "e",
+      "expr": "q.z",
+      "when": [
+        [
+          "kind",
+          "=",
+          "screw1478"
+        ]
+      ]
+    },
+    {
+      "let": "e",
+      "expr": "q.dz / 4",
+      "when": [
+        [
+          "kind",
+          "=",
+          "screw1479"
+        ]
+      ]
+    },
+    {
+      "let": "e",
+      "expr": "Rs - sqrt(Rs ^ 2 - (d / 2) ^ 2)",
+      "when": [
+        [
+          "kind",
+          "=",
+          "screw1477"
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "$kind",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          "<=",
+          "wall + e"
+        ]
+      ],
+      "order": [
+        "l",
+        "desc"
+      ],
+      "nearest": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "hubHole",
+      "type": "cut",
+      "title": "Резьбовое отверстие в ступице",
+      "parts": "face",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "0 mm"
+          ],
+          [
+            "th.drill / 2",
+            "0 mm"
+          ],
+          [
+            "th.drill / 2",
+            "hub.diameter / 2 + 1 mm"
+          ],
+          [
+            "0 mm",
+            "hub.diameter / 2 + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "th.P",
+        "length": "wall"
+      }
+    },
+    {
+      "id": "spot",
+      "type": "cut",
+      "title": "Засверловка вала",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "Rs - d / 2"
+          ],
+          [
+            "d / 2 + 1 mm",
+            "Rs + 1 mm"
+          ],
+          [
+            "0 mm",
+            "Rs + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "!=",
+          "screw1477"
+        ],
+        [
+          "kind",
+          "!=",
+          "screw1478"
+        ],
+        [
+          "kind",
+          "!=",
+          "screw1479"
+        ]
+      ]
+    },
+    {
+      "id": "cupSpot",
+      "type": "cut",
+      "title": "Лунка на валу",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "Rs - q.dz / 2"
+          ],
+          [
+            "q.dz / 2 + 1 mm",
+            "Rs + 1 mm"
+          ],
+          [
+            "0 mm",
+            "Rs + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "screw1479"
+        ]
+      ]
+    },
+    {
+      "id": "dogHole",
+      "type": "cut",
+      "title": "Отверстие под цилиндрический конец",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "Rs - q.z"
+          ],
+          [
+            "q.dp / 2",
+            "Rs - q.z"
+          ],
+          [
+            "q.dp / 2",
+            "Rs + 1 mm"
+          ],
+          [
+            "0 mm",
+            "Rs + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "screw1478"
+        ]
+      ]
+    },
+    {
+      "id": "flat",
+      "type": "cut",
+      "title": "Лыска на валу",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "box": {
+          "x": [
+            "Rs - e",
+            "Rs + 1 mm"
+          ],
+          "y": [
+            "-Rs - 1 mm",
+            "Rs + 1 mm"
+          ],
+          "z": [
+            "zc - d",
+            "zc + d"
+          ]
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "screw1477"
+        ]
+      ]
+    },
+    {
+      "id": "screw",
+      "type": "part",
+      "title": "Винт",
+      "table": "$kind",
+      "row": "p",
+      "x": "Rs - e + p.l",
+      "z": "zc",
+      "direction": "x",
+      "angle": "angle * 1 deg"
+    },
+    {
+      "id": "hubHole90",
+      "type": "cut",
+      "title": "Резьбовое отверстие в ступице",
+      "parts": "face",
+      "angle": "angle * 1 deg + 90 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "0 mm"
+          ],
+          [
+            "th.drill / 2",
+            "0 mm"
+          ],
+          [
+            "th.drill / 2",
+            "hub.diameter / 2 + 1 mm"
+          ],
+          [
+            "0 mm",
+            "hub.diameter / 2 + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "th.P",
+        "length": "wall"
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "90"
+        ]
+      ]
+    },
+    {
+      "id": "spot90",
+      "type": "cut",
+      "title": "Засверловка вала",
+      "parts": "shaft",
+      "angle": "angle * 1 deg + 90 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "Rs - d / 2"
+          ],
+          [
+            "d / 2 + 1 mm",
+            "Rs + 1 mm"
+          ],
+          [
+            "0 mm",
+            "Rs + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "90"
+        ],
+        [
+          "kind",
+          "!=",
+          "screw1477"
+        ],
+        [
+          "kind",
+          "!=",
+          "screw1478"
+        ],
+        [
+          "kind",
+          "!=",
+          "screw1479"
+        ]
+      ]
+    },
+    {
+      "id": "cupSpot90",
+      "type": "cut",
+      "title": "Лунка на валу",
+      "parts": "shaft",
+      "angle": "angle * 1 deg + 90 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "Rs - q.dz / 2"
+          ],
+          [
+            "q.dz / 2 + 1 mm",
+            "Rs + 1 mm"
+          ],
+          [
+            "0 mm",
+            "Rs + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "90"
+        ],
+        [
+          "kind",
+          "=",
+          "screw1479"
+        ]
+      ]
+    },
+    {
+      "id": "dogHole90",
+      "type": "cut",
+      "title": "Отверстие под цилиндрический конец",
+      "parts": "shaft",
+      "angle": "angle * 1 deg + 90 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "Rs - q.z"
+          ],
+          [
+            "q.dp / 2",
+            "Rs - q.z"
+          ],
+          [
+            "q.dp / 2",
+            "Rs + 1 mm"
+          ],
+          [
+            "0 mm",
+            "Rs + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "90"
+        ],
+        [
+          "kind",
+          "=",
+          "screw1478"
+        ]
+      ]
+    },
+    {
+      "id": "flat90",
+      "type": "cut",
+      "title": "Лыска на валу",
+      "parts": "shaft",
+      "angle": "angle * 1 deg + 90 deg",
+      "tool": {
+        "box": {
+          "x": [
+            "Rs - e",
+            "Rs + 1 mm"
+          ],
+          "y": [
+            "-Rs - 1 mm",
+            "Rs + 1 mm"
+          ],
+          "z": [
+            "zc - d",
+            "zc + d"
+          ]
+        }
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "90"
+        ],
+        [
+          "kind",
+          "=",
+          "screw1477"
+        ]
+      ]
+    },
+    {
+      "id": "screw90",
+      "type": "part",
+      "title": "Винт",
+      "table": "$kind",
+      "row": "p",
+      "x": "Rs - e + p.l",
+      "z": "zc",
+      "direction": "x",
+      "angle": "angle * 1 deg + 90 deg",
+      "when": [
+        [
+          "count",
+          "=",
+          "90"
+        ]
+      ]
+    },
+    {
+      "id": "hubHole120",
+      "type": "cut",
+      "title": "Резьбовое отверстие в ступице",
+      "parts": "face",
+      "angle": "angle * 1 deg + 120 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "0 mm"
+          ],
+          [
+            "th.drill / 2",
+            "0 mm"
+          ],
+          [
+            "th.drill / 2",
+            "hub.diameter / 2 + 1 mm"
+          ],
+          [
+            "0 mm",
+            "hub.diameter / 2 + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "th.P",
+        "length": "wall"
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "120"
+        ]
+      ]
+    },
+    {
+      "id": "spot120",
+      "type": "cut",
+      "title": "Засверловка вала",
+      "parts": "shaft",
+      "angle": "angle * 1 deg + 120 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "Rs - d / 2"
+          ],
+          [
+            "d / 2 + 1 mm",
+            "Rs + 1 mm"
+          ],
+          [
+            "0 mm",
+            "Rs + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "120"
+        ],
+        [
+          "kind",
+          "!=",
+          "screw1477"
+        ],
+        [
+          "kind",
+          "!=",
+          "screw1478"
+        ],
+        [
+          "kind",
+          "!=",
+          "screw1479"
+        ]
+      ]
+    },
+    {
+      "id": "cupSpot120",
+      "type": "cut",
+      "title": "Лунка на валу",
+      "parts": "shaft",
+      "angle": "angle * 1 deg + 120 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "Rs - q.dz / 2"
+          ],
+          [
+            "q.dz / 2 + 1 mm",
+            "Rs + 1 mm"
+          ],
+          [
+            "0 mm",
+            "Rs + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "120"
+        ],
+        [
+          "kind",
+          "=",
+          "screw1479"
+        ]
+      ]
+    },
+    {
+      "id": "dogHole120",
+      "type": "cut",
+      "title": "Отверстие под цилиндрический конец",
+      "parts": "shaft",
+      "angle": "angle * 1 deg + 120 deg",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "Rs - q.z"
+          ],
+          [
+            "q.dp / 2",
+            "Rs - q.z"
+          ],
+          [
+            "q.dp / 2",
+            "Rs + 1 mm"
+          ],
+          [
+            "0 mm",
+            "Rs + 1 mm"
+          ]
+        ],
+        "revolveAxis": {
+          "center": [
+            "0 mm",
+            "0 mm",
+            "zc"
+          ],
+          "axis": "x"
+        }
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "120"
+        ],
+        [
+          "kind",
+          "=",
+          "screw1478"
+        ]
+      ]
+    },
+    {
+      "id": "flat120",
+      "type": "cut",
+      "title": "Лыска на валу",
+      "parts": "shaft",
+      "angle": "angle * 1 deg + 120 deg",
+      "tool": {
+        "box": {
+          "x": [
+            "Rs - e",
+            "Rs + 1 mm"
+          ],
+          "y": [
+            "-Rs - 1 mm",
+            "Rs + 1 mm"
+          ],
+          "z": [
+            "zc - d",
+            "zc + d"
+          ]
+        }
+      },
+      "when": [
+        [
+          "count",
+          "=",
+          "120"
+        ],
+        [
+          "kind",
+          "=",
+          "screw1477"
+        ]
+      ]
+    },
+    {
+      "id": "screw120",
+      "type": "part",
+      "title": "Винт",
+      "table": "$kind",
+      "row": "p",
+      "x": "Rs - e + p.l",
+      "z": "zc",
+      "direction": "x",
+      "angle": "angle * 1 deg + 120 deg",
+      "when": [
+        [
+          "count",
+          "=",
+          "120"
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 1476-93",
+      "note": "обозначения стандартов в названиях таблиц и вариантов; размеры — только из пакетов библиотеки и hole-tables.json"
+    },
+    {
+      "standard": "ГОСТ 1477-93"
+    },
+    {
+      "standard": "ГОСТ 1478-93"
+    },
+    {
+      "standard": "ГОСТ 1479-93"
+    },
+    {
+      "standard": "ГОСТ 8878-93"
+    }
+  ]
+}

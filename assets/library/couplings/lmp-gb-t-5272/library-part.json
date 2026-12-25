@@ -1,0 +1,255 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 5,
+  "id": "gb-t-5272-lmp.coupling",
+  "title": "Муфта упругая с элементом-звёздочкой и тормозным диском",
+  "description": "Модель: элемент-сборка из двух полумуфт — ступица D2 и кулачковая часть D1 (таблица 1) длиной L/2 (L — длина отверстия Y) со стороны промежутка H (место упругого элемента, пуст; правило модели, как LM); отверстие d длиной L1 (Y — L, J — L столбцов J, Z, Z — L1 столбцов J, Z, конус 1:10, сужающийся к промежутку); общая длина L1 + H + L2. Тормозной диск — отдельная деталь: кольцо D…D0 толщиной B (таблица 5), его наружная сторона — на C от наружного торца второй полумуфты. Кулачки, упругий элемент, болты и шпоночные пазы не моделируются. Ось — Y, торец первого вала — плоскость «Сверху». Типоразмер — муфта и диаметр отверстия d. Отверстия полумуфт по GB/T 3852 — выбор при вставке: у первой — Y, J или Z (коническое 1:10) со шпоночным пазом A, B или C, длина — по столбцам отверстий таблицы; у второй — диаметр d2 того же типоразмера и отверстие (по умолчанию — как у первой); обозначение тогда — дробью «<первая>/<вторая>» по GB/T 3852.",
+  "section": [
+    "Муфты",
+    "Со звёздочкой"
+  ],
+  "standards": [
+    {
+      "code": "GB/T 5272",
+      "year": 2017
+    }
+  ],
+  "element": "el4",
+  "keyVariables": [
+    "type",
+    "d"
+  ],
+  "defaultSize": "LMP145-355-45",
+  "designation": "{title} {type} {e1:pick:|B|J|JB|ZC}{d}×{L1}{e2x:pick:/|/B|/J|/JB|/ZC}{d2x:pre:}{L2x:pre:×} GB/T 5272",
+  "source": [
+    {
+      "standard": "GB/T 5272-2017",
+      "table": "Таблица 4",
+      "note": "все типы LMP<размер> с каждым диаметром тормозного диска D0 (строка тип — LMP<размер>-<D0>; n — по D0) и все диаметры; l, LZ, LJ — как таблица 2; C, D, D2, H — номинальные, D1 — по таблице 1 (примечание 4); B, Id, md — толщина, момент инерции и масса диска по таблице 5; Tn, Tmax — Н·м, n — об/мин, I — кг·м², масса муфты без диска — по таблице 4 (примечание 3)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "i1/axis:y",
+      "label": "Вал",
+      "matchDiameter": true,
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "i1/plane:top",
+      "flip": true,
+      "label": "Торец вала",
+      "optional": true
+    }
+  ],
+  "options": [
+    {
+      "variable": "e1",
+      "title": "Отверстие полумуфты 1",
+      "values": [
+        {
+          "value": "1",
+          "label": "Y — цилиндрическое, шпоночный паз A"
+        },
+        {
+          "value": "2",
+          "label": "Y — цилиндрическое, шпоночные пазы B"
+        },
+        {
+          "value": "3",
+          "label": "J — цилиндрическое короткое, шпоночный паз A",
+          "when": "LJ > 0 mm"
+        },
+        {
+          "value": "4",
+          "label": "J — цилиндрическое короткое, шпоночные пазы B",
+          "when": "LJ > 0 mm"
+        },
+        {
+          "value": "5",
+          "label": "Z — коническое 1:10, шпоночный паз C",
+          "when": "LZ > 0 mm"
+        }
+      ]
+    },
+    {
+      "variable": "d2",
+      "title": "Диаметр отверстия полумуфты 2",
+      "values": [
+        {
+          "value": "d",
+          "label": "как у первой"
+        },
+        {
+          "value": "30 mm",
+          "label": "30",
+          "when": "(Tn == 710 and D0 == 355 mm) or (Tn == 710 and D0 == 400 mm) or (Tn == 710 and D0 == 450 mm)"
+        },
+        {
+          "value": "32 mm",
+          "label": "32",
+          "when": "(Tn == 710 and D0 == 355 mm) or (Tn == 710 and D0 == 400 mm) or (Tn == 710 and D0 == 450 mm)"
+        },
+        {
+          "value": "35 mm",
+          "label": "35",
+          "when": "(Tn == 710 and D0 == 355 mm) or (Tn == 710 and D0 == 400 mm) or (Tn == 710 and D0 == 450 mm)"
+        },
+        {
+          "value": "38 mm",
+          "label": "38",
+          "when": "(Tn == 710 and D0 == 355 mm) or (Tn == 710 and D0 == 400 mm) or (Tn == 710 and D0 == 450 mm)"
+        },
+        {
+          "value": "40 mm",
+          "label": "40",
+          "when": "(Tn == 710 and D0 == 355 mm) or (Tn == 710 and D0 == 400 mm) or (Tn == 710 and D0 == 450 mm) or (Tn == 1250 and D0 == 400 mm) or (Tn == 1250 and D0 == 450 mm) or (Tn == 1250 and D0 == 500 mm) or (Tn == 2000 and D0 == 450 mm) or (Tn == 2000 and D0 == 500 mm) or (Tn == 2000 and D0 == 560 mm) or (Tn == 3150 and D0 == 500 mm) or (Tn == 3150 and D0 == 560 mm) or (Tn == 3150 and D0 == 630 mm)"
+        },
+        {
+          "value": "42 mm",
+          "label": "42",
+          "when": "(Tn == 710 and D0 == 355 mm) or (Tn == 710 and D0 == 400 mm) or (Tn == 710 and D0 == 450 mm) or (Tn == 1250 and D0 == 400 mm) or (Tn == 1250 and D0 == 450 mm) or (Tn == 1250 and D0 == 500 mm) or (Tn == 2000 and D0 == 450 mm) or (Tn == 2000 and D0 == 500 mm) or (Tn == 2000 and D0 == 560 mm) or (Tn == 3150 and D0 == 500 mm) or (Tn == 3150 and D0 == 560 mm) or (Tn == 3150 and D0 == 630 mm)"
+        },
+        {
+          "value": "45 mm",
+          "label": "45",
+          "when": "(Tn == 710 and D0 == 355 mm) or (Tn == 710 and D0 == 400 mm) or (Tn == 710 and D0 == 450 mm) or (Tn == 1250 and D0 == 400 mm) or (Tn == 1250 and D0 == 450 mm) or (Tn == 1250 and D0 == 500 mm) or (Tn == 2000 and D0 == 450 mm) or (Tn == 2000 and D0 == 500 mm) or (Tn == 2000 and D0 == 560 mm) or (Tn == 3150 and D0 == 500 mm) or (Tn == 3150 and D0 == 560 mm) or (Tn == 3150 and D0 == 630 mm)"
+        },
+        {
+          "value": "48 mm",
+          "label": "48",
+          "when": "(Tn == 710 and D0 == 355 mm) or (Tn == 710 and D0 == 400 mm) or (Tn == 710 and D0 == 450 mm) or (Tn == 1250 and D0 == 400 mm) or (Tn == 1250 and D0 == 450 mm) or (Tn == 1250 and D0 == 500 mm) or (Tn == 2000 and D0 == 450 mm) or (Tn == 2000 and D0 == 500 mm) or (Tn == 2000 and D0 == 560 mm) or (Tn == 3150 and D0 == 500 mm) or (Tn == 3150 and D0 == 560 mm) or (Tn == 3150 and D0 == 630 mm)"
+        },
+        {
+          "value": "50 mm",
+          "label": "50",
+          "when": "(Tn == 710 and D0 == 355 mm) or (Tn == 710 and D0 == 400 mm) or (Tn == 710 and D0 == 450 mm) or (Tn == 1250 and D0 == 400 mm) or (Tn == 1250 and D0 == 450 mm) or (Tn == 1250 and D0 == 500 mm) or (Tn == 2000 and D0 == 450 mm) or (Tn == 2000 and D0 == 500 mm) or (Tn == 2000 and D0 == 560 mm) or (Tn == 3150 and D0 == 500 mm) or (Tn == 3150 and D0 == 560 mm) or (Tn == 3150 and D0 == 630 mm)"
+        },
+        {
+          "value": "55 mm",
+          "label": "55",
+          "when": "(Tn == 710 and D0 == 355 mm) or (Tn == 710 and D0 == 400 mm) or (Tn == 710 and D0 == 450 mm) or (Tn == 1250 and D0 == 400 mm) or (Tn == 1250 and D0 == 450 mm) or (Tn == 1250 and D0 == 500 mm) or (Tn == 2000 and D0 == 450 mm) or (Tn == 2000 and D0 == 500 mm) or (Tn == 2000 and D0 == 560 mm) or (Tn == 3150 and D0 == 500 mm) or (Tn == 3150 and D0 == 560 mm) or (Tn == 3150 and D0 == 630 mm)"
+        },
+        {
+          "value": "60 mm",
+          "label": "60",
+          "when": "(Tn == 710 and D0 == 355 mm) or (Tn == 710 and D0 == 400 mm) or (Tn == 710 and D0 == 450 mm) or (Tn == 1250 and D0 == 400 mm) or (Tn == 1250 and D0 == 450 mm) or (Tn == 1250 and D0 == 500 mm) or (Tn == 2000 and D0 == 450 mm) or (Tn == 2000 and D0 == 500 mm) or (Tn == 2000 and D0 == 560 mm) or (Tn == 3150 and D0 == 500 mm) or (Tn == 3150 and D0 == 560 mm) or (Tn == 3150 and D0 == 630 mm) or (Tn == 5000 and D0 == 630 mm) or (Tn == 5000 and D0 == 710 mm)"
+        },
+        {
+          "value": "63 mm",
+          "label": "63",
+          "when": "(Tn == 710 and D0 == 355 mm) or (Tn == 710 and D0 == 400 mm) or (Tn == 710 and D0 == 450 mm) or (Tn == 1250 and D0 == 400 mm) or (Tn == 1250 and D0 == 450 mm) or (Tn == 1250 and D0 == 500 mm) or (Tn == 2000 and D0 == 450 mm) or (Tn == 2000 and D0 == 500 mm) or (Tn == 2000 and D0 == 560 mm) or (Tn == 3150 and D0 == 500 mm) or (Tn == 3150 and D0 == 560 mm) or (Tn == 3150 and D0 == 630 mm) or (Tn == 5000 and D0 == 630 mm) or (Tn == 5000 and D0 == 710 mm)"
+        },
+        {
+          "value": "65 mm",
+          "label": "65",
+          "when": "(Tn == 710 and D0 == 355 mm) or (Tn == 710 and D0 == 400 mm) or (Tn == 710 and D0 == 450 mm) or (Tn == 1250 and D0 == 400 mm) or (Tn == 1250 and D0 == 450 mm) or (Tn == 1250 and D0 == 500 mm) or (Tn == 2000 and D0 == 450 mm) or (Tn == 2000 and D0 == 500 mm) or (Tn == 2000 and D0 == 560 mm) or (Tn == 3150 and D0 == 500 mm) or (Tn == 3150 and D0 == 560 mm) or (Tn == 3150 and D0 == 630 mm) or (Tn == 5000 and D0 == 630 mm) or (Tn == 5000 and D0 == 710 mm)"
+        },
+        {
+          "value": "70 mm",
+          "label": "70",
+          "when": "(Tn == 1250 and D0 == 400 mm) or (Tn == 1250 and D0 == 450 mm) or (Tn == 1250 and D0 == 500 mm) or (Tn == 2000 and D0 == 450 mm) or (Tn == 2000 and D0 == 500 mm) or (Tn == 2000 and D0 == 560 mm) or (Tn == 3150 and D0 == 500 mm) or (Tn == 3150 and D0 == 560 mm) or (Tn == 3150 and D0 == 630 mm) or (Tn == 5000 and D0 == 630 mm) or (Tn == 5000 and D0 == 710 mm)"
+        },
+        {
+          "value": "75 mm",
+          "label": "75",
+          "when": "(Tn == 1250 and D0 == 400 mm) or (Tn == 1250 and D0 == 450 mm) or (Tn == 1250 and D0 == 500 mm) or (Tn == 2000 and D0 == 450 mm) or (Tn == 2000 and D0 == 500 mm) or (Tn == 2000 and D0 == 560 mm) or (Tn == 3150 and D0 == 500 mm) or (Tn == 3150 and D0 == 560 mm) or (Tn == 3150 and D0 == 630 mm) or (Tn == 5000 and D0 == 630 mm) or (Tn == 5000 and D0 == 710 mm)"
+        },
+        {
+          "value": "80 mm",
+          "label": "80",
+          "when": "(Tn == 1250 and D0 == 400 mm) or (Tn == 1250 and D0 == 450 mm) or (Tn == 1250 and D0 == 500 mm) or (Tn == 2000 and D0 == 450 mm) or (Tn == 2000 and D0 == 500 mm) or (Tn == 2000 and D0 == 560 mm) or (Tn == 3150 and D0 == 500 mm) or (Tn == 3150 and D0 == 560 mm) or (Tn == 3150 and D0 == 630 mm) or (Tn == 5000 and D0 == 630 mm) or (Tn == 5000 and D0 == 710 mm) or (Tn == 7100 and D0 == 710 mm) or (Tn == 7100 and D0 == 800 mm) or (Tn == 12500 and D0 == 800 mm) or (Tn == 12500 and D0 == 900 mm) or (Tn == 12500 and D0 == 1000 mm) or (Tn == 14000 and D0 == 800 mm) or (Tn == 14000 and D0 == 900 mm) or (Tn == 14000 and D0 == 1000 mm)"
+        },
+        {
+          "value": "85 mm",
+          "label": "85",
+          "when": "(Tn == 1250 and D0 == 400 mm) or (Tn == 1250 and D0 == 450 mm) or (Tn == 1250 and D0 == 500 mm) or (Tn == 2000 and D0 == 450 mm) or (Tn == 2000 and D0 == 500 mm) or (Tn == 2000 and D0 == 560 mm) or (Tn == 3150 and D0 == 500 mm) or (Tn == 3150 and D0 == 560 mm) or (Tn == 3150 and D0 == 630 mm) or (Tn == 5000 and D0 == 630 mm) or (Tn == 5000 and D0 == 710 mm) or (Tn == 7100 and D0 == 710 mm) or (Tn == 7100 and D0 == 800 mm) or (Tn == 12500 and D0 == 800 mm) or (Tn == 12500 and D0 == 900 mm) or (Tn == 12500 and D0 == 1000 mm) or (Tn == 14000 and D0 == 800 mm) or (Tn == 14000 and D0 == 900 mm) or (Tn == 14000 and D0 == 1000 mm)"
+        },
+        {
+          "value": "90 mm",
+          "label": "90",
+          "when": "(Tn == 2000 and D0 == 450 mm) or (Tn == 2000 and D0 == 500 mm) or (Tn == 2000 and D0 == 560 mm) or (Tn == 3150 and D0 == 500 mm) or (Tn == 3150 and D0 == 560 mm) or (Tn == 3150 and D0 == 630 mm) or (Tn == 5000 and D0 == 630 mm) or (Tn == 5000 and D0 == 710 mm) or (Tn == 7100 and D0 == 710 mm) or (Tn == 7100 and D0 == 800 mm) or (Tn == 12500 and D0 == 800 mm) or (Tn == 12500 and D0 == 900 mm) or (Tn == 12500 and D0 == 1000 mm) or (Tn == 14000 and D0 == 800 mm) or (Tn == 14000 and D0 == 900 mm) or (Tn == 14000 and D0 == 1000 mm)"
+        },
+        {
+          "value": "95 mm",
+          "label": "95",
+          "when": "(Tn == 2000 and D0 == 450 mm) or (Tn == 2000 and D0 == 500 mm) or (Tn == 2000 and D0 == 560 mm) or (Tn == 3150 and D0 == 500 mm) or (Tn == 3150 and D0 == 560 mm) or (Tn == 3150 and D0 == 630 mm) or (Tn == 5000 and D0 == 630 mm) or (Tn == 5000 and D0 == 710 mm) or (Tn == 7100 and D0 == 710 mm) or (Tn == 7100 and D0 == 800 mm) or (Tn == 12500 and D0 == 800 mm) or (Tn == 12500 and D0 == 900 mm) or (Tn == 12500 and D0 == 1000 mm) or (Tn == 14000 and D0 == 800 mm) or (Tn == 14000 and D0 == 900 mm) or (Tn == 14000 and D0 == 1000 mm)"
+        },
+        {
+          "value": "100 mm",
+          "label": "100",
+          "when": "(Tn == 5000 and D0 == 630 mm) or (Tn == 5000 and D0 == 710 mm) or (Tn == 7100 and D0 == 710 mm) or (Tn == 7100 and D0 == 800 mm) or (Tn == 12500 and D0 == 800 mm) or (Tn == 12500 and D0 == 900 mm) or (Tn == 12500 and D0 == 1000 mm) or (Tn == 14000 and D0 == 800 mm) or (Tn == 14000 and D0 == 900 mm) or (Tn == 14000 and D0 == 1000 mm)"
+        },
+        {
+          "value": "110 mm",
+          "label": "110",
+          "when": "(Tn == 5000 and D0 == 630 mm) or (Tn == 5000 and D0 == 710 mm) or (Tn == 7100 and D0 == 710 mm) or (Tn == 7100 and D0 == 800 mm) or (Tn == 12500 and D0 == 800 mm) or (Tn == 12500 and D0 == 900 mm) or (Tn == 12500 and D0 == 1000 mm) or (Tn == 14000 and D0 == 800 mm) or (Tn == 14000 and D0 == 900 mm) or (Tn == 14000 and D0 == 1000 mm)"
+        },
+        {
+          "value": "120 mm",
+          "label": "120",
+          "when": "(Tn == 5000 and D0 == 630 mm) or (Tn == 5000 and D0 == 710 mm) or (Tn == 7100 and D0 == 710 mm) or (Tn == 7100 and D0 == 800 mm) or (Tn == 12500 and D0 == 800 mm) or (Tn == 12500 and D0 == 900 mm) or (Tn == 12500 and D0 == 1000 mm) or (Tn == 14000 and D0 == 800 mm) or (Tn == 14000 and D0 == 900 mm) or (Tn == 14000 and D0 == 1000 mm)"
+        },
+        {
+          "value": "125 mm",
+          "label": "125",
+          "when": "(Tn == 5000 and D0 == 630 mm) or (Tn == 5000 and D0 == 710 mm) or (Tn == 7100 and D0 == 710 mm) or (Tn == 7100 and D0 == 800 mm) or (Tn == 12500 and D0 == 800 mm) or (Tn == 12500 and D0 == 900 mm) or (Tn == 12500 and D0 == 1000 mm) or (Tn == 14000 and D0 == 800 mm) or (Tn == 14000 and D0 == 900 mm) or (Tn == 14000 and D0 == 1000 mm)"
+        },
+        {
+          "value": "130 mm",
+          "label": "130",
+          "when": "(Tn == 7100 and D0 == 710 mm) or (Tn == 7100 and D0 == 800 mm) or (Tn == 12500 and D0 == 800 mm) or (Tn == 12500 and D0 == 900 mm) or (Tn == 12500 and D0 == 1000 mm) or (Tn == 14000 and D0 == 800 mm) or (Tn == 14000 and D0 == 900 mm) or (Tn == 14000 and D0 == 1000 mm)"
+        },
+        {
+          "value": "140 mm",
+          "label": "140",
+          "when": "(Tn == 7100 and D0 == 710 mm) or (Tn == 7100 and D0 == 800 mm) or (Tn == 12500 and D0 == 800 mm) or (Tn == 12500 and D0 == 900 mm) or (Tn == 12500 and D0 == 1000 mm) or (Tn == 14000 and D0 == 800 mm) or (Tn == 14000 and D0 == 900 mm) or (Tn == 14000 and D0 == 1000 mm)"
+        },
+        {
+          "value": "150 mm",
+          "label": "150",
+          "when": "(Tn == 12500 and D0 == 800 mm) or (Tn == 12500 and D0 == 900 mm) or (Tn == 12500 and D0 == 1000 mm) or (Tn == 14000 and D0 == 800 mm) or (Tn == 14000 and D0 == 900 mm) or (Tn == 14000 and D0 == 1000 mm)"
+        },
+        {
+          "value": "160 mm",
+          "label": "160",
+          "when": "(Tn == 14000 and D0 == 800 mm) or (Tn == 14000 and D0 == 900 mm) or (Tn == 14000 and D0 == 1000 mm)"
+        }
+      ]
+    },
+    {
+      "variable": "e2",
+      "title": "Отверстие полумуфты 2",
+      "values": [
+        {
+          "value": "e1",
+          "label": "как у первой"
+        },
+        {
+          "value": "1",
+          "label": "Y — цилиндрическое, шпоночный паз A"
+        },
+        {
+          "value": "2",
+          "label": "Y — цилиндрическое, шпоночные пазы B"
+        },
+        {
+          "value": "3",
+          "label": "J — цилиндрическое короткое, шпоночный паз A"
+        },
+        {
+          "value": "4",
+          "label": "J — цилиндрическое короткое, шпоночные пазы B"
+        },
+        {
+          "value": "5",
+          "label": "Z — коническое 1:10, шпоночный паз C"
+        }
+      ]
+    }
+  ]
+}

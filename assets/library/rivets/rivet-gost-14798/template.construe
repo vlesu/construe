@@ -1,0 +1,164 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 5,
+    "entity": 31,
+    "constraint": 31,
+    "variable": 20
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "4 mm", "comment": "Диаметр стержня"},
+    {"id": "v2", "name": "L", "expr": "8 mm", "comment": "Длина заклёпки с головкой"},
+    {"id": "v3", "name": "D0", "expr": "7.4 mm", "comment": "Теоретический диаметр головки (данные)"},
+    {"id": "v4", "name": "D1", "expr": "6.9 mm", "comment": "Диаметр головки"},
+    {"id": "v5", "name": "H1", "expr": "1.7 mm", "comment": "Высота головки (справочная)"},
+    {"id": "v6", "name": "b", "expr": "0.25 mm", "comment": "Высота цилиндрического пояска головки"},
+    {"id": "v7", "name": "mat", "type": "string", "expr": "01", "comment": "Группа материала (для обозначения; 00 — сталь без покрытия)"},
+    {"id": "v8", "name": "d0", "expr": "4.1 mm", "comment": "Диаметр отверстия под заклёпку (ГОСТ 14802)"},
+    {"id": "v9", "name": "Du", "expr": "6 mm", "comment": "Диаметр замыкающей головки (ГОСТ 14802)"},
+    {"id": "v10", "name": "hu", "expr": "1.6 mm", "comment": "Высота замыкающей головки, не менее (ГОСТ 14802)"},
+    {"id": "v11", "name": "smin", "expr": "2.6 mm", "comment": "Толщина пакета, наименьшая (ГОСТ 14802, приложение)"},
+    {"id": "v12", "name": "smax", "expr": "3.5 mm", "comment": "Толщина пакета, наибольшая (ГОСТ 14802, приложение)"},
+    {"id": "v13", "name": "T", "expr": "0 mm", "comment": "Толщина пакета заклёпочного соединения (0 — заготовка до клёпки)"},
+    {"id": "v14", "name": "csk", "expr": "0", "comment": "Замыкающая головка: 0 — плоская по ГОСТ 14802, 1 — потайная"},
+    {"id": "v15", "name": "hk", "expr": "min((Du - d) / 2, T / 2)", "comment": "Глубина потайной замыкающей головки (расчётная)"},
+    {"id": "v16", "name": "Lc", "expr": "if(T > 0 mm, if(csk > 0, T - hk, T), L - hu)", "comment": "Длина стержня до замыкающей головки (расчётная)"},
+    {"id": "v17", "name": "hc", "expr": "if(T > 0 mm, if(csk > 0, hk, hu), hu)", "comment": "Высота замыкающей головки в модели (расчётная)"},
+    {"id": "v18", "name": "r1", "expr": "if(T > 0 mm, if(csk > 0, d / 2, Du / 2), d / 2)", "comment": "Радиус замыкающей головки у стержня (расчётный)"},
+    {"id": "v19", "name": "r2", "expr": "if(T > 0 mm, if(csk > 0, d / 2 + hk, Du / 2), d / 2)", "comment": "Радиус замыкающей головки у торца (расчётный)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Заклёпка",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "point", "x": 3.45, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 3.45, "y": 0},
+            {"id": "e5", "type": "point", "x": 3.45, "y": -0.25},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 3.45, "y": -0.25},
+            {"id": "e8", "type": "point", "x": 2, "y": -1.7},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 2, "y": -1.7},
+            {"id": "e11", "type": "point", "x": 2, "y": -6.4},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"},
+            {"id": "e13", "type": "point", "x": 2, "y": -6.4},
+            {"id": "e14", "type": "point", "x": 0, "y": -6.4},
+            {"id": "e15", "type": "line", "p1": "e13", "p2": "e14"},
+            {"id": "e16", "type": "point", "x": 0, "y": -6.4},
+            {"id": "e17", "type": "point", "x": 0, "y": 0},
+            {"id": "e18", "type": "line", "p1": "e16", "p2": "e17"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "vertical", "refs": ["origin", "e1"]},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "D1/2", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "D1/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "-b", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "d/2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "-H1", "driving": true},
+            {"id": "c9", "type": "distanceX", "refs": ["origin", "e13"], "value": "d/2", "driving": true},
+            {"id": "c10", "type": "distanceY", "refs": ["origin", "e13"], "value": "-Lc", "driving": true},
+            {"id": "c11", "type": "vertical", "refs": ["origin", "e16"]},
+            {"id": "c12", "type": "distanceY", "refs": ["origin", "e16"], "value": "-Lc", "driving": true},
+            {"id": "c13", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c14", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c15", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c16", "type": "coincident", "refs": ["e11", "e13"]},
+            {"id": "c17", "type": "coincident", "refs": ["e14", "e16"]},
+            {"id": "c18", "type": "coincident", "refs": ["e17", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e19", "type": "point", "x": 0, "y": -6.4},
+            {"id": "e20", "type": "point", "x": 2, "y": -6.4},
+            {"id": "e21", "type": "line", "p1": "e19", "p2": "e20"},
+            {"id": "e22", "type": "point", "x": 2, "y": -6.4},
+            {"id": "e23", "type": "point", "x": 2, "y": -8},
+            {"id": "e24", "type": "line", "p1": "e22", "p2": "e23"},
+            {"id": "e25", "type": "point", "x": 2, "y": -8},
+            {"id": "e26", "type": "point", "x": 0, "y": -8},
+            {"id": "e27", "type": "line", "p1": "e25", "p2": "e26"},
+            {"id": "e28", "type": "point", "x": 0, "y": -8},
+            {"id": "e29", "type": "point", "x": 0, "y": -6.4},
+            {"id": "e30", "type": "line", "p1": "e28", "p2": "e29"}
+          ],
+          "constraints": [
+            {"id": "c19", "type": "vertical", "refs": ["origin", "e19"]},
+            {"id": "c20", "type": "distanceY", "refs": ["origin", "e19"], "value": "-Lc", "driving": true},
+            {"id": "c21", "type": "distanceX", "refs": ["origin", "e22"], "value": "r1", "driving": true},
+            {"id": "c22", "type": "distanceY", "refs": ["origin", "e22"], "value": "-Lc", "driving": true},
+            {"id": "c23", "type": "distanceX", "refs": ["origin", "e25"], "value": "r2", "driving": true},
+            {"id": "c24", "type": "distanceY", "refs": ["origin", "e25"], "value": "-Lc - hc", "driving": true},
+            {"id": "c25", "type": "vertical", "refs": ["origin", "e28"]},
+            {"id": "c26", "type": "distanceY", "refs": ["origin", "e28"], "value": "-Lc - hc", "driving": true},
+            {"id": "c27", "type": "coincident", "refs": ["e20", "e22"]},
+            {"id": "c28", "type": "coincident", "refs": ["e23", "e25"]},
+            {"id": "c29", "type": "coincident", "refs": ["e26", "e28"]},
+            {"id": "c30", "type": "coincident", "refs": ["e29", "e19"]}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "revolve",
+          "name": "Вращение2",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

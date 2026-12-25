@@ -1,7 +1,10 @@
-// Sketch primitives: generators of polygon and star groups (spec/sketch.md §2.6.4, S4-SKT-003).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "sketch/primitives.h"
 
-#include "base/constants.h"
+#include "base_geom/constants.h"
 
 #include <cmath>
 
@@ -32,6 +35,17 @@ struct Gen {
         e.center = "@" + center, e.r = r, e.construction = true;
         out.push_back({role, e, std::nullopt});
     }
+    void line(const std::string& role, const std::string& a, const std::string& b, bool construction) {
+        line(role, a, b);
+        out.back().entity->construction = construction;
+    }
+    void arc(const std::string& role, const std::string& c, const std::string& s, const std::string& e, bool construction = false) {
+        Entity a;
+        a.id = "@" + role;
+        a.type = EntityType::Arc;
+        a.center = "@" + c, a.start = "@" + s, a.end = "@" + e, a.construction = construction;
+        out.push_back({role, a, std::nullopt});
+    }
     Constraint& con(const std::string& role, const std::string& type, std::vector<std::string> refs) {
         Constraint c;
         c.id = "@" + role;
@@ -48,7 +62,7 @@ const Entity* memberEntity(const SketchData& s, const Group& g, const std::strin
     return m ? s.findEntity(m->id) : nullptr;
 }
 
-}  // namespace
+}
 
 std::optional<PrimitivePlacement> polygonPlacement(const SketchData& s, const Group& old) {
     const Entity* c = memberEntity(s, old, "center");
@@ -104,7 +118,6 @@ std::vector<GroupItem> polygonItems(const SketchData& s, const Group* old, const
     for (int i = 0; i < n; ++i) g.con("onCircle" + std::to_string(i), "pointOnObject", {"side" + std::to_string(i) + "/p1", vertexCircle});
     for (int i = 1; i < n; ++i) g.con("equal" + std::to_string(i), "equal", {"side0", "side" + std::to_string(i)});
     if (!p.inscribed) {
-        // Vertices counterclockwise — the center is to the left of side 0: branch side = +1 (sketch.md §2.2).
         Constraint& t = g.con("tangent", "tangent", {"side0", "circle"});
         Branch b;
         b.kind = Branch::Kind::Side;
@@ -149,4 +162,138 @@ std::vector<GroupItem> starItems(const SketchData& s, const Group* old, const St
     return g.out;
 }
 
-}  // namespace construe::sketch
+std::optional<PrimitivePlacement> slotPlacement(const SketchData& s, const Group& old, bool arc) {
+    const Entity* c = memberEntity(s, old, "center");
+    const Entity* axis = memberEntity(s, old, "axis");
+    if (!c || !axis || (axis->type == EntityType::Arc) != arc) return std::nullopt;
+    if (arc) {
+        const Entity* a = s.findEntity(axis->start);
+        if (!a) return std::nullopt;
+        const double dx = a->x - c->x, dy = a->y - c->y;
+        return PrimitivePlacement{c->x, c->y, std::hypot(dx, dy), std::atan2(dy, dx)};
+    }
+    const Entity* a = s.findEntity(axis->p1);
+    const Entity* b = s.findEntity(axis->p2);
+    if (!a || !b) return std::nullopt;
+    return PrimitivePlacement{c->x, c->y, 0, std::atan2(b->y - a->y, b->x - a->x)};
+}
+
+std::string slotFits(bool arc, double width, double length, double radius) {
+    if (!arc) return {};
+    if (!(radius > width / 2)) return "width";
+    const double phi = length / radius;
+    if (!(phi < 2 * PI) || (phi > PI && !(2 * radius * std::sin(phi / 2) > width))) return "length";
+    return {};
+}
+
+std::vector<GroupItem> slotItems(const SketchData& s, const Group* old, const SlotParams& p) {
+    PrimitivePlacement at = p.start;
+    at.size = p.radius;
+    if (old)
+        if (auto cur = slotPlacement(s, *old, p.arc)) at = *cur;
+    const double r = p.width / 2;
+    Gen g;
+    auto dims = [&](const char* lengthType) {
+        Constraint& w = g.con("width", "diameter", {"cap1"});
+        w.value = p.widthText, w.driving = true;
+        Constraint& l = g.con("length", lengthType, {"axis"});
+        l.value = p.lengthText, l.driving = true;
+    };
+    auto side = [](Constraint& c, int sd) {
+        Branch b;
+        b.kind = Branch::Kind::Side;
+        b.side = sd;
+        c.branch = b;
+    };
+    auto contact = [](Constraint& c, const char* kind) {
+        Branch b;
+        b.kind = Branch::Kind::Contact;
+        b.contact = kind;
+        c.branch = b;
+    };
+    if (!p.arc) {
+        const double ux = std::cos(at.angle), uy = std::sin(at.angle), nx = -uy, ny = ux, h = p.length / 2;
+        const double c1x = at.x - h * ux, c1y = at.y - h * uy, c2x = at.x + h * ux, c2y = at.y + h * uy;
+        g.point("axis/p1", c1x, c1y);
+        g.point("axis/p2", c2x, c2y);
+        g.line("axis", "axis/p1", "axis/p2", true);
+        g.point("center", at.x, at.y);
+        g.point("cap1/c", c1x, c1y);
+        g.point("cap1/s", c1x + r * nx, c1y + r * ny);
+        g.point("cap1/e", c1x - r * nx, c1y - r * ny);
+        g.arc("cap1", "cap1/c", "cap1/s", "cap1/e");
+        g.point("cap2/c", c2x, c2y);
+        g.point("cap2/s", c2x - r * nx, c2y - r * ny);
+        g.point("cap2/e", c2x + r * nx, c2y + r * ny);
+        g.arc("cap2", "cap2/c", "cap2/s", "cap2/e");
+        g.point("side1/p1", c1x - r * nx, c1y - r * ny);
+        g.point("side1/p2", c2x - r * nx, c2y - r * ny);
+        g.line("side1", "side1/p1", "side1/p2");
+        g.point("side2/p1", c2x + r * nx, c2y + r * ny);
+        g.point("side2/p2", c1x + r * nx, c1y + r * ny);
+        g.line("side2", "side2/p1", "side2/p2");
+        g.con("mid", "midpoint", {"center", "axis"});
+        g.con("cap1Center", "coincident", {"cap1/c", "axis/p1"});
+        g.con("cap2Center", "coincident", {"cap2/c", "axis/p2"});
+        g.con("join1", "coincident", {"cap1/e", "side1/p1"});
+        g.con("join2", "coincident", {"side1/p2", "cap2/s"});
+        g.con("join3", "coincident", {"cap2/e", "side2/p1"});
+        g.con("join4", "coincident", {"side2/p2", "cap1/s"});
+        side(g.con("tan1", "tangent", {"side1", "cap1"}), 1);
+        side(g.con("tan2", "tangent", {"side1", "cap2"}), 1);
+        side(g.con("tan3", "tangent", {"side2", "cap2"}), 1);
+        side(g.con("tan4", "tangent", {"side2", "cap1"}), 1);
+        g.con("equal", "equal", {"cap1", "cap2"});
+        dims("length");
+        return g.out;
+    }
+    const double R = at.size, phi = p.length / R, a0 = at.angle, a1 = a0 + phi;
+    auto px = [&](double rad, double ang) { return at.x + rad * std::cos(ang); };
+    auto py = [&](double rad, double ang) { return at.y + rad * std::sin(ang); };
+    g.point("center", at.x, at.y);
+    g.point("axis/s", px(R, a0), py(R, a0));
+    g.point("axis/e", px(R, a1), py(R, a1));
+    g.arc("axis", "center", "axis/s", "axis/e", true);
+    g.point("outer/c", at.x, at.y);
+    g.point("outer/s", px(R + r, a0), py(R + r, a0));
+    g.point("outer/e", px(R + r, a1), py(R + r, a1));
+    g.arc("outer", "outer/c", "outer/s", "outer/e");
+    g.point("inner/c", at.x, at.y);
+    g.point("inner/s", px(R - r, a0), py(R - r, a0));
+    g.point("inner/e", px(R - r, a1), py(R - r, a1));
+    g.arc("inner", "inner/c", "inner/s", "inner/e");
+    g.point("cap1/c", px(R, a0), py(R, a0));
+    g.point("cap1/s", px(R - r, a0), py(R - r, a0));
+    g.point("cap1/e", px(R + r, a0), py(R + r, a0));
+    g.arc("cap1", "cap1/c", "cap1/s", "cap1/e");
+    g.point("cap2/c", px(R, a1), py(R, a1));
+    g.point("cap2/s", px(R + r, a1), py(R + r, a1));
+    g.point("cap2/e", px(R - r, a1), py(R - r, a1));
+    g.arc("cap2", "cap2/c", "cap2/s", "cap2/e");
+    g.point("rib1/p1", px(R - r, a0), py(R - r, a0));
+    g.point("rib1/p2", px(R + r, a0), py(R + r, a0));
+    g.line("rib1", "rib1/p1", "rib1/p2", true);
+    g.point("rib2/p1", px(R + r, a1), py(R + r, a1));
+    g.point("rib2/p2", px(R - r, a1), py(R - r, a1));
+    g.line("rib2", "rib2/p1", "rib2/p2", true);
+    g.con("outerCenter", "coincident", {"outer/c", "center"});
+    g.con("cap1Center", "coincident", {"cap1/c", "axis/s"});
+    g.con("cap2Center", "coincident", {"cap2/c", "axis/e"});
+    g.con("join1", "coincident", {"cap1/s", "inner/s"});
+    g.con("join2", "coincident", {"cap1/e", "outer/s"});
+    g.con("join3", "coincident", {"cap2/s", "outer/e"});
+    g.con("join4", "coincident", {"cap2/e", "inner/e"});
+    g.con("rib1a", "coincident", {"rib1/p1", "cap1/s"});
+    g.con("rib1b", "coincident", {"rib1/p2", "cap1/e"});
+    g.con("rib2a", "coincident", {"rib2/p1", "cap2/s"});
+    g.con("rib2b", "coincident", {"rib2/p2", "cap2/e"});
+    g.con("half1", "pointOnObject", {"cap1/c", "rib1"});
+    g.con("half2", "pointOnObject", {"cap2/c", "rib2"});
+    contact(g.con("tan1", "tangent", {"outer", "cap1"}), "Internal1");
+    contact(g.con("tan2", "tangent", {"outer", "cap2"}), "Internal1");
+    contact(g.con("tan3", "tangent", {"inner", "cap1"}), "External");
+    dims("arcLength");
+    return g.out;
+}
+
+}

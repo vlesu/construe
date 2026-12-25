@@ -1,0 +1,817 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "counterbored-screw",
+  "title": "Винт в цековке",
+  "description": "Винт с цилиндрической головкой ГОСТ Р ИСО 4762 или ГОСТ 11738 в цековке по ГОСТ 12876 (табл. 4; утопление головки по стандарту, заподлицо или с запасом) или на подрезке малой глубины, пружинная шайба ГОСТ 6402 по выбору; сквозные отверстия ГОСТ 11284, резьба в последней детали или гайка ГОСТ ISO 4032 с подрезкой под неё по ГОСТ 12876 (табл. 1) (solutions.md §12.8).",
+  "section": [
+    "Крепёж"
+  ],
+  "standards": [
+    "ГОСТ 12876-67",
+    "ГОСТ Р ИСО 4762-2012",
+    "ГОСТ 11738-84"
+  ],
+  "inputs": [
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Грань под головку"
+    },
+    {
+      "id": "hole",
+      "type": "cylinder",
+      "title": "Ось отверстия",
+      "optional": true
+    },
+    {
+      "id": "point",
+      "type": "point",
+      "title": "Точка",
+      "optional": true,
+      "face": "face"
+    },
+    {
+      "id": "nutFace",
+      "type": "face",
+      "title": "Грань под гайку",
+      "optional": true
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "hole",
+    "point": "point",
+    "packEnd": "nutFace",
+    "packEndRequired": [
+      [
+        [
+          "nutOn",
+          "=",
+          true
+        ]
+      ]
+    ]
+  },
+  "pack": {
+    "probe": "d"
+  },
+  "choices": [
+    {
+      "id": "screw",
+      "title": "Винт",
+      "type": "table",
+      "options": [
+        "screw4762",
+        "screw11738"
+      ],
+      "labels": [
+        "Винт ГОСТ Р ИСО 4762",
+        "Винт ГОСТ 11738"
+      ],
+      "default": "screw4762"
+    },
+    {
+      "id": "d",
+      "title": "Резьба",
+      "type": "value",
+      "from": {
+        "table": "$screw",
+        "column": "d"
+      },
+      "label": "M{value}",
+      "default": "8 mm"
+    },
+    {
+      "id": "head",
+      "title": "Опора головки",
+      "type": "list",
+      "options": [
+        "counterbore",
+        "spotface"
+      ],
+      "labels": [
+        "Цековка",
+        "Подрезка"
+      ],
+      "default": "counterbore"
+    },
+    {
+      "id": "recess",
+      "title": "Утопление головки",
+      "type": "list",
+      "options": [
+        "standard",
+        "flush"
+      ],
+      "labels": [
+        "По ГОСТ 12876 (с запасом)",
+        "Заподлицо"
+      ],
+      "default": "standard"
+    },
+    {
+      "id": "extra",
+      "title": "Дополнительное утопление",
+      "type": "length",
+      "default": "0 mm"
+    },
+    {
+      "id": "spring",
+      "title": "Пружинная шайба",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "id": "series",
+      "title": "Ряд отверстий",
+      "type": "list",
+      "options": [
+        "fine",
+        "normal"
+      ],
+      "labels": [
+        "Точный",
+        "Средний"
+      ],
+      "default": "normal"
+    },
+    {
+      "id": "nutOn",
+      "title": "Гайка",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "id": "spotNut",
+      "title": "Подрезка под гайку",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "id": "spotDepth",
+      "title": "Глубина подрезки",
+      "type": "length",
+      "default": "1 mm"
+    },
+    {
+      "id": "autoLength",
+      "title": "Подбирать длину автоматически",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "screwLength",
+      "title": "Длина, мм",
+      "type": "value",
+      "from": {
+        "table": "$screw",
+        "column": "l"
+      },
+      "label": "{value}",
+      "auto": {
+        "choice": "autoLength",
+        "row": "f"
+      }
+    }
+  ],
+  "tables": [
+    {
+      "id": "screw4762",
+      "title": "Винт ГОСТ Р ИСО 4762",
+      "library": "gost-r-iso-4762.screw"
+    },
+    {
+      "id": "screw11738",
+      "title": "Винт ГОСТ 11738",
+      "library": "gost-11738.screw"
+    },
+    {
+      "id": "nut4032",
+      "title": "Гайка ГОСТ ISO 4032",
+      "library": "gost-iso-4032.nut"
+    },
+    {
+      "id": "spring6402",
+      "title": "Шайба пружинная ГОСТ 6402 (Н)",
+      "library": "gost-6402-n.washer"
+    },
+    {
+      "id": "counterbores",
+      "title": "Цековки ГОСТ 12876, табл. 4",
+      "file": "counterbores-12876.csv"
+    },
+    {
+      "id": "spotfaces",
+      "title": "Опорные поверхности ГОСТ 12876, табл. 1",
+      "file": "spotfaces-12876.csv"
+    },
+    {
+      "id": "clearance",
+      "title": "Отверстия сквозные ГОСТ 11284",
+      "file": "clearance-holes.csv"
+    },
+    {
+      "id": "tapDrills",
+      "builtin": "tapDrills"
+    }
+  ],
+  "rules": [
+    {
+      "select": "fp",
+      "table": "$screw",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "let": "P",
+      "expr": "fp.P"
+    },
+    {
+      "select": "hole",
+      "table": "clearance",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "let": "dh",
+      "expr": "hole.normal"
+    },
+    {
+      "let": "dh",
+      "expr": "hole.fine",
+      "when": [
+        [
+          "series",
+          "=",
+          "fine"
+        ]
+      ]
+    },
+    {
+      "select": "cb",
+      "table": "counterbores",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "let": "hs",
+      "expr": "0 mm"
+    },
+    {
+      "select": "sw",
+      "table": "spring6402",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ],
+      "when": [
+        [
+          "spring",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "hs",
+      "expr": "sw.s",
+      "when": [
+        [
+          "spring",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "seat",
+      "expr": "cb.t + extra",
+      "when": [
+        [
+          "head",
+          "=",
+          "counterbore"
+        ],
+        [
+          "recess",
+          "=",
+          "standard"
+        ],
+        [
+          "spring",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "let": "seat",
+      "expr": "cb.t1 + extra",
+      "when": [
+        [
+          "head",
+          "=",
+          "counterbore"
+        ],
+        [
+          "recess",
+          "=",
+          "standard"
+        ],
+        [
+          "spring",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "seat",
+      "expr": "fp.k + hs + extra",
+      "when": [
+        [
+          "head",
+          "=",
+          "counterbore"
+        ],
+        [
+          "recess",
+          "=",
+          "flush"
+        ]
+      ]
+    },
+    {
+      "let": "seat",
+      "expr": "spotDepth",
+      "when": [
+        [
+          "head",
+          "=",
+          "spotface"
+        ]
+      ]
+    },
+    {
+      "let": "zHead",
+      "expr": "seat - hs"
+    },
+    {
+      "let": "nutSeat",
+      "expr": "pack.thickness"
+    },
+    {
+      "let": "nutSeat",
+      "expr": "pack.thickness - spotDepth",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          true
+        ],
+        [
+          "spotNut",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "select": "n",
+      "table": "nut4032",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "P",
+          "=",
+          "P"
+        ]
+      ],
+      "when": [
+        [
+          "nutOn",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "select": "sn",
+      "table": "spotfaces",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ],
+      "when": [
+        [
+          "nutOn",
+          "=",
+          true
+        ],
+        [
+          "spotNut",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "Lmin",
+      "expr": "pack.lastStart - zHead + d"
+    },
+    {
+      "let": "Lmin",
+      "expr": "nutSeat - zHead + n.h + 2 * P",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "select": "f",
+      "table": "$screw",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          ">=",
+          "Lmin"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "select": "f",
+      "table": "$screw",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          "=",
+          "screwLength"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoLength",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "check": "boltNut",
+      "fastener": "f",
+      "nut": "n"
+    },
+    {
+      "select": "td",
+      "table": "tapDrills",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "P",
+          "=",
+          "P"
+        ]
+      ],
+      "when": [
+        [
+          "nutOn",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "let": "tdepth",
+      "expr": "f.l - (pack.lastStart - zHead) + 2 * P",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          false
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "counterbore",
+      "type": "cut",
+      "title": "Цековка",
+      "parts": "packFirst",
+      "when": [
+        [
+          "head",
+          "=",
+          "counterbore"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "cb.D / 2",
+            "-1 mm"
+          ],
+          [
+            "cb.D / 2",
+            "seat"
+          ],
+          [
+            "0 mm",
+            "seat"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "spotHead",
+      "type": "cut",
+      "title": "Подрезка под головку",
+      "parts": "packFirst",
+      "when": [
+        [
+          "head",
+          "=",
+          "spotface"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "cb.D / 2",
+            "-1 mm"
+          ],
+          [
+            "cb.D / 2",
+            "seat"
+          ],
+          [
+            "0 mm",
+            "seat"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "holes",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "pack",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          true
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "pack.thickness + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.thickness + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "holesTop",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "packButLast",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          false
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "-1 mm"
+          ],
+          [
+            "dh / 2",
+            "pack.lastStart + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.lastStart + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "tapped",
+      "type": "cut",
+      "title": "Резьбовое отверстие",
+      "parts": "packLast",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          false
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "pack.lastStart - 1 mm"
+          ],
+          [
+            "td.drill / 2",
+            "pack.lastStart - 1 mm"
+          ],
+          [
+            "td.drill / 2",
+            "pack.lastStart + tdepth"
+          ],
+          [
+            "0 mm",
+            "pack.lastStart + tdepth"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "tdepth - 2 * P"
+      }
+    },
+    {
+      "id": "spotNut",
+      "type": "cut",
+      "title": "Подрезка под гайку",
+      "parts": "packLast",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          true
+        ],
+        [
+          "spotNut",
+          "=",
+          true
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "nutSeat"
+          ],
+          [
+            "sn.D / 2",
+            "nutSeat"
+          ],
+          [
+            "sn.D / 2",
+            "pack.thickness + 1 mm"
+          ],
+          [
+            "0 mm",
+            "pack.thickness + 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "screw",
+      "type": "part",
+      "title": "Винт",
+      "table": "$screw",
+      "row": "f",
+      "z": "zHead",
+      "direction": "out"
+    },
+    {
+      "id": "springHead",
+      "type": "part",
+      "title": "Шайба пружинная",
+      "table": "spring6402",
+      "row": "sw",
+      "z": "seat",
+      "direction": "out",
+      "when": [
+        [
+          "spring",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "nut",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut4032",
+      "row": "n",
+      "z": "nutSeat",
+      "direction": "in",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          true
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 12876-67",
+      "table": "Таблица 4 — counterbores-12876.csv (D, D1, t, t1, t2, t3); таблица 1 — spotfaces-12876.csv (D, D1)",
+      "note": "по тексту стандарта с Изменением № 4"
+    },
+    {
+      "standard": "ГОСТ 11284-75",
+      "table": "Таблица (ряды 1, 2, 3 — fine, normal, loose) — clearance-holes.csv"
+    },
+    {
+      "standard": "ГОСТ Р ИСО 4762-2012, ГОСТ 11738-84, ГОСТ ISO 4032-2014, ГОСТ 6402-70",
+      "note": "размеры крепежа — из пакетов библиотеки; свёрла под резьбу — hole-tables.json (ГОСТ 19257-73)"
+    }
+  ]
+}

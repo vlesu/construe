@@ -1,8 +1,17 @@
-// Sheet model: formulas, folding, regions and feature builders (spec/sheet.md §2–§4.6).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "sheet/sheet.h"
 
-#include "base/geom2.h"
-#include "base/ids.h"
+#include "base_geom/geom2.h"
+#include "base_ids/ids.h"
+#include "kernel/kernel_boolean.h"
+#include "kernel/kernel_build.h"
+#include "kernel/kernel_fwd.h"
+#include "kernel/kernel_mass.h"
+#include "kernel/kernel_measure.h"
+#include "kernel/kernel_topology.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,11 +31,9 @@ Vec3 lift(const Point2& p, double z) { return {p.x(), p.y(), z}; }
 std::string label(const std::string& feature, const std::string& tag) { return feature + ".sheet(" + tag + ")"; }
 std::string labelK(const std::string& feature, const std::string& tag, int k) { return label(feature, tag + std::to_string(k)); }
 
-// Counterclockwise sweep of an arc from a to b about c, in (0, 2π] (by the difference of direction angles).
 double ccwSweep(const Point2& c, const Point2& a, const Point2& b) {
     return geom2::ccwSweepPositive(angleOf(a - c), angleOf(b - c));
 }
-// Point q (on the arc's circle) within the half-open angular range [start, end) of the counterclockwise arc.
 bool onArc(const Seg& s, const Point2& q) {
     if (s.kind == Seg::Kind::Circle) return true;
     const double sweep = ccwSweep(s.c, s.a, s.b);
@@ -36,7 +43,6 @@ bool onArc(const Seg& s, const Point2& q) {
 
 double distToLine(const Point2& a, const Point2& b, const Point2& p) { return geom2::distToSegment(p, a, b); }
 
-// Polyline of a spline segment (§2.2): vertices at the flattening parameters, natural direction.
 std::vector<Point2> splinePolyline(const Seg& s) {
     const spline::Flat f = spline::expand(s.curve);
     std::vector<Point2> out;
@@ -65,14 +71,13 @@ void forEachSeg(const Region& r, Fn fn) {
         for (const auto& s : h) fn(s);
 }
 
-// Bounding box of a region (arcs — by their circles).
 Eigen::AlignedBox2d regionBox(const Region& r) {
     Eigen::AlignedBox2d b;
     forEachSeg(r, [&](const Seg& s) {
         if (s.kind == Seg::Kind::Line) {
             b.extend(s.a), b.extend(s.b);
         } else if (s.kind == Seg::Kind::Spline) {
-            for (const auto& q : s.curve.poles) b.extend(q);  // the curve lies in the convex hull of its poles
+            for (const auto& q : s.curve.poles) b.extend(q);
         } else {
             b.extend(Point2(s.c - Vec2(s.r, s.r))), b.extend(Point2(s.c + Vec2(s.r, s.r)));
         }
@@ -80,7 +85,6 @@ Eigen::AlignedBox2d regionBox(const Region& r) {
     return b;
 }
 
-// Unit vector of the arc start ordering: the counterclockwise arc from a to b passing through m.
 Seg arcThrough(const Point2& c, double r, const Point2& a, const Point2& b, const Point2& m, const std::string& lab) {
     Seg s;
     s.kind = Seg::Kind::Arc;
@@ -101,11 +105,40 @@ Seg line(const Point2& a, const Point2& b, const std::string& lab) {
     return s;
 }
 
+spline::Curve ellipseCurve(const kernel::Segment3& s, const Vec3& normal, bool full, const Transform3& toFlat) {
+    const Vec3 xd = s.xDir.normalized();
+    const Vec3 u = s.radius * xd, v = s.minorRadius * normal.normalized().cross(xd);
+    auto paramOf = [&](const Point3& q) {
+        const Vec3 d = q - s.center;
+        return std::atan2(d.dot(v) / v.squaredNorm(), d.dot(u) / u.squaredNorm());
+    };
+    const double t0 = full ? 0.0 : paramOf(s.start);
+    const double sweep = full ? 2 * PI : geom2::ccwSweepPositive(t0, paramOf(s.end));
+    const int k = std::max(1, int(std::ceil(sweep / (PI / 2) - 1e-9)));
+    const double phi = sweep / k, w = std::cos(phi / 2);
+    auto at = [&](double t, double scale) { return xy(toFlat * Point3(s.center + scale * (u * std::cos(t) + v * std::sin(t)))); };
+    spline::Curve c;
+    c.degree = 2;
+    for (int j = 0; j < k; ++j) {
+        const double tj = t0 + j * phi;
+        if (j == 0) c.poles.push_back(at(tj, 1)), c.weights.push_back(1);
+        c.poles.push_back(at(tj + phi / 2, 1 / w)), c.weights.push_back(w);
+        c.poles.push_back(at(tj + phi, 1)), c.weights.push_back(1);
+    }
+    if (full) c.poles.back() = c.poles.front();
+    for (int j = 0; j <= k; ++j) c.knots.push_back(j), c.mults.push_back(j == 0 || j == k ? 3 : 2);
+    return c;
+}
+
 Error profileError(const char* detail) { return Error("SHEET_PROFILE_INVALID").with("detail", std::string(detail)); }
 
-}  // namespace
+}
 
-// ---------------------------------------------------------------- formulas (§4.1, §4.2)
+namespace detail {
+spline::Curve ellipseNurbs(const kernel::Segment3& s, const Vec3& normal, bool full, const Transform3& toFlat) {
+    return ellipseCurve(s, normal, full, toFlat);
+}
+}
 
 double bendAllowance(double angle, double radius, const Params& p) { return angle * (radius + p.kFactor * p.thickness); }
 
@@ -118,8 +151,111 @@ double setback(Position pos, double angle, double radius, double thickness) {
     return 0;
 }
 
-Transform3 bendMotion(const Piece& b, double T) {
+double hemSetback(Position pos, double angle, double radius, double thickness) {
+    if (pos == Position::Edge) return 0;
+    const double rho = pos == Position::Inside ? radius + thickness : radius;
+    return angle >= PI / 2 ? rho : rho * std::sin(angle);
+}
+
+double jogMinHeight(double angle, double radius, double thickness) { return (2 * radius + thickness) * (1 - std::cos(angle)); }
+
+Plane flatSketchPlane(const Model& m) {
+    Plane p;
+    p.origin = m.root * Vec3(0, 0, m.params.thickness);
+    p.x = m.root.linear().col(0).normalized();
+    p.y = m.root.linear().col(1).normalized();
+    p.normal = m.root.linear().col(2).normalized();
+    return p;
+}
+
+PieceMap pieceMap(const Piece& p) {
+    if (p.kind == Piece::Kind::Wall) return PieceMap::Plane;
+    if (p.kind == Piece::Kind::Roll) return PieceMap::Roll;
+    return p.radius2 >= 0 && std::abs(p.radius2 - p.radius) > SHEET_CONE_TOL ? PieceMap::Cone : PieceMap::Cylinder;
+}
+
+Result<ConeZone> coneZone(const Piece& b, double T, double K) {
+    ConeZone z;
+    const double width = b.w1 - b.w0, dr = b.radius2 - b.radius;
+    if (!(std::abs(dr) < width * (1 - 1e-9))) return Error("SHEET_CONE_STEEP").withObject(b.feature);
+    z.alpha = std::asin(std::abs(dr) / width);
+    const double sa = std::sin(z.alpha), ca = std::cos(z.alpha);
+    const double n0 = b.radius + K * T * ca, n1 = b.radius2 + K * T * ca;
+    z.l0 = n0 / sa, z.l1 = n1 / sa;
+    z.e0 = dr > 0 ? b.axis : Vec2(-b.axis);
+    z.apex = b.origin + b.w0 * b.axis - z.l0 * z.e0;
+    const double c = (std::cos(b.angle) - sa * sa) / (ca * ca);
+    if (c < -1 + 1e-12) return Error("SHEET_CONE_ANGLE").withObject(b.feature).with("actual", b.angle).with("expected", PI - 2 * z.alpha);
+    z.psi = std::acos(std::min(1.0, c));
+    z.phi = z.psi * sa;
+    z.sgn = geom2::cross2(z.e0, b.out) > 0 ? 1.0 : -1.0;
+    return z;
+}
+
+ConeSector coneSector(const ConeZone& z) {
+    ConeSector c;
+    const double a = z.sgn * z.phi;
+    c.e1 = Vec2(std::cos(a) * z.e0.x() - std::sin(a) * z.e0.y(), std::sin(a) * z.e0.x() + std::cos(a) * z.e0.y());
+    c.P0 = z.apex + z.l0 * z.e0, c.P1 = z.apex + z.l1 * z.e0;
+    c.Q0 = z.apex + z.l0 * c.e1, c.Q1 = z.apex + z.l1 * c.e1;
+    return c;
+}
+
+Region coneSectorRegion(const ConeZone& z, const ConeSector& c, const std::string& atL0, const std::string& atW1, const std::string& atL1,
+                        const std::string& atW0) {
+    auto arc = [](const Point2& ctr, double rad, const Point2& a, const Point2& b, bool rev, const std::string& lab) {
+        Seg s;
+        s.kind = Seg::Kind::Arc;
+        s.c = ctr, s.r = rad, s.a = a, s.b = b, s.rev = rev, s.label = lab;
+        return s;
+    };
+    const bool ccw = z.sgn > 0;
+    Region r;
+    r.outer = {line(c.P0, c.P1, atL0), ccw ? arc(z.apex, z.l1, c.P1, c.Q1, false, atW1) : arc(z.apex, z.l1, c.Q1, c.P1, true, atW1),
+               line(c.Q1, c.Q0, atL1), ccw ? arc(z.apex, z.l0, c.P0, c.Q0, true, atW0) : arc(z.apex, z.l0, c.Q0, c.P0, false, atW0)};
+    return r;
+}
+
+namespace {
+
+Vec3 lift3(const Vec2& v) { return {v.x(), v.y(), 0}; }
+
+struct ConeAxis {
+    Point3 A;
+    Vec3 g, d;
+};
+ConeAxis coneAxis(const Piece& b, const ConeZone& z, double T, double K) {
+    const double sg = b.up ? 1.0 : -1.0, zn = b.up ? T - K * T : K * T;
+    ConeAxis c;
+    c.A = Point3(z.apex.x(), z.apex.y(), zn);
+    c.g = std::cos(z.alpha) * lift3(z.e0) + std::sin(z.alpha) * sg * Vec3::UnitZ();
+    const Vec3 u = Vec3(b.out.x(), b.out.y(), 0).cross(Vec3::UnitZ());
+    c.d = c.g.dot(sg * u) >= 0 ? c.g : Vec3(-c.g);
+    return c;
+}
+
+}
+
+Result<ConeTurn> coneTurn(const Piece& b, double T, double K) {
+    auto z = coneZone(b, T, K);
+    if (!z) return z.error();
+    const ConeAxis c = coneAxis(b, *z, T, K);
+    return ConeTurn{c.A, c.d, z->psi};
+}
+
+Transform3 bendMotion(const Piece& b, double T, double K) {
     const Vec3 out3(b.out.x(), b.out.y(), 0);
+    if (pieceMap(b) == PieceMap::Cone) {
+        if (auto z = coneZone(b, T, K)) {
+            const ConeAxis c = coneAxis(b, *z, T, K);
+            Transform3 M = Transform3::Identity();
+            M.translate(c.A);
+            M.rotate(Eigen::AngleAxisd(z->psi, c.d));
+            M.rotate(Eigen::AngleAxisd(-z->sgn * z->phi, Vec3::UnitZ()));
+            M.translate(-c.A);
+            return M;
+        }
+    }
     const Vec3 u = out3.cross(Vec3::UnitZ());
     const Vec3 q(b.origin.x(), b.origin.y(), b.up ? T + b.radius : -b.radius);
     Transform3 M = Transform3::Identity();
@@ -130,6 +266,43 @@ Transform3 bendMotion(const Piece& b, double T) {
     return M;
 }
 
+Result<ZoneDevelop> zoneDevelop(const Piece& b, double T, double K) {
+    ZoneDevelop d;
+    d.inner = -K * T, d.outer = (1 - K) * T;
+    const double sg = b.up ? 1.0 : -1.0;
+    const Vec3 out3 = lift3(b.out), axis3 = lift3(b.axis);
+    if (pieceMap(b) == PieceMap::Cone) {
+        auto z = coneZone(b, T, K);
+        if (!z) return z.error();
+        const ConeAxis c = coneAxis(b, *z, T, K);
+        const double sa = std::sin(z->alpha), ca = std::cos(z->alpha);
+        d.map.kind = kernel::DevelopMap::Kind::Cone;
+        d.map.halfAngle = z->alpha;
+        d.map.axis = c.g;
+        const bool atW1 = z->l1 > z->l0;
+        const double l = atW1 ? z->l1 : z->l0;
+        d.map.origin = c.A + l * ca * c.g;
+        d.map.radius = l * sa;
+        const Point2 p0 = b.origin + (atW1 ? b.w1 : b.w0) * b.axis;
+        const Point3 P0(p0.x(), p0.y(), c.A.z());
+        d.map.xRef = (P0 - d.map.origin).normalized();
+        d.frame.origin = Point3(p0.x(), p0.y(), 0);
+        d.frame.x = c.d.dot(c.g) > 0 ? out3 : Vec3(-out3);
+        d.frame.y = lift3(z->e0);
+    } else {
+        d.map.kind = kernel::DevelopMap::Kind::Cylinder;
+        d.map.origin = Point3(b.origin.x(), b.origin.y(), b.up ? T + b.radius : -b.radius);
+        d.map.axis = sg * out3.cross(Vec3::UnitZ());
+        d.map.xRef = Vec3(0, 0, -sg);
+        d.map.radius = b.radius + K * T;
+        d.frame.origin = Point3(b.origin.x(), b.origin.y(), 0);
+        d.frame.x = out3;
+        d.frame.y = -sg * axis3;
+    }
+    d.frame.normal = d.frame.x.cross(d.frame.y);
+    return d;
+}
+
 Transform3 fold(const Model& m, int piece) {
     std::vector<int> chain;
     int p = m.pieces.at(size_t(piece)).kind == Piece::Kind::Bend ? m.pieces[size_t(piece)].parent : piece;
@@ -138,9 +311,31 @@ Transform3 fold(const Model& m, int piece) {
         p = m.pieces[size_t(p)].parent;
     }
     Transform3 F = m.root;
-    for (auto it = chain.rbegin(); it != chain.rend(); ++it) F = F * bendMotion(m.pieces[size_t(*it)], m.params.thickness);
+    for (auto it = chain.rbegin(); it != chain.rend(); ++it) F = F * bendMotion(m.pieces[size_t(*it)], m.params.thickness, m.params.kFactor);
     return F;
 }
+
+BendReliefResolved resolveBendRelief(const BendRelief& r, double T) {
+    BendReliefResolved o;
+    o.on = r.on;
+    o.width = r.width > 0 ? r.width : SHEET_RELIEF_WIDTH_FACTOR * T;
+    o.bottomRadius = r.bottom ? std::min(r.bottomRadius > 0 ? r.bottomRadius : o.width / 2, o.width / 2) : 0.0;
+    o.depth = !r.straight ? 0.0 : r.depth >= 0 ? r.depth : std::max(0.0, SHEET_RELIEF_DEPTH_FACTOR * T - o.bottomRadius);
+    o.edgeRadius = r.edge ? (r.edgeRadius > 0 ? r.edgeRadius : SHEET_RELIEF_EDGE_RADIUS_FACTOR * T) : 0.0;
+    return o;
+}
+
+EdgeReliefResolved resolveEdgeRelief(const EdgeRelief& r, double T) {
+    EdgeReliefResolved o;
+    o.on = r.on;
+    o.width = r.width > 0 ? r.width : std::max(SHEET_PERF_RELIEF_FACTOR * T, SHEET_PERF_MIN_CUT);
+    o.gap = !r.overrun ? 0.0 : r.gap >= 0 ? r.gap : SHEET_PERF_GAP_FACTOR * T;
+    o.innerRadius = r.inner ? std::min(r.innerRadius > 0 ? r.innerRadius : o.width / 2, o.width) : 0.0;
+    o.edgeRadius = r.edge ? std::min(r.edgeRadius > 0 ? r.edgeRadius : SHEET_RELIEF_EDGE_RADIUS_FACTOR * T, std::max(0.0, o.width - o.innerRadius)) : 0.0;
+    return o;
+}
+
+double trimGap(const NeighbourTrim& t) { return t.gap >= 0 ? t.gap : SHEET_DEFAULT_GAP / 2; }
 
 Region bendRect(const Point2& origin, const Vec2& axis, const Vec2& out, double w0, double w1, double s0, double s1,
                 const std::string& atS0, const std::string& atS1, const std::string& atW0, const std::string& atW1) {
@@ -150,8 +345,6 @@ Region bendRect(const Point2& origin, const Vec2& axis, const Vec2& out, double 
                line(P(w0, s1), P(w0, s0), atW0)};
     return r;
 }
-
-// ---------------------------------------------------------------- regions
 
 std::optional<Region> regionFromProfile(const kernel::Profile& p, const Transform3& toFlat,
                                         const std::function<std::string(const std::string&)>& lab) {
@@ -186,6 +379,15 @@ std::optional<Region> regionFromProfile(const kernel::Profile& p, const Transfor
                     g.a = g.curve.poles.front(), g.b = g.curve.poles.back();
                     g.rev = s.reversed;
                     break;
+                case kernel::Segment3::Kind::Ellipse:
+                case kernel::Segment3::Kind::EllipseArc: {
+                    const bool full = s.kind == kernel::Segment3::Kind::Ellipse;
+                    g.kind = Seg::Kind::Spline;
+                    g.curve = ellipseCurve(s, p.plane.normal, full, toFlat);
+                    g.a = g.curve.poles.front(), g.b = g.curve.poles.back();
+                    g.rev = s.reversed;
+                    break;
+                }
                 default: return false;
             }
             out.push_back(g);
@@ -206,7 +408,7 @@ std::vector<double> lineCrossings(const Region& r, const Point2& o, const Vec2& 
     const Vec2 n = perp(dir);
     auto chord = [&](const Point2& a, const Point2& b) {
         const double da = (a - o).dot(n), db = (b - o).dot(n);
-        if ((da > 0) == (db > 0) || da == db) return;  // half-open by side: each vertex counted once
+        if ((da > 0) == (db > 0) || da == db) return;
         const double t = da / (da - db);
         out.push_back((a + t * (b - a) - o).dot(dir));
     };
@@ -217,7 +419,7 @@ std::vector<double> lineCrossings(const Region& r, const Point2& o, const Vec2& 
             for (size_t i = 0; i + 1 < pts.size(); ++i) chord(pts[i], pts[i + 1]);
             return;
         }
-        const double h = (s.c - o).dot(n);  // distance from the center to the line
+        const double h = (s.c - o).dot(n);
         if (std::abs(h) >= s.r) return;
         const double w = (s.c - o).dot(dir), dw = std::sqrt(s.r * s.r - h * h);
         for (double x : {w - dw, w + dw}) {
@@ -227,6 +429,16 @@ std::vector<double> lineCrossings(const Region& r, const Point2& o, const Vec2& 
     });
     std::sort(out.begin(), out.end());
     return out;
+}
+
+std::string nearestLabel(const Region& r, const Point2& p) {
+    std::string best;
+    double d = std::numeric_limits<double>::infinity();
+    forEachSeg(r, [&](const Seg& s) {
+        const double x = distToSeg(s, p);
+        if (x < d - SHEET_MATCH_TOL) d = x, best = s.label;
+    });
+    return best;
 }
 
 bool insideRegion(const Region& r, const Point2& p, double tol) {
@@ -251,12 +463,11 @@ bool insidePiece(const Piece& piece, const Point2& p, double tol) {
                     for (const auto& m : op.minus) in = in && !insideRegion(m, p, -1);
                 }
                 break;
+            case PieceOp::Kind::Bevel: break;
         }
     }
     return in;
 }
-
-// ---------------------------------------------------------------- base wall (§4.3)
 
 Status addPlate(Model& m, const kernel::Profile& profile, const Plane& frame, bool reverse, const std::string& F) {
     Transform3 root = Transform3::Identity();
@@ -279,7 +490,6 @@ Status addPlate(Model& m, const kernel::Profile& profile, const Plane& frame, bo
 
 Result<std::vector<ChainElem>> orderChain(const std::vector<ChainCurve>& curves) {
     if (curves.empty()) return profileError("empty");
-    // Ends: 2·i — curve i at a, 2·i + 1 — at b; clusters of coincident ends.
     const size_t n = curves.size();
     auto endPt = [&](size_t e) { return e % 2 == 0 ? curves[e / 2].a : curves[e / 2].b; };
     std::vector<int> cluster(2 * n, -1);
@@ -296,7 +506,6 @@ Result<std::vector<ChainElem>> orderChain(const std::vector<ChainCurve>& curves)
     }
     if (free.empty()) return profileError("closed");
     if (free.size() != 2) return profileError("branch");
-    // Start: the free end of the curve with the smaller ID; one curve — its end a.
     size_t start = free[0];
     const size_t c0 = free[0] / 2, c1 = free[1] / 2;
     if (c0 == c1) start = std::min(free[0], free[1]);
@@ -342,9 +551,8 @@ Status addOpenWall(Model& m, const std::vector<ChainElem>& chain, const Plane& f
         return e.sweep > 0 ? t : Vec2(-t);
     };
     auto angleBetween = [](const Vec2& a, const Vec2& b) { return std::atan2(cross2(a, b), a.dot(b)); };
-    // Bends: after line i (corner) or at arc i; turn φ.
     struct Bend {
-        size_t at;  // element index (line before the corner, or the arc)
+        size_t at;
         bool corner;
         double phi;
     };
@@ -370,7 +578,6 @@ Status addOpenWall(Model& m, const std::vector<ChainElem>& chain, const Plane& f
     for (const auto& b : bends) sum += b.phi;
     const bool left = side == Side::Inside ? sum >= 0 : side == Side::Outside ? sum < 0 : true;
     const double zs = side == Side::Mid ? T / 2 : 0;
-    // Bend radii and setbacks.
     struct BendGeom {
         bool up;
         double r, sb, theta;
@@ -393,7 +600,6 @@ Status addOpenWall(Model& m, const std::vector<ChainElem>& chain, const Plane& f
         }
         geom.push_back(g);
     }
-    // Wall lengths of lines.
     std::vector<double> length(n, 0);
     for (size_t i = 0; i < n; ++i) {
         if (chain[i].arc) continue;
@@ -403,7 +609,6 @@ Status addOpenWall(Model& m, const std::vector<ChainElem>& chain, const Plane& f
         if (L < SHEET_MIN_LENGTH) return profileError("short");
         length[i] = L;
     }
-    // Root fold (§4.3 item 6).
     const Vec2 d0 = dirOf(chain[0]);
     const Vec3 X = frame.x * d0.x() + frame.y * d0.y();
     const Vec2 l2 = perp(d0);
@@ -468,8 +673,6 @@ Status addOpenWall(Model& m, const std::vector<ChainElem>& chain, const Plane& f
     return okStatus();
 }
 
-// ---------------------------------------------------------------- flange (§4.4)
-
 std::optional<EdgeOnWall> edgeOnWall(const Model& m, const std::string& baseA, const std::string& baseB, const Point3& p1,
                                      const Point3& p2, const Vec3& nA, const Vec3& nB) {
     const double T = m.params.thickness;
@@ -510,10 +713,13 @@ std::optional<EdgeOnWall> edgeOnWall(const Model& m, const std::string& baseA, c
 Status addFlanges(Model& m, const std::vector<EdgeOnWall>& edges, const FlangeSpec& spec, const std::string& F) {
     const Params& P = m.params;
     const double T = P.thickness, theta = spec.angle, r = spec.radius;
-    if (spec.position != Position::Edge && theta >= PI - SHEET_ANGLE_TOL)
+    const bool hem = spec.hem != Hem::None;
+    if (!hem && spec.position != Position::Edge && theta >= PI - SHEET_ANGLE_TOL)
         return Error("SHEET_POSITION_ANGLE").with("actual", theta);
-    const double d = setback(spec.position, theta, r, T);
+    const double d = hem ? hemSetback(spec.position, theta, r, T) : setback(spec.position, theta, r, T);
     const double ba = bendAllowance(theta, r, P);
+    const bool cone = !hem && spec.radius2 >= 0 && std::abs(spec.radius2 - r) > SHEET_CONE_TOL;
+    const double d2 = cone ? setback(spec.position, theta, spec.radius2, T) : d;
     const size_t n = edges.size();
     std::vector<double> cs(n, 0), ce(n, 0);
     std::vector<bool> sharedS(n, false), sharedE(n, false);
@@ -525,14 +731,15 @@ Status addFlanges(Model& m, const std::vector<EdgeOnWall>& edges, const FlangeSp
                     const Point2& pi = ei == 0 ? edges[i].q1 : edges[i].q2;
                     const Point2& pj = ej == 0 ? edges[j].q1 : edges[j].q2;
                     if ((pi - pj).norm() > SHEET_MATCH_TOL) continue;
-                    const double c = d + spec.gap / 2;
+                    const double c = (ei == 0 ? d : d2) / 2 + (ej == 0 ? d : d2) / 2 + spec.gap / 2;
                     (ei == 0 ? cs[i] : ce[i]) += c;
                     (ej == 0 ? cs[j] : ce[j]) += c;
                     (ei == 0 ? sharedS : sharedE)[i] = true;
                     (ej == 0 ? sharedS : sharedE)[j] = true;
                 }
         }
-    const double wr = P.widthOfRelief(), dr = P.depthOfRelief(), M = SHEET_TOOL_MARGIN;
+    const BendReliefResolved rel = resolveBendRelief(spec.relief, T);
+    const double wr = rel.width, M = SHEET_TOOL_MARGIN;
     for (size_t i = 0; i < n; ++i) {
         const EdgeOnWall& e = edges[i];
         const int k = int(i) + 1;
@@ -542,26 +749,56 @@ Status addFlanges(Model& m, const std::vector<EdgeOnWall>& edges, const FlangeSp
         if (w1 - w0 <= SHEET_MIN_LENGTH) return Error("SHEET_FLANGE_TOO_SHORT").with("name", e.name);
         auto Pt = [&](double w, double s) { return Point2(e.q1 + w * axis + s * e.out); };
         Piece& parent = m.pieces[size_t(e.piece)];
-        if (d > 0)
+        if (cone && (d > 0 || d2 > 0)) {
+            Region tr;
+            tr.outer = {line(Pt(w0, -d), Pt(w1, -d2), labelK(F, "tc", k)), line(Pt(w1, -d2), Pt(w1, M), labelK(F, "tr", k)),
+                        line(Pt(w1, M), Pt(w0, M), labelK(F, "to", k)), line(Pt(w0, M), Pt(w0, -d), labelK(F, "tl", k))};
+            parent.ops.push_back({PieceOp::Kind::Subtract, tr});
+        } else if (d > 0) {
             parent.ops.push_back({PieceOp::Kind::Subtract, bendRect(e.q1, axis, e.out, w0, w1, -d, M, labelK(F, "tc", k), labelK(F, "to", k),
                                                   labelK(F, "tl", k), labelK(F, "tr", k))});
-        // Reliefs at ends inside the edge that are not shared corners.
-        auto relief = [&](double wa, double wb, const std::string& tag) {
+        }
+        auto relief = [&](double wa, double wb, const std::string& tag, bool flareAtA, double dEnd) {
+            if (!rel.on) return;
             auto lab = [&](int j) { return label(F, tag + std::to_string(k) + "_" + std::to_string(j)); };
-            const double sBottom = -d - dr;
-            if (spec.relief == Relief::Rect) {
-                parent.ops.push_back({PieceOp::Kind::Subtract, bendRect(e.q1, axis, e.out, wa, wb, sBottom, M, lab(1), lab(3), lab(4), lab(2))});
-            } else if (spec.relief == Relief::Round) {
-                const double sc = sBottom + wr / 2;
-                Region rg;
-                rg.outer = {line(Pt(wb, M), Pt(wa, M), lab(1)), line(Pt(wa, M), Pt(wa, sc), lab(2)),
-                            arcThrough(Pt((wa + wb) / 2, sc), wr / 2, Pt(wa, sc), Pt(wb, sc), Pt((wa + wb) / 2, sBottom), lab(3)),
-                            line(Pt(wb, sc), Pt(wb, M), lab(4))};
-                parent.ops.push_back({PieceOp::Kind::Subtract, rg});
+            const double rd = rel.bottomRadius, sb = -dEnd - rel.depth;
+            const double rk = rel.edgeRadius > 0 && rel.edgeRadius <= dEnd + rel.depth + 1e-12 ? rel.edgeRadius : 0.0;
+            const double tol = SHEET_MATCH_TOL;
+            const std::string top = rd > 0 ? lab(1) : lab(3), sideA = rd > 0 ? lab(2) : lab(4), bottom = rd > 0 ? lab(3) : lab(1),
+                              sideB = rd > 0 ? lab(4) : lab(2), flare = lab(5);
+            const double r2 = std::sqrt(0.5);
+            Region rg;
+            auto& o = rg.outer;
+            auto add = [&](const Seg& sg) {
+                if (sg.kind != Seg::Kind::Line || (sg.b - sg.a).norm() > tol) o.push_back(sg);
+            };
+            if (!flareAtA && rk > 0) {
+                add(line(Pt(wb + rk, M), Pt(wb + rk, 0), flare));
+                add(arcThrough(Pt(wb + rk, -rk), rk, Pt(wb + rk, 0), Pt(wb, -rk), Pt(wb + rk - rk * r2, -rk + rk * r2), flare));
+                add(line(Pt(wb, -rk), Pt(wb, sb), sideB));
+            } else {
+                add(line(Pt(wb, M), Pt(wb, sb), sideB));
             }
+            if (rd > 0) {
+                add(arcThrough(Pt(wb - rd, sb), rd, Pt(wb, sb), Pt(wb - rd, sb - rd), Pt(wb - rd + rd * r2, sb - rd * r2), bottom));
+                add(line(Pt(wb - rd, sb - rd), Pt(wa + rd, sb - rd), bottom));
+                add(arcThrough(Pt(wa + rd, sb), rd, Pt(wa + rd, sb - rd), Pt(wa, sb), Pt(wa + rd - rd * r2, sb - rd * r2), bottom));
+            } else {
+                add(line(Pt(wb, sb), Pt(wa, sb), bottom));
+            }
+            if (flareAtA && rk > 0) {
+                add(line(Pt(wa, sb), Pt(wa, -rk), sideA));
+                add(arcThrough(Pt(wa - rk, -rk), rk, Pt(wa, -rk), Pt(wa - rk, 0), Pt(wa - rk + rk * r2, -rk + rk * r2), flare));
+                add(line(Pt(wa - rk, 0), Pt(wa - rk, M), flare));
+                add(line(Pt(wa - rk, M), Pt(wb, M), top));
+            } else {
+                add(line(Pt(wa, sb), Pt(wa, M), sideA));
+                add(line(Pt(wa, M), Pt(!flareAtA && rk > 0 ? wb + rk : wb, M), top));
+            }
+            parent.ops.push_back({PieceOp::Kind::Subtract, rg});
         };
-        if (!sharedS[i] && w0 > SHEET_MATCH_TOL) relief(w0 - wr, w0, "rl");
-        if (!sharedE[i] && w1 < len - SHEET_MATCH_TOL) relief(w1, w1 + wr, "rr");
+        if (!sharedS[i] && w0 > SHEET_MATCH_TOL) relief(w0 - wr, w0, "rl", true, d);
+        if (!sharedE[i] && w1 < len - SHEET_MATCH_TOL) relief(w1, w1 + wr, "rr", false, d2);
         Piece b;
         b.kind = Piece::Kind::Bend;
         b.feature = F;
@@ -588,77 +825,97 @@ Status addFlanges(Model& m, const std::vector<EdgeOnWall>& edges, const FlangeSp
         w.parent = int(m.pieces.size());
         w.region = bendRect(b.origin, axis, e.out, w0, w1, ba, ba + spec.length, labelK(F, "n", k), labelK(F, "e", k),
                             labelK(F, "l", k), labelK(F, "r", k));
+        if (cone) {
+            const Point2 A0 = Pt(w0, -d), A1 = Pt(w1, -d2);
+            b.origin = A0;
+            b.axis = (A1 - A0).normalized();
+            b.out = Vec2(b.axis.y(), -b.axis.x());
+            b.w0 = 0, b.w1 = (A1 - A0).norm();
+            b.radius2 = spec.radius2;
+            auto z = coneZone(b, T, P.kFactor);
+            if (!z) return z.error();
+            const ConeSector cs2 = coneSector(*z);
+            b.ba = z->phi * z->l0;
+            b.region = coneSectorRegion(*z, cs2, b.faceS, b.faceR, b.faceE, b.faceL);
+            const Vec2 nrm = z->sgn * perp(cs2.e1);
+            w.region.outer = {line(cs2.Q0, cs2.Q1, labelK(F, "n", k)), line(cs2.Q1, Point2(cs2.Q1 + spec.length * nrm), labelK(F, "r", k)),
+                              line(Point2(cs2.Q1 + spec.length * nrm), Point2(cs2.Q0 + spec.length * nrm), labelK(F, "e", k)),
+                              line(Point2(cs2.Q0 + spec.length * nrm), cs2.Q0, labelK(F, "l", k))};
+            w.region.holes.clear();
+        }
         w.faceA = labelK(F, "a", k);
         w.faceB = labelK(F, "b", k);
         m.pieces.push_back(std::move(b));
-        m.pieces.push_back(std::move(w));
+        if (spec.hem != Hem::Rolled) m.pieces.push_back(std::move(w));
     }
-    m.flanges.push_back({F, spec, edges});  // the source of pattern and mirror copies (§4.6д)
+    m.flanges.push_back({F, spec, edges});
     return okStatus();
 }
 
-// ---------------------------------------------------------------- walls by plane (§4.5, §4.6)
-
-std::optional<int> wallOnPlane(const Model& m, const Plane& plane, const Point3& probe) {
-    const double T = m.params.thickness;
+namespace {
+template <class Fn>
+void forEachParallelWall(const Model& m, const Vec3& normal, Fn fn) {
     for (size_t i = 0; i < m.pieces.size(); ++i) {
         const Piece& pc = m.pieces[i];
         if (pc.kind != Piece::Kind::Wall) continue;
         const Transform3 F = fold(m, int(i));
-        if (1 - std::abs((F.linear() * Vec3::UnitZ()).dot(plane.normal)) > SHEET_PARALLEL_TOL) continue;
-        const Transform3 inv = F.inverse();
-        const double z = (inv * plane.origin).z();
-        if (std::abs(z) > SHEET_MATCH_TOL && std::abs(z - T) > SHEET_MATCH_TOL) continue;
-        if (insidePiece(pc, xy(inv * probe), SHEET_MATCH_TOL)) return int(i);
+        if (1 - std::abs((F.linear() * Vec3::UnitZ()).dot(normal)) > SHEET_PARALLEL_TOL) continue;
+        if (fn(int(i), pc, F, F.inverse())) return;
     }
-    return std::nullopt;
+}
+}
+
+std::optional<int> wallOnPlane(const Model& m, const Plane& plane, const Point3& probe) {
+    const double T = m.params.thickness;
+    std::optional<int> out;
+    forEachParallelWall(m, plane.normal, [&](int i, const Piece& pc, const Transform3&, const Transform3& inv) {
+        const double z = (inv * plane.origin).z();
+        if (std::abs(z) > SHEET_MATCH_TOL && std::abs(z - T) > SHEET_MATCH_TOL) return false;
+        if (!insidePiece(pc, xy(inv * probe), SHEET_MATCH_TOL)) return false;
+        out = i;
+        return true;
+    });
+    return out;
 }
 
 std::optional<int> wallUnder(const Model& m, const Vec3& normal, const Point3& probe) {
     const double T = m.params.thickness;
     std::optional<int> best;
     double bestD = 0;
-    for (size_t i = 0; i < m.pieces.size(); ++i) {
-        const Piece& pc = m.pieces[i];
-        if (pc.kind != Piece::Kind::Wall) continue;
-        const Transform3 F = fold(m, int(i));
-        if (1 - std::abs((F.linear() * Vec3::UnitZ()).dot(normal)) > SHEET_PARALLEL_TOL) continue;
-        const Vec3 q = F.inverse() * probe;
-        if (!insidePiece(pc, xy(q), SHEET_MATCH_TOL)) continue;
+    forEachParallelWall(m, normal, [&](int i, const Piece& pc, const Transform3&, const Transform3& inv) {
+        const Vec3 q = inv * probe;
+        if (!insidePiece(pc, xy(q), SHEET_MATCH_TOL)) return false;
         const double dist = std::abs(q.z() - T / 2);
-        if (!best || dist < bestD - SHEET_MATCH_TOL) best = int(i), bestD = dist;
-    }
+        if (!best || dist < bestD - SHEET_MATCH_TOL) best = i, bestD = dist;
+        return false;
+    });
     return best;
 }
 
 std::vector<int> wallsAlong(const Model& m, const Vec3& normal, const Point3& probe, double lo, double hi) {
     const double T = m.params.thickness;
     std::vector<int> out;
-    for (size_t i = 0; i < m.pieces.size(); ++i) {
-        const Piece& pc = m.pieces[i];
-        if (pc.kind != Piece::Kind::Wall) continue;
-        const Transform3 F = fold(m, int(i));
-        if (1 - std::abs((F.linear() * Vec3::UnitZ()).dot(normal)) > SHEET_PARALLEL_TOL) continue;
-        const Vec3 q = F.inverse() * probe;
-        if (!insidePiece(pc, xy(q), SHEET_MATCH_TOL)) continue;
+    forEachParallelWall(m, normal, [&](int i, const Piece& pc, const Transform3& F, const Transform3& inv) {
+        const Vec3 q = inv * probe;
+        if (!insidePiece(pc, xy(q), SHEET_MATCH_TOL)) return false;
         const double s = normal.dot(F * Vec3(q.x(), q.y(), T / 2) - probe);
-        if (s >= lo - SHEET_MATCH_TOL && s <= hi + SHEET_MATCH_TOL) out.push_back(int(i));
-    }
+        if (s >= lo - SHEET_MATCH_TOL && s <= hi + SHEET_MATCH_TOL) out.push_back(i);
+        return false;
+    });
     return out;
 }
 
 std::optional<int> wallOfRim(const Model& m, const Vec3& axis, const Point3& facePoint) {
     const double T = m.params.thickness;
-    for (size_t i = 0; i < m.pieces.size(); ++i) {
-        const Piece& pc = m.pieces[i];
-        if (pc.kind != Piece::Kind::Wall) continue;
-        const Transform3 F = fold(m, int(i));
-        if (1 - std::abs((F.linear() * Vec3::UnitZ()).dot(axis.normalized())) > SHEET_PARALLEL_TOL) continue;
-        const Vec3 q = F.inverse() * facePoint;
-        if (q.z() < -SHEET_MATCH_TOL || q.z() > T + SHEET_MATCH_TOL) continue;
-        if (insidePiece(pc, xy(q), SHEET_MATCH_TOL)) return int(i);
-    }
-    return std::nullopt;
+    std::optional<int> out;
+    forEachParallelWall(m, axis.normalized(), [&](int i, const Piece& pc, const Transform3&, const Transform3& inv) {
+        const Vec3 q = inv * facePoint;
+        if (q.z() < -SHEET_MATCH_TOL || q.z() > T + SHEET_MATCH_TOL) return false;
+        if (!insidePiece(pc, xy(q), SHEET_MATCH_TOL)) return false;
+        out = i;
+        return true;
+    });
+    return out;
 }
 
 void addTab(Model& m, int wall, Region region, const std::string& feature) {
@@ -672,12 +929,32 @@ void addTab(Model& m, int wall, Region region, const std::string& feature) {
     m.pieces.push_back(std::move(p));
 }
 
-// ---------------------------------------------------------------- sketch bend (§4.5)
+namespace {
 
-Status addLineBend(const kernel::Kernel& k, Model& m, int wall, const Point2& q, const Vec2& a, bool fixedLeft, bool up,
-                   double angle, double radius, const std::string& F) {
+std::optional<Point2> attachmentOf(const Model& m, int wall) {
+    const int p = m.pieces.at(size_t(wall)).parent;
+    if (p < 0) return std::nullopt;
+    const Piece& z = m.pieces.at(size_t(p));
+    if (z.kind == Piece::Kind::Bend) return Point2(z.origin + z.ba * z.out + 0.5 * (z.w0 + z.w1) * z.axis);
+    return Point2(regionBox(z.region).center());
+}
+
+}
+
+bool lineBendKeepsLeft(const Model& m, int wall, const Point2& q, const Vec2& a, bool fixedLeft) {
+    const auto at = attachmentOf(m, wall);
+    if (!at) return fixedLeft;
+    const Vec2 toMoving = fixedLeft ? Vec2(-perp(a)) : perp(a);
+    return (*at - q).dot(toMoving) > 0 ? !fixedLeft : fixedLeft;
+}
+
+Status addLineBend(const kernel::Kernel& k, Model& m, int wall, const Point2& q, const Vec2& a, bool fixedLeftAsked, bool up,
+                   double angle, double radius, const std::string& F, int bendNo, double radius2) {
     const Params& P = m.params;
-    const double T = P.thickness, ba = bendAllowance(angle, radius, P);
+    const double T = P.thickness, K = P.kFactor;
+    const bool cone = radius2 >= 0 && std::abs(radius2 - radius) > SHEET_CONE_TOL;
+    const double ba = cone ? 0.0 : bendAllowance(angle, radius, P);
+    const bool fixedLeft = lineBendKeepsLeft(m, wall, q, a, fixedLeftAsked);
     const Vec2 left = perp(a);
     const Vec2 out = fixedLeft ? Vec2(-left) : left;
     const Vec2 axis = perp(out);
@@ -688,90 +965,198 @@ Status addLineBend(const kernel::Kernel& k, Model& m, int wall, const Point2& q,
         ext = std::max({ext, (s.a - origin).norm(), (s.b - origin).norm(), (s.c - origin).norm() + s.r});
     });
     const double BIG = 2 * ext + 1;
-    // Rectangle check in strip coordinates (x — s along out, y — w along axis; §4.5 item 3).
     Transform3 G = Transform3::Identity();
     G.linear().row(0) = Vec3(out.x(), out.y(), 0);
     G.linear().row(1) = Vec3(axis.x(), axis.y(), 0);
     G.linear().row(2) = Vec3::UnitZ();
     G.translation() = -(G.linear() * lift(origin, 0));
-    const Transform3 toFlat = G.inverse();  // strip coordinates → flat
+    const Transform3 toFlat = G.inverse();
     Piece probe = W;
     probe.parent = -1;
     Model mm;
     mm.params = P;
-    mm.root = toFlat.inverse();  // flat → strip coordinates
+    mm.root = toFlat.inverse();
     mm.pieces = {probe};
     const double bandW = std::max(ba, 1e-3);
     auto solid = buildPieces(k, mm, true, [](const kernel::OpResult& r, const std::vector<std::vector<std::string>>&) {
         return std::vector<std::string>(r.history.faceOrigins.size());
     });
     if (!solid || solid->empty()) return Error("SHEET_BEND_NO_WALL");
-    kernel::Profile band;
-    band.plane.origin = Point3(0, 0, -SHEET_TOOL_MARGIN);
-    auto addL = [&](Point2 p1, Point2 p2, const char* id) {
-        kernel::Segment3 s;
-        s.id = id;
-        s.p1 = lift(p1, -SHEET_TOOL_MARGIN);
-        s.p2 = lift(p2, -SHEET_TOOL_MARGIN);
-        band.outer.segments.push_back(s);
+    auto volumeIn = [&](std::vector<Point2> poly) -> Result<double> {
+        double area2 = 0;
+        for (size_t i = 0; i < poly.size(); ++i) area2 += geom2::cross2(poly[i], poly[(i + 1) % poly.size()]);
+        if (area2 < 0) std::reverse(poly.begin(), poly.end());
+        kernel::Profile band;
+        band.plane.origin = Point3(0, 0, -SHEET_TOOL_MARGIN);
+        for (size_t i = 0; i < poly.size(); ++i) {
+            kernel::Segment3 s;
+            s.id = "s" + std::to_string(i + 1);
+            s.p1 = lift(poly[i], -SHEET_TOOL_MARGIN);
+            s.p2 = lift(poly[(i + 1) % poly.size()], -SHEET_TOOL_MARGIN);
+            band.outer.segments.push_back(s);
+        }
+        auto bandBody = kernel::build(k).extrude(band, kernel::Extent{kernel::Extent::Kind::Blind, T + 2 * SHEET_TOOL_MARGIN, {}}, false);
+        if (!bandBody) return bandBody.error();
+        auto inter = kernel::booleans(k).boolean(kernel::BoolKind::Intersect, solid->front().shape, bandBody->shape);
+        if (!inter || inter->shape.null() || kernel::topology(k).counts(inter->shape).solids == 0) return 0.0;
+        return kernel::mass(k).volume(inter->shape);
     };
-    addL({0, -BIG}, {bandW, -BIG}, "s1"), addL({bandW, -BIG}, {bandW, BIG}, "s2"), addL({bandW, BIG}, {0, BIG}, "s3"),
-        addL({0, BIG}, {0, -BIG}, "s4");
-    auto bandBody = k.extrude(band, kernel::Extent{kernel::Extent::Kind::Blind, T + 2 * SHEET_TOOL_MARGIN, {}}, false);
-    if (!bandBody) return bandBody.error();
-    auto inter = k.boolean(kernel::BoolKind::Intersect, solid->front().shape, bandBody->shape);
-    if (!inter || inter->shape.null() || k.counts(inter->shape).solids == 0) return Error("SHEET_BEND_NO_WALL");
-    const double V = k.massProperties(inter->shape).volume;
-    const BBox3 bb = k.bbox(inter->shape);
-    const double w0 = bb.min().y(), w1 = bb.max().y();
-    const double rect = (w1 - w0) * bandW * T;
-    if (!(V > 0) || std::abs(V - rect) > SHEET_AREA_REL_TOL * rect + 1e-9) return Error("SHEET_BEND_NOT_RECT");
-    // Children of the wall: on the moving side — re-parented; crossing the band — error.
+    double w0 = 0, w1 = 0;
+    {
+        kernel::Profile band;
+        band.plane.origin = Point3(0, 0, -SHEET_TOOL_MARGIN);
+        auto addL = [&](Point2 p1, Point2 p2, const char* id) {
+            kernel::Segment3 s;
+            s.id = id;
+            s.p1 = lift(p1, -SHEET_TOOL_MARGIN);
+            s.p2 = lift(p2, -SHEET_TOOL_MARGIN);
+            band.outer.segments.push_back(s);
+        };
+        addL({0, -BIG}, {bandW, -BIG}, "s1"), addL({bandW, -BIG}, {bandW, BIG}, "s2"), addL({bandW, BIG}, {0, BIG}, "s3"),
+            addL({0, BIG}, {0, -BIG}, "s4");
+        auto bandBody = kernel::build(k).extrude(band, kernel::Extent{kernel::Extent::Kind::Blind, T + 2 * SHEET_TOOL_MARGIN, {}}, false);
+        if (!bandBody) return bandBody.error();
+        auto inter = kernel::booleans(k).boolean(kernel::BoolKind::Intersect, solid->front().shape, bandBody->shape);
+        if (!inter || inter->shape.null() || kernel::topology(k).counts(inter->shape).solids == 0) return Error("SHEET_BEND_NO_WALL");
+        const double V = kernel::mass(k).volume(inter->shape);
+        const BBox3 bb = kernel::measure(k).bbox(inter->shape);
+        w0 = bb.min().y(), w1 = bb.max().y();
+        const double rect = (w1 - w0) * bandW * T;
+        if (!(V > 0) || std::abs(V - rect) > SHEET_AREA_REL_TOL * rect + 1e-9) return Error("SHEET_BEND_NOT_RECT");
+    }
+    Piece b;
+    b.kind = Piece::Kind::Bend;
+    b.feature = F;
+    b.parent = wall;
+    b.angle = angle;
+    b.up = up;
+    b.faceIn = labelK(F, "bi", bendNo);
+    b.faceOut = labelK(F, "bo", bendNo);
+    b.faceL = labelK(F, "bl", bendNo);
+    b.faceR = labelK(F, "br", bendNo);
+    b.faceS = labelK(F, "bs", bendNo);
+    b.faceE = labelK(F, "be", bendNo);
+    Point2 cutO0 = origin, cutO1 = origin + ba * out;
+    Vec2 cutA0 = axis, cutA1 = axis, cutN0 = out, cutN1 = out;
+    double BIGc = BIG;
+    if (!cone) {
+        b.origin = origin, b.axis = axis, b.out = out, b.w0 = w0, b.w1 = w1, b.ba = ba, b.radius = radius;
+        b.region = bendRect(origin, axis, out, w0, w1, 0, ba, b.faceS, b.faceE, b.faceL, b.faceR);
+    } else {
+        const bool startAtW0 = axis.dot(a) > 0;
+        const double rw0 = startAtW0 ? radius : radius2, rw1 = startAtW0 ? radius2 : radius;
+        const double Wd = w1 - w0, dr = rw1 - rw0;
+        if (!(std::abs(dr) < Wd * (1 - 1e-9))) return Error("SHEET_CONE_STEEP").withObject(F);
+        const double alpha = std::asin(std::abs(dr) / Wd), sa = std::sin(alpha), ca = std::cos(alpha);
+        const double m0 = (rw0 + K * T * ca) / sa, m1 = (rw1 + K * T * ca) / sa;
+        const Vec2 e = dr > 0 ? axis : Vec2(-axis);
+        const Point2 E0 = origin + w0 * axis;
+        const Point2 apex = E0 - m0 * e;
+        const double c = (std::cos(angle) - sa * sa) / (ca * ca);
+        if (c < -1 + 1e-12) return Error("SHEET_CONE_ANGLE").withObject(F).with("actual", angle).with("expected", PI - 2 * alpha);
+        const double psi = std::acos(std::min(1.0, c)), phi = psi * sa;
+        const double sgnE = geom2::cross2(e, out) > 0 ? 1.0 : -1.0;
+        auto rot = [](const Vec2& v, double t) {
+            return Vec2(std::cos(t) * v.x() - std::sin(t) * v.y(), std::sin(t) * v.x() + std::cos(t) * v.y());
+        };
+        const Vec2 e0 = rot(e, -sgnE * phi / 2), e1 = rot(e, sgnE * phi / 2);
+        const double cosH = std::cos(phi / 2), l0 = m0 / cosH, l1 = m1 / cosH;
+        bool beyond = false;
+        forEachSeg(W.region, [&](const Seg& s) {
+            for (const Point2& p : {s.a, s.b}) beyond = beyond || (p - apex).dot(e) < SHEET_MATCH_TOL;
+            if (s.kind == Seg::Kind::Arc) beyond = beyond || (s.c - apex).dot(e) - s.r < SHEET_MATCH_TOL;
+        });
+        if (beyond) return Error("SHEET_BEND_NOT_RECT").withObject(F).with("detail", std::string("apex"));
+        const Point2 A0 = apex + l0 * e0, A1 = apex + l1 * e0, B1 = apex + l1 * e1, B0 = apex + l0 * e1;
+        BIGc = ((apex - origin).norm() + BIG) / cosH + 1;
+        auto toStrip = [&](const Point2& p) {
+            const Vec3 v = G * lift(p, 0);
+            return Point2(v.x(), v.y());
+        };
+        auto Vw = volumeIn({toStrip(apex), toStrip(Point2(apex + BIGc * e0)), toStrip(Point2(apex + BIGc * e1))});
+        if (!Vw) return Vw.error();
+        const double quad = 0.5 * std::sin(phi) * std::abs(l1 * l1 - l0 * l0) * T;
+        if (!(*Vw > 0) || std::abs(*Vw - quad) > SHEET_AREA_REL_TOL * quad + 1e-9) return Error("SHEET_BEND_NOT_RECT");
+        const Vec2 axisB = dr > 0 ? e0 : Vec2(-e0), axis1 = dr > 0 ? e1 : Vec2(-e1);
+        auto rightOf = [](const Vec2& v) { return Vec2(v.y(), -v.x()); };
+        b.origin = A0, b.axis = axisB, b.out = rightOf(axisB), b.w0 = 0, b.w1 = Wd / cosH;
+        b.radius = l0 * sa - K * T * ca, b.radius2 = l1 * sa - K * T * ca;
+        b.ba = phi * l0;
+        Region r;
+        if (geom2::cross2(A1 - A0, B1 - A0) > 0)
+            r.outer = {line(A0, A1, b.faceS), line(A1, B1, b.faceR), line(B1, B0, b.faceE), line(B0, A0, b.faceL)};
+        else
+            r.outer = {line(A0, B0, b.faceL), line(B0, B1, b.faceE), line(B1, A1, b.faceR), line(A1, A0, b.faceS)};
+        b.region = std::move(r);
+        cutO0 = apex, cutO1 = apex, cutA0 = axisB, cutA1 = axis1, cutN0 = b.out, cutN1 = rightOf(axis1);
+    }
+    auto sideOf = [](const Point2& p, const Point2& o, const Vec2& n) { return (p - o).dot(n); };
+    auto onMoving = [&](const Point2& p) { return sideOf(p, cutO1, cutN1) > SHEET_MATCH_TOL; };
+    auto onFixed = [&](const Point2& p) { return sideOf(p, cutO0, cutN0) < -SHEET_MATCH_TOL; };
     const int bendIdx = int(m.pieces.size()), movingIdx = bendIdx + 1;
     std::vector<int> moving;
     for (size_t i = 0; i < m.pieces.size(); ++i) {
         const Piece& c = m.pieces[i];
         if (c.parent != wall || c.kind != Piece::Kind::Bend) continue;
-        const double s0 = (c.origin + c.w0 * c.axis - origin).dot(out), s1 = (c.origin + c.w1 * c.axis - origin).dot(out);
-        if (s0 > ba + SHEET_MATCH_TOL && s1 > ba + SHEET_MATCH_TOL) moving.push_back(int(i));
-        else if (!(s0 < -SHEET_MATCH_TOL && s1 < -SHEET_MATCH_TOL)) return Error("SHEET_BEND_CROSSES");
+        const Point2 p0 = c.origin + c.w0 * c.axis, p1 = c.origin + c.w1 * c.axis;
+        if (onMoving(p0) && onMoving(p1)) moving.push_back(int(i));
+        else if (!(onFixed(p0) && onFixed(p1))) return Error("SHEET_BEND_CROSSES");
     }
     for (int i : moving) m.pieces[size_t(i)].parent = movingIdx;
+    for (size_t i = 0; i < m.pieces.size(); ++i) {
+        Piece& c = m.pieces[i];
+        if (c.parent == wall && c.kind == Piece::Kind::Wall && onMoving(Point2(regionBox(c.region).center()))) c.parent = movingIdx;
+    }
+    for (auto& c : m.corners)
+        if (c.piece == wall && onMoving(c.at)) c.piece = movingIdx;
+    for (auto& h : m.holeForms)
+        if (h.wall == wall && onMoving(h.at)) h.wall = movingIdx;
+    for (auto& f : m.forms)
+        if (f.wall == wall && onMoving(f.at)) f.wall = movingIdx;
     auto lab = [&](const char* tag, int j) { return label(F, std::string(tag) + "_" + std::to_string(j)); };
+    const std::string c1 = "c" + std::to_string(2 * bendNo - 1), c2 = "c" + std::to_string(2 * bendNo);
     Piece fixedPart = W;
-    fixedPart.ops.push_back({PieceOp::Kind::Intersect, bendRect(origin, axis, out, -BIG, BIG, -BIG, 0, lab("c1", 1), lab("c1", 3), lab("c1", 4), lab("c1", 2))});
+    fixedPart.ops.push_back({PieceOp::Kind::Intersect, bendRect(cutO0, cutA0, cutN0, -BIGc, BIGc, -BIGc, 0, lab(c1.c_str(), 1),
+                                                                lab(c1.c_str(), 3), lab(c1.c_str(), 4), lab(c1.c_str(), 2))});
     Piece movingPart = W;
     movingPart.parent = bendIdx;
-    movingPart.ops.push_back({PieceOp::Kind::Intersect, bendRect(origin, axis, out, -BIG, BIG, ba, BIG, lab("c2", 1), lab("c2", 3), lab("c2", 4), lab("c2", 2))});
-    Piece b;
-    b.kind = Piece::Kind::Bend;
-    b.feature = F;
-    b.parent = wall;
-    b.origin = origin;
-    b.axis = axis;
-    b.out = out;
-    b.w0 = w0;
-    b.w1 = w1;
-    b.ba = ba;
-    b.angle = angle;
-    b.radius = radius;
-    b.up = up;
-    b.faceIn = label(F, "bi1");
-    b.faceOut = label(F, "bo1");
-    b.faceL = label(F, "bl1");
-    b.faceR = label(F, "br1");
-    b.faceS = label(F, "bs1");
-    b.faceE = label(F, "be1");
-    b.region = bendRect(origin, axis, out, w0, w1, 0, ba, b.faceS, b.faceE, b.faceL, b.faceR);
+    movingPart.ops.push_back({PieceOp::Kind::Intersect, bendRect(cutO1, cutA1, cutN1, -BIGc, BIGc, 0, BIGc, lab(c2.c_str(), 1),
+                                                                 lab(c2.c_str(), 3), lab(c2.c_str(), 4), lab(c2.c_str(), 2))});
     m.pieces[size_t(wall)] = std::move(fixedPart);
     m.pieces.push_back(std::move(b));
     m.pieces.push_back(std::move(movingPart));
     return okStatus();
 }
 
-void addCut(Model& m, Region region, const std::string& feature, int wall) { m.cuts.push_back({std::move(region), feature, wall}); }
+Status addJog(const kernel::Kernel& k, Model& m, int wall, const Point2& p1, const Point2& p2, bool fixedLeft, bool up,
+              double angle, double radius, double height, std::optional<Position> position, const std::string& F) {
+    const Params& P = m.params;
+    const double T = P.thickness, ba = bendAllowance(angle, radius, P);
+    const Piece& W = m.pieces.at(size_t(wall));
+    auto strictlyInside = [&](const Point2& p) {
+        const double e = 10 * SHEET_MATCH_TOL;
+        for (const Vec2& v : {Vec2(0, 0), Vec2(e, 0), Vec2(-e, 0), Vec2(0, e), Vec2(0, -e)})
+            if (!insidePiece(W, Point2(p + v), -1)) return false;
+        return true;
+    };
+    if (strictlyInside(p1) || strictlyInside(p2)) return Error("SHEET_JOG_LINE");
+    const double hmin = jogMinHeight(angle, radius, T);
+    const double mid = (height - hmin) / std::sin(angle);
+    if (mid < 0) return Error("SHEET_JOG_HEIGHT").with("actual", height).with("expected", hmin);
+    const Vec2 a = (p2 - p1).normalized();
+    const Vec2 out = fixedLeft ? Vec2(-perp(a)) : perp(a);
+    const double s1 = position ? -setback(*position, angle, radius, T) : -ba / 2;
+    const int movingIdx = int(m.pieces.size()) + 1;
+    const Point2 c1(p1 + (s1 + ba / 2) * out), c2(p1 + (s1 + 1.5 * ba + mid) * out);
+    if (lineBendKeepsLeft(m, wall, c1, a, fixedLeft) != fixedLeft) {
+        if (auto st = addLineBend(k, m, wall, c2, a, !fixedLeft, !up, angle, radius, F, 2); !st) return st;
+        return addLineBend(k, m, movingIdx, c1, a, !fixedLeft, up, angle, radius, F, 1);
+    }
+    if (auto st = addLineBend(k, m, wall, c1, a, fixedLeft, up, angle, radius, F, 1); !st) return st;
+    return addLineBend(k, m, movingIdx, c2, a, fixedLeft, !up, angle, radius, F, 2);
+}
 
-// ---------------------------------------------------------------- corners through the thickness (§4.6г)
+void addCut(Model& m, Region region, const std::string& feature, int wall) { m.cuts.push_back({std::move(region), feature, wall}); }
 
 std::optional<CornerAt> cornerOfEdge(const Model& m, const Point3& p1, const Point3& p2) {
     const double T = m.params.thickness;
@@ -790,11 +1175,8 @@ std::optional<CornerAt> cornerOfEdge(const Model& m, const Point3& p1, const Poi
     return std::nullopt;
 }
 
-// ---------------------------------------------------------------- pattern and mirror copies (§4.6д)
-
 namespace {
 
-// Flat map of H (§4.6д item 1): (x, y) of H·(p, 0).
 Point2 mapXY(const Transform3& H, const Point2& p) { return xy(H * lift(p, 0)); }
 
 Region mapRegion(const Region& r, const Transform3& H, const std::function<std::string(const std::string&)>& relabel) {
@@ -820,7 +1202,6 @@ Region mapRegion(const Region& r, const Transform3& H, const std::function<std::
     return o;
 }
 
-// Reference point of a region on piece P (§4.6д item 1).
 Point2 anchorOf(const Region& r, const Piece& P) {
     std::vector<Point2> pts;
     for (const auto& g : r.outer) {
@@ -840,7 +1221,6 @@ Point2 anchorOf(const Region& r, const Piece& P) {
     return pts.empty() ? Point2::Zero() : pts.front();
 }
 
-// Target wall of a region moved from wall P by G = X·F_P (§4.6д item 1); the map H to its flat coordinates.
 std::optional<std::pair<int, Transform3>> targetWall(const Model& m, const Transform3& G, const Point2& anchor) {
     const double T = m.params.thickness;
     for (size_t i = 0; i < m.pieces.size(); ++i) {
@@ -854,14 +1234,13 @@ std::optional<std::pair<int, Transform3>> targetWall(const Model& m, const Trans
     return std::nullopt;
 }
 
-}  // namespace
+}
 
 Status copyContribution(Model& m, const Model& m0, const std::string& src, const Transform3& X,
                         const std::function<std::string(const std::string&)>& relabel, const std::string& F,
                         const std::string& instance) {
     const double T = m0.params.thickness;
     auto noWall = [&] { return Error("SHEET_PATTERN_NO_WALL").with("id", src).with("name", instance); };
-    // Contributions that are not copied (§4.6д item 6).
     bool any = false;
     std::vector<const FlangeRec*> recs;
     for (const auto& r : m0.flanges)
@@ -879,7 +1258,6 @@ Status copyContribution(Model& m, const Model& m0, const std::string& src, const
         for (const auto& op : p.ops)
             if (op.kind == PieceOp::Kind::Add && !op.region.outer.empty() && op.region.outer.front().label.rfind(src + ".", 0) == 0)
                 return Error("SHEET_PATTERN_SOURCE").with("id", src);
-    // Cuts (item 2).
     for (const auto& c : m0.cuts) {
         if (c.feature != src) continue;
         any = true;
@@ -895,8 +1273,20 @@ Status copyContribution(Model& m, const Model& m0, const std::string& src, const
         const auto t = targetWall(m, X * fold(m0, P), anchor);
         if (!t) return noWall();
         addCut(m, mapRegion(c.region, t->second, relabel), F, t->first);
+        m.cuts.back().byTool = c.byTool;
     }
-    // Tabs (item 3).
+    for (const auto& h : m0.holeForms) {
+        if (h.feature != src) continue;
+        const auto t = targetWall(m, X * fold(m0, h.wall), h.at);
+        if (!t) return noWall();
+        HoleForm c = h;
+        c.wall = t->first;
+        c.at = mapXY(t->second, h.at);
+        if ((t->second.linear() * Vec3::UnitZ()).z() < 0) c.fromB = !c.fromB;
+        c.feature = F;
+        c.side = relabel(h.side), c.bottom = relabel(h.bottom), c.inner = relabel(h.inner);
+        m.holeForms.push_back(std::move(c));
+    }
     for (size_t i = 0; i < m0.pieces.size(); ++i) {
         const Piece& p = m0.pieces[i];
         if (p.feature != src || p.kind != Piece::Kind::Wall || p.parent < 0 || m0.pieces[size_t(p.parent)].kind != Piece::Kind::Wall) continue;
@@ -905,7 +1295,6 @@ Status copyContribution(Model& m, const Model& m0, const std::string& src, const
         if (!t) return noWall();
         addTab(m, t->first, mapRegion(p.region, t->second, relabel), F);
     }
-    // Flanges (item 4).
     for (const FlangeRec* rec : recs) {
         any = true;
         std::vector<EdgeOnWall> edges;
@@ -927,7 +1316,6 @@ Status copyContribution(Model& m, const Model& m0, const std::string& src, const
                 const Point2 mid = xy((a + b) / 2);
                 const double eps = std::min(T, 0.5);
                 if (!insidePiece(pc, mid - eps * out, SHEET_MATCH_TOL) || insidePiece(pc, mid + eps * out, SHEET_MATCH_TOL)) continue;
-                // An edge that already carries a flange is not free (a mirror onto itself).
                 bool taken = false;
                 for (const auto& r : m.flanges)
                     for (const auto& oe : r.edges) {
@@ -951,12 +1339,23 @@ Status copyContribution(Model& m, const Model& m0, const std::string& src, const
         }
         FlangeSpec spec = rec->spec;
         if (X.linear().determinant() < 0) std::swap(spec.offsetStart, spec.offsetEnd);
-        // Built with the source labels, then relabeled: the new pieces and the ops added to the parents.
         const size_t piecesBefore = m.pieces.size();
         std::vector<size_t> opsBefore;
         for (const auto& p : m.pieces) opsBefore.push_back(p.ops.size());
         if (auto st = addFlanges(m, edges, spec, src); !st) return st;
         m.flanges.back().feature = F;
+        std::vector<const Piece*> srcBends;
+        std::vector<std::pair<std::string, std::string>> srcLabels;
+        for (size_t i = 0; i < m0.pieces.size(); ++i)
+            if (m0.pieces[i].kind == Piece::Kind::Bend && m0.pieces[i].feature == src)
+                srcBends.push_back(&m0.pieces[i]), srcLabels.push_back(perfLabels(m0, int(i)));
+        for (size_t i = piecesBefore, k = 0; i < m.pieces.size(); ++i) {
+            Piece& p = m.pieces[i];
+            if (p.kind != Piece::Kind::Bend || k >= srcBends.size()) continue;
+            p.perf = srcBends[k]->perf, p.edge = srcBends[k]->edge, p.trim = srcBends[k]->trim;
+            p.perfSlot = srcLabels[k].first, p.perfEdge = srcLabels[k].second;
+            ++k;
+        }
         auto relabelRegion = [&](Region& r) {
             for (auto& g : r.outer) g.label = relabel(g.label);
             for (auto& h : r.holes)
@@ -969,7 +1368,7 @@ Status copyContribution(Model& m, const Model& m0, const std::string& src, const
             if (i < piecesBefore) continue;
             p.feature = F;
             relabelRegion(p.region);
-            for (auto* l : {&p.faceA, &p.faceB, &p.faceIn, &p.faceOut, &p.faceL, &p.faceR, &p.faceS, &p.faceE})
+            for (auto* l : {&p.faceA, &p.faceB, &p.faceIn, &p.faceOut, &p.faceL, &p.faceR, &p.faceS, &p.faceE, &p.perfSlot, &p.perfEdge})
                 if (!l->empty()) *l = relabel(*l);
         }
     }
@@ -977,14 +1376,86 @@ Status copyContribution(Model& m, const Model& m0, const std::string& src, const
     return okStatus();
 }
 
-std::vector<BendLine> bendLines(const Model& m) {
-    std::vector<BendLine> out;
-    for (const auto& p : m.pieces)
-        if (p.kind == Piece::Kind::Bend) {
-            const Point2 mid = p.origin + (p.ba / 2) * p.out;
-            out.push_back({mid + p.w0 * p.axis, mid + p.w1 * p.axis, p.up, p.angle, p.radius, p.feature});
+namespace {
+
+std::vector<std::pair<BendLine, int>> wholeBendLines(const Model& m) {
+    std::vector<std::pair<BendLine, int>> out;
+    for (size_t zi = 0; zi < m.pieces.size(); ++zi) {
+        const Piece& p = m.pieces[zi];
+        if (p.kind != Piece::Kind::Bend) continue;
+        const int n = std::max(1, p.steps);
+        if (pieceMap(p) == PieceMap::Cone) {
+            if (auto z = coneZone(p, m.params.thickness, m.params.kFactor)) {
+                for (int i = 0; i < n; ++i) {
+                    const double a = z->sgn * z->phi * (i + 0.5) / n;
+                    const Vec2 e(std::cos(a) * z->e0.x() - std::sin(a) * z->e0.y(), std::sin(a) * z->e0.x() + std::cos(a) * z->e0.y());
+                    out.push_back({{z->apex + z->l0 * e, z->apex + z->l1 * e, p.up, p.angle / n, p.radius, p.feature, n}, int(zi)});
+                }
+                continue;
+            }
         }
+        for (int i = 0; i < n; ++i) {
+            const Point2 mid = p.origin + (p.ba * (i + 0.5) / n) * p.out;
+            out.push_back({{mid + p.w0 * p.axis, mid + p.w1 * p.axis, p.up, p.angle / n, p.radius, p.feature, n}, int(zi)});
+        }
+    }
     return out;
 }
 
-}  // namespace construe::sheet
+std::pair<std::vector<BendLine>, std::vector<BendLineGroup>> clippedBendLines(const Model& m) {
+    std::pair<std::vector<BendLine>, std::vector<BendLineGroup>> out;
+    const auto whole = wholeBendLines(m);
+    if (whole.empty()) return out;
+    const PerfLayout perf = perforate(m);
+    const std::vector<EndCut> ends = endReliefs(m);
+    auto regionsOf = [&](int zone) {
+        std::vector<const Region*> r;
+        for (const auto& c : m.cuts) r.push_back(&c.region);
+        for (const auto& pc : perf.cuts)
+            if (pc.bend == zone) r.push_back(&pc.region);
+        for (const auto& ec : ends)
+            if (std::find(ec.pieces.begin(), ec.pieces.end(), zone) != ec.pieces.end()) r.push_back(&ec.region);
+        return r;
+    };
+    for (size_t li = 0; li < whole.size(); ++li) {
+        const auto& [bl, zone] = whole[li];
+        const double len = (bl.b - bl.a).norm();
+        if (len < 1e-12) continue;
+        const Vec2 dir = (bl.b - bl.a) / len;
+        std::vector<std::pair<double, double>> removed;
+        for (const Region* r : regionsOf(zone)) {
+            const auto t = lineCrossings(*r, bl.a, dir);
+            for (size_t j = 0; j + 1 < t.size(); j += 2) {
+                const double x = std::max(t[j], 0.0), y = std::min(t[j + 1], len);
+                if (y > x) removed.push_back({x, y});
+            }
+        }
+        std::sort(removed.begin(), removed.end());
+        std::vector<std::pair<double, double>> kept;
+        double from = 0;
+        for (const auto& [x, y] : removed) {
+            if (x - from >= SHEET_MIN_LENGTH) kept.push_back({from, x});
+            from = std::max(from, y);
+        }
+        if (len - from >= SHEET_MIN_LENGTH) kept.push_back({from, len});
+        size_t best = 0;
+        for (size_t k = 1; k < kept.size(); ++k)
+            if (kept[k].second - kept[k].first > kept[best].second - kept[best].first + 1e-9) best = k;
+        for (size_t k = 0; k < kept.size(); ++k) {
+            BendLine part = bl;
+            if (kept[k].first > 0) part.a = bl.a + kept[k].first * dir;
+            if (kept[k].second < len) part.b = bl.a + kept[k].second * dir;
+            out.first.push_back(std::move(part));
+            out.second.push_back({int(li), zone, k == best});
+        }
+    }
+    return out;
+}
+
+}
+
+std::vector<BendLine> bendLines(const Model& m) { return clippedBendLines(m).first; }
+
+std::vector<BendLineGroup> bendLineGroups(const Model& m) { return clippedBendLines(m).second; }
+
+}

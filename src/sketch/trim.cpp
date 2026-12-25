@@ -1,13 +1,20 @@
-#include "sketch/trim.h"
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
 
-#include "base/geom2.h"
-#include "base/ids.h"
+#include "sketch/trim.h"
+#include "sketch/curves.h"
+
+#include "base_geom/geom2.h"
+#include "base_ids/ids.h"
 #include "sketch/region_internal.h"
+#include "sketch/transfer.h"
 
 #include <memory>
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <set>
 
 namespace construe::sketch {
@@ -17,29 +24,26 @@ namespace {
 using geom2::cross2;
 using geom2::ccwAngle;
 using geom2::perp;
-// Direction angle of v in [0, 2π).
 double angle2pi(const Point2& v) {
     double a = geom2::angleOf(v);
     return a < 0 ? a + 2 * PI : a;
 }
 
-// Curve geometry from sketch data (§4.3: document coordinates).
 struct Geo {
     EntityType type = EntityType::Line;
-    Point2 a = Point2::Zero(), b = Point2::Zero();  // segment p1, p2 / arc start, end
+    Point2 a = Point2::Zero(), b = Point2::Zero();
     Point2 c = Point2::Zero();
-    double r = 0, alpha = 0;                        // arc: sweep; ellipse arc: parameter sweep
-    std::string pa, pb;                             // IDs of the ends (segment, arc, ellipse arc)
-    double rx = 0, ry = 0, ang = 0, t0 = 0;         // ellipse, ellipse arc (S4-SKT-007): shape, start parameter
-    std::shared_ptr<const spline::Flat> sp;         // spline (S4A-SPL-003); parameter — normalized to [0, 1]
-    double len = 0;                                 // spline length
+    double r = 0, alpha = 0;
+    std::string pa, pb;
+    double rx = 0, ry = 0, ang = 0, t0 = 0;
+    std::shared_ptr<const spline::Flat> sp;
+    double len = 0;
     bool ellipse() const { return type == EntityType::Ellipse || type == EntityType::EllipseArc; }
     bool isSpline() const { return isSplineType(type); }
     bool closed() const { return type == EntityType::Circle || type == EntityType::Ellipse || (sp && sp->periodic); }
     double splParam(const Point2& X) const { return (spline::closestParam(*sp, X) - sp->a) / (sp->b - sp->a); }
     double splDistance(const Point2& X) const { return (spline::eval(*sp, spline::closestParam(*sp, X)) - X).norm(); }
     Point2 u() const { return {std::cos(ang), std::sin(ang)}; }
-    // Ellipse: parameter of a point in (−π, π], point at a parameter, Sampson distance (§2.1).
     double param(const Point2& X) const {
         const Point2 w = X - c;
         return std::atan2(w.dot(perp(u())) / ry, w.dot(u()) / rx);
@@ -52,7 +56,6 @@ struct Geo {
         return F / std::max(2 * std::hypot(s / (rx * rx), t / (ry * ry)), 1e-300);
     }
 };
-
 
 Point2 pointOf(const SketchData& s, const std::string& id) {
     if (const Entity* e = s.findEntity(id)) return {e->x, e->y};
@@ -76,7 +79,7 @@ std::optional<Geo> geoOf(const SketchData& s, const Entity& e) {
             if (g.alpha == 0) g.alpha = 2 * PI;
             return g;
         case EntityType::Ellipse:
-        case EntityType::EllipseArc:  // S4-SKT-007
+        case EntityType::EllipseArc:
             g.c = pointOf(s, e.center), g.rx = e.rx, g.ry = e.ry, g.ang = e.angle;
             if (!(g.rx > 0 && g.ry > 0)) return std::nullopt;
             if (e.type == EntityType::EllipseArc) {
@@ -87,7 +90,7 @@ std::optional<Geo> geoOf(const SketchData& s, const Entity& e) {
             }
             return g;
         case EntityType::Bezier:
-        case EntityType::BSpline: {  // S4A-SPL-003
+        case EntityType::BSpline: {
             const spline::Curve c = splineCurve(e, {}, &s);
             if (!spline::validate(c).empty()) return std::nullopt;
             g.sp = std::make_shared<const spline::Flat>(spline::expand(c));
@@ -99,21 +102,42 @@ std::optional<Geo> geoOf(const SketchData& s, const Entity& e) {
     }
 }
 
-// Geometry of a projected curve (§2.5) — only as a cutter: its ends are not entities (pa/pb empty).
 std::optional<Geo> projectedGeo(const SketchData& s, const Entity& e) {
-    auto it = s.projections.find(e.id);
-    if (e.type != EntityType::Projected || it == s.projections.end()) return std::nullopt;
-    const Projection& p = it->second;
+    if (e.type != EntityType::Projected || !acceptsElement(s, SketchOp::TrimCutter, e.id)) return std::nullopt;
+    if (const auto it = s.projections.find(e.id); it != s.projections.end() && (isEllipseProjection(it->second.kind) || it->second.kind == Projection::Kind::Spline)) {
+        const Projection& q = it->second;
+        Geo g;
+        if (q.kind == Projection::Kind::Spline) {
+            if (!spline::validate(q.spline).empty()) return std::nullopt;
+            g.type = EntityType::BSpline;
+            g.sp = std::make_shared<const spline::Flat>(spline::expand(q.spline));
+            g.len = spline::length(*g.sp, g.sp->a, g.sp->b);
+            if (!q.spline.periodic) g.a = q.spline.poles.front(), g.b = q.spline.poles.back();
+            return g;
+        }
+        g.type = q.kind == Projection::Kind::Ellipse ? EntityType::Ellipse : EntityType::EllipseArc;
+        g.c = Point2(q.cx, q.cy), g.rx = q.rx, g.ry = q.ry, g.ang = q.angle;
+        if (!(g.rx > 0 && g.ry > 0)) return std::nullopt;
+        if (q.kind == Projection::Kind::EllipseArc) {
+            g.a = Point2(q.sx, q.sy), g.b = Point2(q.ex, q.ey);
+            g.t0 = g.param(g.a);
+            g.alpha = geom2::normalizeAngle0To2Pi(g.param(g.b) - g.t0);
+            if (g.alpha == 0) g.alpha = 2 * PI;
+        }
+        return g;
+    }
+    const auto p = geometryOf(s, e.id);
+    if (!p) return std::nullopt;
     Geo g;
-    switch (p.kind) {
-        case Projection::Kind::Line:
-            g.type = EntityType::Line, g.a = {p.x1, p.y1}, g.b = {p.x2, p.y2};
+    switch (p->kind) {
+        case ElementGeometry::Kind::Line:
+            g.type = EntityType::Line, g.a = p->a, g.b = p->b;
             return g;
-        case Projection::Kind::Circle:
-            g.type = EntityType::Circle, g.c = {p.cx, p.cy}, g.r = p.r;
+        case ElementGeometry::Kind::Circle:
+            g.type = EntityType::Circle, g.c = p->c, g.r = p->r;
             return g;
-        case Projection::Kind::Arc:
-            g.type = EntityType::Arc, g.c = {p.cx, p.cy}, g.a = {p.sx, p.sy}, g.b = {p.ex, p.ey};
+        case ElementGeometry::Kind::Arc:
+            g.type = EntityType::Arc, g.c = p->c, g.a = p->a, g.b = p->b;
             g.r = (g.a - g.c).norm();
             g.alpha = ccwAngle(g.a - g.c, g.b - g.c);
             if (g.alpha == 0) g.alpha = 2 * PI;
@@ -122,7 +146,6 @@ std::optional<Geo> projectedGeo(const SketchData& s, const Entity& e) {
     }
 }
 
-// Parameter of a point on the curve (§4.3 item 1), without normalization.
 double rawParam(const Geo& g, const Point2& X) {
     switch (g.type) {
         case EntityType::Line: {
@@ -139,7 +162,6 @@ double rawParam(const Geo& g, const Point2& X) {
     }
 }
 
-// Length "by parameter" per unit of parameter (ellipse — the mean radius (rx + ry)/2, §4.3 item 1).
 double scale(const Geo& g) {
     if (g.ellipse()) return (g.rx + g.ry) / 2;
     if (g.isSpline()) return g.len;
@@ -165,7 +187,6 @@ double carrierDistance(const Geo& g, const Point2& Q) {
     return std::abs((Q - g.c).norm() - g.r);
 }
 
-// Largest radius of curvature of the carrier (tangency tolerance at an end, §4.3 item 2).
 double curvatureRadius(const Geo& g) {
     if (g.type == EntityType::Line) return 0.0;
     if (g.isSpline()) return g.len;
@@ -173,7 +194,6 @@ double curvatureRadius(const Geo& g) {
     return g.r;
 }
 
-// Line and ellipse (S4-SKT-007): roots of F(p1 + τ·d) = 0 in the ellipse axes; tangency — one point.
 std::vector<Point2> lineEllipse(const Geo& l, const Geo& e) {
     const Point2 dv = l.b - l.a;
     if (dv.norm() == 0) return {};
@@ -192,7 +212,6 @@ std::vector<Point2> lineEllipse(const Geo& l, const Geo& e) {
     return {X1, X2};
 }
 
-// Circle/arc or ellipse and an ellipse (S4-SKT-007): numeric contacts along the full carrier of k with the ellipse e.
 std::vector<Point2> conicEllipse(const Geo& k, const Geo& e) {
     auto at = [&](double tau) {
         const double t = 2 * PI * tau;
@@ -206,7 +225,6 @@ std::vector<Point2> conicEllipse(const Geo& k, const Geo& e) {
     return out;
 }
 
-// Carrier intersections (as in §3.2, step 2).
 std::vector<Point2> lineLine(const Geo& k, const Geo& m) {
     const auto X = geom2::lineLine(k.a, k.b - k.a, m.a, m.b - m.a, 0.0);
     return X ? std::vector<Point2>{*X} : std::vector<Point2>{};
@@ -218,8 +236,6 @@ std::vector<Point2> lineCircle(const Geo& l, const Point2& c, double R) {
     return geom2::lineCircle(l.a, dv.normalized(), c, R, TRIM_TOL);
 }
 
-// Implicit function of a non-spline carrier: zero on it (line — signed distance, circle — ‖X − c‖ − r, ellipse —
-// Sampson distance), for contacts with a spline (S4A-SPL-003).
 std::function<double(const Point2&)> implicitOf(const Geo& g) {
     if (g.type == EntityType::Line) {
         const Point2 d = (g.b - g.a).normalized();
@@ -230,7 +246,7 @@ std::function<double(const Point2&)> implicitOf(const Geo& g) {
 }
 
 std::vector<Point2> carrierIntersections(const Geo& k, const Geo& m) {
-    if (k.isSpline() || m.isSpline()) {  // numeric contacts, §2.7.5 (S4A-SPL-003)
+    if (k.isSpline() || m.isSpline()) {
         std::vector<Point2> out;
         if (k.isSpline() && m.isSpline()) {
             for (const auto& st : spline::intersections(*k.sp, *m.sp, TRIM_TOL)) out.push_back(spline::eval(*k.sp, st.first));
@@ -250,7 +266,6 @@ std::vector<Point2> carrierIntersections(const Geo& k, const Geo& m) {
     return geom2::circleCircle(k.c, k.r, m.c, m.r, TRIM_TOL);
 }
 
-// Distance along the length between parameters (cyclic for a circle).
 double paramDistance(const Geo& g, double u, double v) {
     double d = std::abs(u - v);
     if (g.closed()) d = std::min(d, (g.isSpline() ? 1.0 : 2 * PI) - d);
@@ -260,8 +275,7 @@ double paramDistance(const Geo& g, double u, double v) {
 std::vector<Cut> cutsOf(const SketchData& s, const Entity& ce, const Geo& g) {
     std::vector<const Entity*> others;
     for (const auto& e : s.entities)
-        if (e.id != ce.id && (e.type == EntityType::Line || e.type == EntityType::Circle || e.type == EntityType::Arc ||
-                              isEllipseType(e.type) || isSplineType(e.type) || e.type == EntityType::Projected))
+        if (e.id != ce.id && (curveKinds(SketchOp::TrimCutter).entities.count(e.type) || e.type == EntityType::Projected))
             others.push_back(&e);
     std::sort(others.begin(), others.end(), [](const Entity* a, const Entity* b) { return compareIds(a->id, b->id) < 0; });
     const double k = scale(g);
@@ -272,8 +286,6 @@ std::vector<Cut> cutsOf(const SketchData& s, const Entity& ce, const Geo& g) {
         std::vector<Point2> cand = carrierIntersections(g, *kg);
         for (const Point2& q : {kg->a, kg->b})
             if (!kg->closed() && carrierDistance(g, q) <= TRIM_TOL) {
-                // Carrier intersection at this end is the same end (tangency, §4.3): a point within ε of the circle
-                // is shifted along the tangent by √(2·r·ε).
                 const double r = std::max(curvatureRadius(g), curvatureRadius(*kg));
                 const double tol = r > 0 ? 2 * std::sqrt(2 * r * TRIM_TOL) : TRIM_TOL;
                 std::erase_if(cand, [&](const Point2& x) { return (x - q).norm() <= tol; });
@@ -284,7 +296,6 @@ std::vector<Cut> cutsOf(const SketchData& s, const Entity& ce, const Geo& g) {
             Cut c;
             c.point = X;
             c.cutter = ke->id;
-            // Cutter end within tolerance (the smaller by compareIds).
             std::optional<std::string> best;
             if (!kg->closed())
                 for (const auto& [pid, pos] : {std::pair{kg->pa, kg->a}, std::pair{kg->pb, kg->b}})
@@ -297,12 +308,10 @@ std::vector<Cut> cutsOf(const SketchData& s, const Entity& ce, const Geo& g) {
                 u = (u >= 2 * PI - TRIM_TOL / std::max(k, TRIM_TOL)) ? 0.0 : g.alpha;
             }
             c.param = u;
-            // At the segment's/arc's own ends — not a cut.
             if (!g.closed()) {
                 const double end = g.type == EntityType::Line || g.isSpline() ? 1.0 : g.alpha;
                 if (u * k <= TRIM_TOL || (end - u) * k <= TRIM_TOL) continue;
             }
-            // Merging coincident cuts: a cutter end is preferred; otherwise the smaller cutter stays (already listed).
             auto same = std::find_if(cuts.begin(), cuts.end(), [&](const Cut& o) { return paramDistance(g, o.param, c.param) <= TRIM_TOL; });
             if (same == cuts.end()) cuts.push_back(c);
             else if (!same->cutterPoint && c.cutterPoint) *same = c;
@@ -312,11 +321,26 @@ std::vector<Cut> cutsOf(const SketchData& s, const Entity& ce, const Geo& g) {
     return cuts;
 }
 
-bool refsContain(const Constraint& c, const std::string& id) {
-    return std::find(c.refs.begin(), c.refs.end(), id) != c.refs.end();
 }
 
-}  // namespace
+std::vector<Point2> curveIntersections(const SketchData& s, const std::string& a, const std::string& b) {
+    if (a == b) return {};
+    auto geo = [&](const std::string& id) -> std::optional<Geo> {
+        const Entity* e = s.findEntity(id);
+        if (!e) return std::nullopt;
+        if (e->type == EntityType::Projected) return projectedGeo(s, *e);
+        if (!curveKinds(SketchOp::TrimCutter).entities.count(e->type)) return std::nullopt;
+        return geoOf(s, *e);
+    };
+    const auto ga = geo(a), gb = geo(b);
+    if (!ga || !gb) return {};
+    std::vector<Point2> out;
+    for (const Point2& X : carrierIntersections(*ga, *gb))
+        if (onExtent(*ga, X) && onExtent(*gb, X) &&
+            std::none_of(out.begin(), out.end(), [&](const Point2& o) { return (o - X).norm() <= TRIM_TOL; }))
+            out.push_back(X);
+    return out;
+}
 
 const char* trimActionName(TrimPlan::Action a) {
     switch (a) {
@@ -333,22 +357,21 @@ const char* trimActionName(TrimPlan::Action a) {
 
 Result<TrimPlan> trimPlan(const SketchData& s, const std::string& curve, const Point2& pick) {
     const Entity* ce = s.findEntity(curve);
+    if (ce && isFormulaCurve(*ce)) return Error("SKETCH_FORMULA_CURVE").withObject(curve);
     const auto g = ce ? geoOf(s, *ce) : std::nullopt;
-    if (!g) return Error("SKETCH_BAD_REFS").with("id", curve).with("detail", std::string("trim"));
+    if (!g) return Error("SKETCH_BAD_REFS").withObject(curve).with("detail", std::string("trim"));
     const std::vector<Cut> cuts = cutsOf(s, *ce, *g);
     TrimPlan plan;
     plan.curve = curve;
-    // Click parameter (§4.3 item 3).
     double u = rawParam(*g, pick);
     if (g->type == EntityType::Line || g->isSpline()) u = std::clamp(u, 0.0, 1.0);
     else if ((g->type == EntityType::Arc || g->type == EntityType::EllipseArc) && u > g->alpha)
         u = (u - g->alpha < 2 * PI - u) ? g->alpha : 0.0;
-    auto ellipsePiece = [&](TrimPiece::Kind kind) {  // S4-SKT-007
+    auto ellipsePiece = [&](TrimPiece::Kind kind) {
         plan.removed.kind = kind;
         plan.removed.center = g->c;
         plan.removed.rx = g->rx, plan.removed.ry = g->ry, plan.removed.angle = g->ang;
     };
-    // Spline piece between normalized parameters (S4A-SPL-003); a periodic one — cyclically from u0 to u1.
     auto splinePiece = [&](double u0, double u1) {
         const spline::Flat& f = *g->sp;
         if (f.periodic && u1 <= u0) u1 += 1.0;
@@ -442,12 +465,11 @@ Result<TrimOutcome> trim(const SketchData& s, const std::string& curve, const Po
     SketchData& d = out.sketch;
     std::set<std::string> removed;
     auto removeIf = [&](const auto& pred) {
-        std::vector<Constraint> keep;
-        for (auto& c : d.constraints) {
-            if (pred(c)) removed.insert(c.id);
-            else keep.push_back(std::move(c));
-        }
-        d.constraints = std::move(keep);
+        std::erase_if(d.constraints, [&](const Constraint& c) {
+            const bool r = pred(c);
+            if (r) removed.insert(c.id);
+            return r;
+        });
     };
     auto entity = [&](const std::string& id) -> Entity* {
         for (auto& e : d.entities)
@@ -456,13 +478,16 @@ Result<TrimOutcome> trim(const SketchData& s, const std::string& curve, const Po
     };
     const Entity orig = *s.findEntity(curve);
     const bool isLine = orig.type == EntityType::Line;
-    auto movedPoint = [&](const std::string& y) { removeIf([&](const Constraint& c) { return refsContain(c, y); }); };
+    ConstraintTransfer transfer;
+    auto movedPoint = [&](const std::string& y) { transfer.points[y] = ""; };
     auto changedExtent = [&] {
-        removeIf([&](const Constraint& c) {
-            if (!refsContain(c, curve)) return false;
-            return c.type == "length" || c.type == "arcLength" || (c.type == "equal" && isLine) || c.type == "midpoint" ||
-                   (c.type == "fix" && (orig.type == EntityType::Circle || orig.type == EntityType::Ellipse));  // ellipse — FX7-SK-009
-        });
+        ExtentChange ch;
+        ch.type = orig.type;
+        ch.closedToArc = orig.type == EntityType::Circle || orig.type == EntityType::Ellipse;
+        transfer.curves[curve] = ch;
+    };
+    auto applyTransfer = [&] {
+        for (const auto& id : transferConstraints(d, transfer)) removed.insert(id);
     };
     std::vector<Constraint> added;
     auto constraint = [&](const std::string& type, std::vector<std::string> refs) {
@@ -474,7 +499,6 @@ Result<TrimOutcome> trim(const SketchData& s, const std::string& curve, const Po
     auto attach = [&](const std::string& y, const Cut& cut) {
         if (cut.cutterPoint) {
             constraint("coincident", {y, *cut.cutterPoint});
-            // Cutter point already at the end of the trimmed curve — its pointOnObject to the curve is redundant (§4.3).
             const std::string p = *cut.cutterPoint;
             removeIf([&](const Constraint& c) { return c.type == "pointOnObject" && c.refs.size() == 2 && c.refs[0] == p && c.refs[1] == curve; });
         } else {
@@ -489,12 +513,22 @@ Result<TrimOutcome> trim(const SketchData& s, const std::string& curve, const Po
         out.created.push_back(e.id);
         return e;
     };
+    auto finish = [&]() -> TrimOutcome {
+        applyTransfer();
+        for (auto& c : added) {
+            c.id = allocate(false);
+            out.created.push_back(c.id);
+            d.constraints.push_back(std::move(c));
+        }
+        out.removedConstraints.assign(removed.begin(), removed.end());
+        std::sort(out.removedConstraints.begin(), out.removedConstraints.end(),
+                  [](const std::string& a, const std::string& b) { return compareIds(a, b) < 0; });
+        return out;
+    };
     if (isSplineType(orig.type) && plan.action != TrimPlan::Action::Delete) {
-        // Spline (§4.3 item 5, S4A-SPL-003): the kept pieces are sub-curves (§2.7.4) with new poles; pole IDs of the
-        // curve are reused in order (moved points), missing ones are created, surplus ones are deleted.
         const spline::Flat F = spline::expand(splineCurve(orig, {}, &s));
         auto T = [&](double u) { return F.a + u * (F.b - F.a); };
-        removeIf([&](const Constraint& c) { return refsContain(c, curve) && (c.type == "tangent" || c.type == "curvature"); });
+        changedExtent();
         std::vector<std::string> reuse;
         size_t next = 0;
         std::vector<Entity> created;
@@ -564,7 +598,7 @@ Result<TrimOutcome> trim(const SketchData& s, const std::string& curve, const Po
                 attachments.push_back({ids2.front(), &*plan.hi});
                 break;
             }
-            default: {  // PeriodicToOpen: from hi to lo along the curve
+            default: {
                 reuse.assign(P.begin(), P.end());
                 double t0 = T(plan.hi->param), t1 = T(plan.lo->param);
                 if (t1 <= t0) t1 += F.period();
@@ -578,24 +612,12 @@ Result<TrimOutcome> trim(const SketchData& s, const std::string& curve, const Po
                 break;
             }
         }
-        // Surplus poles: deleted with their constraints.
-        std::set<std::string> gone(reuse.begin() + static_cast<long>(next), reuse.end());
-        if (!gone.empty()) {
-            std::erase_if(d.entities, [&](const Entity& e) { return gone.count(e.id) > 0; });
-            removeIf([&](const Constraint& c) { return std::any_of(c.refs.begin(), c.refs.end(), [&](const std::string& r) { return gone.count(r) > 0; }); });
-        }
+        const std::set<std::string> gone(reuse.begin() + static_cast<long>(next), reuse.end());
+        for (const auto& id : removeEntitiesWithConstraints(d, gone)) removed.insert(id);
         for (auto& e : created) d.entities.push_back(e);
         if (C2) d.entities.push_back(*C2);
         for (const auto& [y, cut] : attachments) attach(y, *cut);
-        for (auto& c : added) {
-            c.id = allocate(false);
-            out.created.push_back(c.id);
-            d.constraints.push_back(std::move(c));
-        }
-        out.removedConstraints.assign(removed.begin(), removed.end());
-        std::sort(out.removedConstraints.begin(), out.removedConstraints.end(),
-                  [](const std::string& a, const std::string& b) { return compareIds(a, b) < 0; });
-        return out;
+        return finish();
     }
     switch (plan.action) {
         case TrimPlan::Action::Delete: {
@@ -603,13 +625,7 @@ Result<TrimOutcome> trim(const SketchData& s, const std::string& curve, const Po
             for (const auto& id : {orig.p1, orig.p2, orig.center, orig.start, orig.end})
                 if (!id.empty()) gone.insert(id);
             for (const auto& id : orig.poles) gone.insert(id);
-            std::vector<Entity> keep;
-            for (auto& e : d.entities)
-                if (!gone.count(e.id)) keep.push_back(std::move(e));
-            d.entities = std::move(keep);
-            removeIf([&](const Constraint& c) {
-                return std::any_of(c.refs.begin(), c.refs.end(), [&](const std::string& r) { return gone.count(r) > 0; });
-            });
+            for (const auto& id : removeEntitiesWithConstraints(d, gone)) removed.insert(id);
             break;
         }
         case TrimPlan::Action::TrimStart:
@@ -635,7 +651,7 @@ Result<TrimOutcome> trim(const SketchData& s, const std::string& curve, const Po
             out.created.push_back(C2.id);
             C2.type = orig.type;
             C2.construction = orig.construction;
-            if (orig.type == EntityType::EllipseArc) C2.rx = orig.rx, C2.ry = orig.ry, C2.angle = orig.angle;  // the same ellipse
+            if (orig.type == EntityType::EllipseArc) C2.rx = orig.rx, C2.ry = orig.ry, C2.angle = orig.angle;
             if (isLine) {
                 C2.p1 = S.id, C2.p2 = orig.p2;
                 entity(curve)->p2 = E.id;
@@ -675,6 +691,442 @@ Result<TrimOutcome> trim(const SketchData& s, const std::string& curve, const Po
             break;
         }
     }
+    return finish();
+}
+
+namespace {
+
+std::optional<Geo> geoOfProjection(const Projection& p) {
+    Geo g;
+    switch (p.kind) {
+        case Projection::Kind::Line:
+            g.type = EntityType::Line, g.a = Point2(p.x1, p.y1), g.b = Point2(p.x2, p.y2);
+            return g;
+        case Projection::Kind::Circle:
+            g.type = EntityType::Circle, g.c = Point2(p.cx, p.cy), g.r = p.r;
+            return g;
+        case Projection::Kind::Arc:
+            g.type = EntityType::Arc, g.c = Point2(p.cx, p.cy), g.a = Point2(p.sx, p.sy), g.b = Point2(p.ex, p.ey);
+            g.r = (g.a - g.c).norm();
+            g.alpha = ccwAngle(g.a - g.c, g.b - g.c);
+            if (g.alpha == 0) g.alpha = 2 * PI;
+            return g;
+        default: return std::nullopt;
+    }
+}
+
+struct ExtendCandidate {
+    double dist = 0;
+    Point2 X = Point2::Zero();
+    std::string target;
+    bool implicit = false;
+    std::optional<std::string> targetPoint;
+};
+
+std::optional<double> beyond(const Geo& g, const Point2& X, bool atEnd) {
+    const double k = scale(g);
+    if (k <= 0) return std::nullopt;
+    const double u = rawParam(g, X);
+    double d = 0;
+    if (g.type == EntityType::Line) {
+        d = atEnd ? (u - 1) * k : -u * k;
+    } else {
+        if (u <= g.alpha) return std::nullopt;
+        d = (atEnd ? u - g.alpha : 2 * PI - u) * k;
+        if ((X - (atEnd ? g.a : g.b)).norm() <= TRIM_TOL) return std::nullopt;
+    }
+    if (d <= TRIM_TOL) return std::nullopt;
+    return d;
+}
+
+std::optional<ExtendCandidate> nearestTarget(const SketchData& s, const Entity& ce, const Geo& g, bool atEnd,
+                                             const std::vector<ExtendTarget>& implicit) {
+    std::optional<ExtendCandidate> best;
+    auto consider = [&](const Geo& kg, const std::string& id, bool imp) {
+        for (const Point2& X : carrierIntersections(g, kg)) {
+            if (!onExtent(kg, X)) continue;
+            const auto d = beyond(g, X, atEnd);
+            if (!d) continue;
+            if (best) {
+                const bool tie = std::abs(*d - best->dist) <= TRIM_TOL;
+                const bool better = *d < best->dist - TRIM_TOL ||
+                                    (tie && (imp != best->implicit ? !imp : imp ? id < best->target : compareIds(id, best->target) < 0));
+                if (!better) continue;
+            }
+            ExtendCandidate c;
+            c.dist = *d, c.X = X, c.target = id, c.implicit = imp;
+            if (!kg.closed())
+                for (const auto& [pid, pos] : {std::pair{kg.pa, kg.a}, std::pair{kg.pb, kg.b}})
+                    if (!pid.empty() && (pos - X).norm() <= TRIM_TOL && (!c.targetPoint || compareIds(pid, *c.targetPoint) < 0))
+                        c.targetPoint = pid;
+            best = c;
+        }
+    };
+    std::set<std::string> sources;
+    for (const auto& e : s.entities) {
+        if (e.id == ce.id) continue;
+        if (e.type == EntityType::Projected) {
+            sources.insert(e.source);
+            if (const auto kg = projectedGeo(s, e)) consider(*kg, e.id, false);
+        } else if (curveKinds(SketchOp::TrimCutter).entities.count(e.type)) {
+            if (const auto kg = geoOf(s, e)) consider(*kg, e.id, false);
+        }
+    }
+    for (const auto& t : implicit)
+        if (!sources.count(t.source))
+            if (const auto kg = geoOfProjection(t.geometry)) consider(*kg, t.source, true);
+    return best;
+}
+
+}
+
+Result<ExtendPlan> extendPlan(const SketchData& s, const std::string& curve, const std::optional<Point2>& pick,
+                              const std::vector<ExtendTarget>& implicit) {
+    const Entity* ce = s.findEntity(curve);
+    if (!ce) return Error("SKETCH_BAD_REFS").withObject(curve).with("detail", std::string("extend"));
+    if (isFormulaCurve(*ce)) return Error("SKETCH_FORMULA_CURVE").withObject(curve);
+    if (ce->type == EntityType::Projected) return Error("SKETCH_EXTEND_PROJECTION").withObject(curve);
+    if (ce->type == EntityType::Circle || ce->type == EntityType::Ellipse || (isSplineType(ce->type) && ce->periodic))
+        return Error("SKETCH_EXTEND_CLOSED").withObject(curve);
+    if (isSplineType(ce->type)) return Error("SKETCH_EXTEND_SPLINE").withObject(curve);
+    if (ce->type != EntityType::Line && ce->type != EntityType::Arc && ce->type != EntityType::EllipseArc)
+        return Error("SKETCH_BAD_REFS").withObject(curve).with("detail", std::string("extend"));
+    const auto g = geoOf(s, *ce);
+    if (!g) return Error("SKETCH_BAD_REFS").withObject(curve).with("detail", std::string("extend"));
+    std::vector<bool> ends{true, false};
+    if (pick) {
+        const double u = rawParam(*g, *pick);
+        bool atEnd = true;
+        if (g->type == EntityType::Line) atEnd = u >= 0.5;
+        else if (u <= g->alpha) atEnd = u >= g->alpha / 2;
+        else atEnd = u - g->alpha < 2 * PI - u;
+        ends = {atEnd};
+    }
+    std::optional<ExtendCandidate> best;
+    bool bestEnd = true;
+    for (bool atEnd : ends)
+        if (const auto c = nearestTarget(s, *ce, *g, atEnd, implicit); c && (!best || c->dist < best->dist - TRIM_TOL)) {
+            best = c;
+            bestEnd = atEnd;
+        }
+    if (!best) return Error("SKETCH_EXTEND_NO_TARGET").withObject(curve);
+    ExtendPlan plan;
+    plan.curve = curve;
+    plan.atEnd = bestEnd;
+    const bool line = g->type == EntityType::Line;
+    plan.point = line ? (bestEnd ? ce->p2 : ce->p1) : (bestEnd ? ce->end : ce->start);
+    plan.from = bestEnd ? g->b : g->a;
+    plan.to = best->X;
+    plan.target = best->target;
+    plan.implicit = best->implicit;
+    plan.targetPoint = best->targetPoint;
+    plan.length = best->dist;
+    if (line) {
+        plan.added.kind = TrimPiece::Kind::Line;
+        plan.added.a = plan.from, plan.added.b = plan.to;
+    } else {
+        plan.added.kind = g->type == EntityType::EllipseArc ? TrimPiece::Kind::EllipseArc : TrimPiece::Kind::Arc;
+        plan.added.center = g->c;
+        plan.added.rx = g->rx, plan.added.ry = g->ry, plan.added.angle = g->ang;
+        plan.added.start = bestEnd ? plan.from : plan.to;
+        plan.added.end = bestEnd ? plan.to : plan.from;
+    }
+    return plan;
+}
+
+Result<ExtendOutcome> extend(const SketchData& s, const std::vector<ExtendPick>& picks, const std::vector<ExtendTarget>& implicit,
+                             const std::function<std::string(bool entity)>& allocate) {
+    ExtendOutcome out;
+    out.sketch = s;
+    SketchData& d = out.sketch;
+    std::optional<Error> first;
+    std::set<std::string> removed;
+    for (const auto& p : picks) {
+        if (std::find(out.extended.begin(), out.extended.end(), p.curve) != out.extended.end()) continue;
+        auto plan = extendPlan(d, p.curve, p.pick, implicit);
+        if (!plan) {
+            if (!first) first = plan.error();
+            out.skipped.push_back({p.curve, plan.error()});
+            continue;
+        }
+        std::string target = plan->target;
+        if (plan->implicit) {
+            Entity e;
+            e.id = allocate(true);
+            e.type = EntityType::Projected;
+            e.source = plan->target;
+            e.construction = true;
+            for (const auto& t : implicit)
+                if (t.source == plan->target) d.projections[e.id] = t.geometry;
+            out.created.push_back(e.id);
+            target = e.id;
+            d.entities.push_back(std::move(e));
+        }
+        for (auto& e : d.entities)
+            if (e.id == plan->point) e.x = plan->to.x(), e.y = plan->to.y();
+        ConstraintTransfer tr;
+        ExtentChange ch;
+        ch.type = d.findEntity(p.curve)->type;
+        tr.curves[p.curve] = ch;
+        for (const auto& id : transferConstraints(d, tr)) removed.insert(id);
+        Constraint c;
+        c.id = allocate(false);
+        c.type = plan->targetPoint ? "coincident" : "pointOnObject";
+        c.refs = {plan->point, plan->targetPoint ? *plan->targetPoint : target};
+        out.created.push_back(c.id);
+        d.constraints.push_back(std::move(c));
+        out.extended.push_back(p.curve);
+    }
+    if (out.extended.empty()) return first ? *first : Error("SKETCH_EXTEND_NO_TARGET");
+    out.removedConstraints.assign(removed.begin(), removed.end());
+    std::sort(out.removedConstraints.begin(), out.removedConstraints.end(),
+              [](const std::string& a, const std::string& b) { return compareIds(a, b) < 0; });
+    return out;
+}
+
+std::vector<Point2> cutPoints(const SketchData& s, const std::string& curve) {
+    const Entity* ce = s.findEntity(curve);
+    if (!ce || !curveKinds(SketchOp::TrimTarget).entities.count(ce->type)) return {};
+    const auto g = geoOf(s, *ce);
+    if (!g) return {};
+    std::vector<Point2> out;
+    for (const auto& c : cutsOf(s, *ce, *g)) out.push_back(c.point);
+    return out;
+}
+
+namespace {
+
+double splitParam(const Geo& g, const Point2& X) {
+    if (g.isSpline()) {
+        double u = g.splParam(X);
+        return g.closed() ? u - std::floor(u) : std::clamp(u, 0.0, 1.0);
+    }
+    if (g.type == EntityType::Line) return std::clamp(rawParam(g, X), 0.0, 1.0);
+    return rawParam(g, X);
+}
+
+Point2 pointAt(const Geo& g, double u) {
+    switch (g.type) {
+        case EntityType::Line: return g.a + u * (g.b - g.a);
+        case EntityType::Arc: {
+            const double a0 = angle2pi(g.a - g.c) + u;
+            return g.c + g.r * Point2(std::cos(a0), std::sin(a0));
+        }
+        case EntityType::Circle: return g.c + g.r * Point2(std::cos(u), std::sin(u));
+        case EntityType::Ellipse: return g.at(u);
+        case EntityType::EllipseArc: return g.at(g.t0 + u);
+        default: return spline::eval(*g.sp, g.sp->a + u * g.sp->period());
+    }
+}
+
+std::optional<Point2> constraintPlace(const SketchData& s, const Constraint& c, const std::string& curve, const Geo& g) {
+    if (c.type == "pointOnObject" && c.refs.size() == 2 && c.refs[1] == curve) return pointPos(s, c.refs[0]);
+    if (c.type != "tangent" || c.refs.size() != 2 || g.isSpline() || g.ellipse()) return std::nullopt;
+    const std::string& other = c.refs[0] == curve ? c.refs[1] : c.refs[0];
+    const Entity* oe = s.findEntity(other);
+    if (!oe) return std::nullopt;
+    const auto og = oe->type == EntityType::Projected ? projectedGeo(s, *oe) : geoOf(s, *oe);
+    if (!og || og->isSpline() || og->ellipse()) return std::nullopt;
+    const bool ol = og->type == EntityType::Line;
+    if (g.type == EntityType::Line) {
+        if (ol) return std::nullopt;
+        const Point2 d = (g.b - g.a).normalized();
+        return g.a + (og->c - g.a).dot(d) * d;
+    }
+    if (ol) {
+        const Point2 d = (og->b - og->a).normalized();
+        const Point2 foot = og->a + (g.c - og->a).dot(d) * d;
+        const Point2 n = foot - g.c;
+        if (n.norm() <= TRIM_TOL) return std::nullopt;
+        return g.c + g.r * n.normalized();
+    }
+    const Point2 n = og->c - g.c;
+    if (n.norm() <= TRIM_TOL) return std::nullopt;
+    const Point2 p1 = g.c + g.r * n.normalized(), p2 = g.c - g.r * n.normalized();
+    return std::abs((p1 - og->c).norm() - og->r) <= std::abs((p2 - og->c).norm() - og->r) ? p1 : p2;
+}
+
+}
+
+Result<SplitOutcome> split(const SketchData& s, const std::string& curve, const std::vector<Point2>& at,
+                           const std::function<std::string(bool entity)>& allocate) {
+    const Entity* ce = s.findEntity(curve);
+    if (ce && isFormulaCurve(*ce)) return Error("SKETCH_FORMULA_CURVE").withObject(curve);
+    if (!ce || !curveKinds(SketchOp::TrimTarget).entities.count(ce->type))
+        return Error("SKETCH_BAD_REFS").withObject(curve).with("detail", std::string("split"));
+    const auto gOpt = geoOf(s, *ce);
+    if (!gOpt) return Error("SKETCH_BAD_REFS").withObject(curve).with("detail", std::string("split"));
+    const Geo& g = *gOpt;
+    const Entity orig = *ce;
+    const bool closed = g.closed();
+    const double k = scale(g), end = g.type == EntityType::Line || g.isSpline() ? 1.0 : (closed ? 2 * PI : g.alpha);
+    std::vector<double> us;
+    for (const Point2& X : at) {
+        const double u = splitParam(g, X);
+        if (!closed && (u > end || u * k <= TRIM_TOL || (end - u) * k <= TRIM_TOL)) continue;
+        if (std::any_of(us.begin(), us.end(), [&](double o) { return paramDistance(g, o, u) <= TRIM_TOL; })) continue;
+        us.push_back(u);
+    }
+    std::sort(us.begin(), us.end());
+    if (closed && us.size() < 2) return Error("SKETCH_SPLIT_CLOSED").withObject(curve);
+    if (us.empty()) return Error("SKETCH_SPLIT_NO_POINT").withObject(curve);
+    std::vector<std::pair<double, double>> parts;
+    if (closed) {
+        for (size_t i = 0; i < us.size(); ++i) parts.push_back({us[i], i + 1 < us.size() ? us[i + 1] : us[0] + end});
+    } else {
+        double lo = 0;
+        for (double u : us) parts.push_back({lo, u}), lo = u;
+        parts.push_back({lo, end});
+    }
+    SplitOutcome out;
+    out.sketch = s;
+    SketchData& d = out.sketch;
+    auto entity = [&](const std::string& id) -> Entity* {
+        for (auto& e : d.entities)
+            if (e.id == id) return &e;
+        return nullptr;
+    };
+    std::set<std::string> removed;
+    {
+        ConstraintTransfer tr;
+        ExtentChange ch;
+        ch.type = orig.type;
+        ch.closedToArc = orig.type == EntityType::Circle || orig.type == EntityType::Ellipse;
+        tr.curves[curve] = ch;
+        for (const auto& id : transferConstraints(d, tr)) removed.insert(id);
+    }
+    std::vector<Entity> newEntities;
+    std::vector<Constraint> added;
+    auto constraint = [&](const std::string& type, std::vector<std::string> refs) {
+        Constraint c;
+        c.type = type;
+        c.refs = std::move(refs);
+        added.push_back(std::move(c));
+    };
+    auto newPoint = [&](const Point2& p) {
+        Entity e;
+        e.id = allocate(true);
+        e.type = EntityType::Point;
+        e.x = p.x(), e.y = p.y();
+        out.created.push_back(e.id);
+        newEntities.push_back(e);
+        return e.id;
+    };
+    auto newCurve = [&](EntityType type) {
+        Entity e;
+        e.id = allocate(true);
+        e.type = type;
+        e.construction = orig.construction;
+        out.created.push_back(e.id);
+        return e;
+    };
+    std::vector<Entity> curves;
+    if (g.isSpline()) {
+        const spline::Flat& F = *g.sp;
+        auto T = [&](double u) { return F.a + u * F.period(); };
+        std::vector<std::string> reuse = orig.poles;
+        const std::string firstPole = closed ? std::string() : orig.poles.front(), lastPole = closed ? std::string() : orig.poles.back();
+        if (!closed) reuse = std::vector<std::string>(orig.poles.begin() + 1, orig.poles.end() - 1);
+        size_t next = 0;
+        ConstraintTransfer moved;
+        std::vector<std::vector<std::string>> poleIds;
+        for (size_t i = 0; i < parts.size(); ++i) {
+            const spline::Flat piece = spline::segment(F, T(parts[i].first), T(parts[i].second));
+            const spline::Curve c = spline::compress(piece);
+            std::vector<std::string> ids;
+            for (size_t j = 0; j < c.poles.size(); ++j) {
+                std::string id;
+                if (i == 0 && j == 0 && !firstPole.empty()) id = firstPole;
+                else if (i + 1 == parts.size() && j + 1 == c.poles.size() && !lastPole.empty()) id = lastPole;
+                else if (next < reuse.size()) id = reuse[next++], moved.points[id] = "";
+                else id = newPoint(c.poles[j]);
+                if (Entity* pe = entity(id)) pe->x = c.poles[j].x(), pe->y = c.poles[j].y();
+                for (auto& ne : newEntities)
+                    if (ne.id == id) ne.x = c.poles[j].x(), ne.y = c.poles[j].y();
+                ids.push_back(id);
+            }
+            Entity* target = nullptr;
+            Entity part;
+            if (i == 0) {
+                target = entity(curve);
+            } else {
+                part = newCurve(orig.type == EntityType::Bezier ? EntityType::Bezier : EntityType::BSpline);
+                target = &part;
+            }
+            if (closed && i == 0) target->type = EntityType::BSpline;
+            target->poles = ids;
+            target->weights = c.weights;
+            target->periodic = false;
+            if (target->type == EntityType::BSpline) target->degree = c.degree, target->knots = c.knots, target->mults = c.mults;
+            if (i > 0) curves.push_back(part);
+            poleIds.push_back(ids);
+        }
+        for (const auto& id : transferConstraints(d, moved)) removed.insert(id);
+        const std::set<std::string> gone(reuse.begin() + static_cast<long>(next), reuse.end());
+        for (const auto& id : removeEntitiesWithConstraints(d, gone)) removed.insert(id);
+        for (size_t i = 0; i + 1 < poleIds.size(); ++i) constraint("coincident", {poleIds[i].back(), poleIds[i + 1].front()});
+        if (closed) constraint("coincident", {poleIds.back().back(), poleIds.front().front()});
+    } else {
+        const bool line = g.type == EntityType::Line;
+        const EntityType partType = g.type == EntityType::Circle ? EntityType::Arc : g.type == EntityType::Ellipse ? EntityType::EllipseArc : g.type;
+        const bool ell = partType == EntityType::EllipseArc;
+        std::string firstStart = line ? orig.p1 : orig.start, prevEnd;
+        if (closed) firstStart = newPoint(pointAt(g, parts[0].first));
+        for (size_t i = 0; i < parts.size(); ++i) {
+            const bool last = i + 1 == parts.size();
+            std::string startId = i == 0 ? firstStart : newPoint(pointAt(g, parts[i].first));
+            std::string endId;
+            if (last && !closed) endId = line ? orig.p2 : orig.end;
+            else endId = newPoint(pointAt(g, parts[i].second));
+            if (i == 0) {
+                Entity& c0 = *entity(curve);
+                c0.type = partType;
+                if (line) c0.p1 = startId, c0.p2 = endId;
+                else c0.start = startId, c0.end = endId;
+                if (closed) c0.r = 0;
+            } else {
+                Entity part = newCurve(partType);
+                if (line) {
+                    part.p1 = startId, part.p2 = endId;
+                    constraint("parallel", {curve, part.id});
+                } else {
+                    part.start = startId, part.end = endId;
+                    part.center = newPoint(g.c);
+                    constraint("coincident", {part.center, orig.center});
+                    if (ell) {
+                        part.rx = orig.rx, part.ry = orig.ry, part.angle = orig.angle;
+                        constraint("equal", {curve, part.id});
+                    }
+                }
+                curves.push_back(part);
+                if (ell) constraint("carrierJoint", {prevEnd, startId, curve});
+                else constraint("coincident", {prevEnd, startId});
+            }
+            prevEnd = endId;
+        }
+        if (closed) constraint("carrierJoint", {prevEnd, firstStart, curve});
+    }
+    for (auto& e : newEntities) d.entities.push_back(e);
+    for (auto& e : curves) d.entities.push_back(e);
+    out.parts.push_back(curve);
+    for (const auto& e : curves) out.parts.push_back(e.id);
+    for (auto& c : d.constraints) {
+        if (std::find(c.refs.begin(), c.refs.end(), curve) == c.refs.end()) continue;
+        const auto place = constraintPlace(s, c, curve, g);
+        if (!place) continue;
+        const double u = splitParam(g, *place);
+        size_t best = 0;
+        double bestDist = std::numeric_limits<double>::infinity();
+        for (size_t i = 0; i < parts.size(); ++i) {
+            auto [a, b] = parts[i];
+            double v = u;
+            if (closed && v < a) v += end;
+            const double dist = v >= a && v <= b ? 0.0 : std::min(paramDistance(g, u, a), paramDistance(g, u, b));
+            if (dist < bestDist) bestDist = dist, best = i;
+        }
+        for (auto& r : c.refs)
+            if (r == curve) r = out.parts[best];
+    }
     for (auto& c : added) {
         c.id = allocate(false);
         out.created.push_back(c.id);
@@ -686,4 +1138,163 @@ Result<TrimOutcome> trim(const SketchData& s, const std::string& curve, const Po
     return out;
 }
 
-}  // namespace construe::sketch
+namespace {
+
+std::string curveThrough(const SketchData& s, const Point2& X) {
+    std::string best;
+    for (const auto& e : s.entities) {
+        if (!curveKinds(SketchOp::TrimTarget).entities.count(e.type)) continue;
+        const auto g = geoOf(s, e);
+        if (!g || carrierDistance(*g, X) > 10 * TRIM_TOL || !onExtent(*g, X)) continue;
+        if (best.empty() || compareIds(e.id, best) < 0) best = e.id;
+    }
+    return best;
+}
+
+}
+
+std::vector<PathCrossing> pathCrossings(const SketchData& s, const std::vector<Point2>& path) {
+    struct Item {
+        double key;
+        PathCrossing c;
+    };
+    std::vector<Item> items;
+    for (size_t i = 0; i + 1 < path.size(); ++i) {
+        Geo seg;
+        seg.type = EntityType::Line, seg.a = path[i], seg.b = path[i + 1];
+        const double L = (seg.b - seg.a).norm();
+        if (L <= TRIM_TOL) continue;
+        for (const auto& e : s.entities) {
+            if (!curveKinds(SketchOp::TrimTarget).entities.count(e.type)) continue;
+            const auto g = geoOf(s, e);
+            if (!g) continue;
+            for (const Point2& X : carrierIntersections(seg, *g)) {
+                if (!onExtent(seg, X) || !onExtent(*g, X)) continue;
+                const double t = std::clamp(rawParam(seg, X), 0.0, 1.0);
+                const double key = double(i) + t;
+                if (std::any_of(items.begin(), items.end(), [&](const Item& o) { return o.c.curve == e.id && (o.c.point - X).norm() <= TRIM_TOL; }))
+                    continue;
+                items.push_back({key, {e.id, X}});
+            }
+        }
+    }
+    std::vector<size_t> idx(items.size());
+    for (size_t i = 0; i < idx.size(); ++i) idx[i] = i;
+    std::sort(idx.begin(), idx.end(), [&](size_t a, size_t b) {
+        if (items[a].key != items[b].key) return items[a].key < items[b].key;
+        return compareIds(items[a].c.curve, items[b].c.curve) < 0;
+    });
+    std::vector<PathCrossing> out;
+    for (size_t i : idx) out.push_back(items[i].c);
+    return out;
+}
+
+Result<TrimOutcome> trimPath(const SketchData& s, const std::vector<Point2>& path,
+                             const std::function<std::string(bool entity)>& allocate) {
+    const auto crossings = pathCrossings(s, path);
+    TrimOutcome out;
+    out.sketch = s;
+    std::set<std::string> removed;
+    std::vector<std::string> created;
+    bool any = false;
+    std::vector<std::string> reasons;
+    for (const auto& c : crossings) {
+        std::string curve = c.curve;
+        const Entity* e = out.sketch.findEntity(curve);
+        const auto g = e ? geoOf(out.sketch, *e) : std::nullopt;
+        if (!g || carrierDistance(*g, c.point) > 10 * TRIM_TOL || !onExtent(*g, c.point)) curve = curveThrough(out.sketch, c.point);
+        if (curve.empty()) continue;
+        auto t = trim(out.sketch, curve, c.point, allocate);
+        if (!t) {
+            const std::string reason = curve + ": " + t.error().code;
+            if (std::find(reasons.begin(), reasons.end(), reason) == reasons.end()) reasons.push_back(reason);
+            continue;
+        }
+        any = true;
+        out.sketch = std::move(t->sketch);
+        for (const auto& id : t->removedConstraints) removed.insert(id);
+        for (const auto& id : t->created) created.push_back(id);
+    }
+    if (!any) {
+        Error e("SKETCH_TRIM_NOTHING");
+        e.with("detail", std::string(crossings.empty() ? "no crossing" : "refused"));
+        if (!reasons.empty()) e.with("reasons", reasons);
+        return e;
+    }
+    for (const auto& id : created)
+        if (out.sketch.findEntity(id) || out.sketch.findConstraint(id)) out.created.push_back(id);
+    for (const auto& id : removed)
+        if (std::find(created.begin(), created.end(), id) == created.end()) out.removedConstraints.push_back(id);
+    std::sort(out.removedConstraints.begin(), out.removedConstraints.end(),
+              [](const std::string& a, const std::string& b) { return compareIds(a, b) < 0; });
+    return out;
+}
+
+Result<TrimOutcome> corner(const SketchData& s, const std::string& a, const std::optional<Point2>& pickA, const std::string& b,
+                           const std::optional<Point2>& pickB, const std::function<std::string(bool entity)>& allocate) {
+    auto check = [&](const std::string& id) -> std::optional<Error> {
+        const Entity* e = s.findEntity(id);
+        if (!e) return Error("SKETCH_BAD_REFS").withObject(id).with("detail", std::string("corner"));
+        if (isFormulaCurve(*e)) return Error("SKETCH_FORMULA_CURVE").withObject(id);
+        if (e->type == EntityType::Circle || e->type == EntityType::Ellipse) return Error("SKETCH_EXTEND_CLOSED").withObject(id);
+        if (e->type != EntityType::Line && e->type != EntityType::Arc) return Error("SKETCH_BAD_REFS").withObject(id).with("detail", std::string("corner"));
+        return std::nullopt;
+    };
+    if (a == b) return Error("SKETCH_BAD_REFS").withObject(a).with("detail", std::string("corner"));
+    if (auto err = check(a)) return *err;
+    if (auto err = check(b)) return *err;
+    const Entity& ea = *s.findEntity(a);
+    const Entity& eb = *s.findEntity(b);
+    const Geo ga = *geoOf(s, ea), gb = *geoOf(s, eb);
+    auto movesEnd = [](const Geo& g, const Point2& X, const std::optional<Point2>& pick) {
+        const double u = rawParam(g, X);
+        if (g.type == EntityType::Line) {
+            if (pick && u > 0 && u < 1) return rawParam(g, *pick) < u;
+            return u >= 0.5;
+        }
+        if (u <= g.alpha) {
+            if (pick && rawParam(g, *pick) <= g.alpha) return rawParam(g, *pick) < u;
+            return u >= g.alpha / 2;
+        }
+        return u - g.alpha < 2 * PI - u;
+    };
+    std::optional<Point2> best;
+    double bestCost = 0;
+    bool endA = true, endB = true;
+    for (const Point2& X : carrierIntersections(ga, gb)) {
+        const bool ma = movesEnd(ga, X, pickA), mb = movesEnd(gb, X, pickB);
+        const Point2 keptA = ma ? ga.a : ga.b, keptB = mb ? gb.a : gb.b;
+        if ((keptA - X).norm() <= TRIM_TOL || (keptB - X).norm() <= TRIM_TOL) continue;
+        const double cost = ((ma ? ga.b : ga.a) - X).norm() + ((mb ? gb.b : gb.a) - X).norm();
+        if (!best || cost < bestCost - TRIM_TOL) best = X, bestCost = cost, endA = ma, endB = mb;
+    }
+    if (!best) return Error("SKETCH_CORNER_NO_INTERSECTION").withObject(a);
+    auto endPoint = [](const Entity& e, bool atEnd) {
+        return e.type == EntityType::Line ? (atEnd ? e.p2 : e.p1) : (atEnd ? e.end : e.start);
+    };
+    const std::string pa = endPoint(ea, endA), pb = endPoint(eb, endB);
+    TrimOutcome out;
+    out.sketch = s;
+    SketchData& d = out.sketch;
+    ConstraintTransfer tr;
+    tr.points[pa] = "", tr.points[pb] = "";
+    for (const Entity* e : {&ea, &eb}) {
+        ExtentChange ch;
+        ch.type = e->type;
+        tr.curves[e->id] = ch;
+    }
+    for (const auto& id : transferConstraints(d, tr)) out.removedConstraints.push_back(id);
+    std::sort(out.removedConstraints.begin(), out.removedConstraints.end(),
+              [](const std::string& x, const std::string& y) { return compareIds(x, y) < 0; });
+    for (auto& e : d.entities)
+        if (e.id == pa || e.id == pb) e.x = best->x(), e.y = best->y();
+    Constraint c;
+    c.id = allocate(false);
+    c.type = "coincident";
+    c.refs = {pa, pb};
+    out.created.push_back(c.id);
+    d.constraints.push_back(std::move(c));
+    return out;
+}
+
+}

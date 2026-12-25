@@ -1,0 +1,148 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 5,
+    "entity": 20,
+    "constraint": 20,
+    "variable": 13
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "20 mm", "comment": "Номинальный диаметр резьбы"},
+    {"id": "v2", "name": "l", "expr": "800 mm", "comment": "Длина болта (L)"},
+    {"id": "v3", "name": "b", "expr": "100 mm", "comment": "Длина резьбы (l0)"},
+    {"id": "v4", "name": "l1", "expr": "160 mm", "comment": "Длина участка со смещением l1"},
+    {"id": "v5", "name": "l2", "expr": "80 mm", "comment": "Высота отогнутого конца l2 (от наружной стороны прутка)"},
+    {"id": "v6", "name": "l3", "expr": "40 mm", "comment": "Смещение оси l3"},
+    {"id": "v7", "name": "r", "expr": "10 mm", "comment": "Радиус загиба r (по внутренней стороне)"},
+    {"id": "v8", "name": "P", "expr": "2.5 mm", "comment": "Шаг резьбы"},
+    {"id": "v9", "name": "pc", "type": "string", "expr": "ВСт3пс2", "comment": "Марка стали (для обозначения)"},
+    {"id": "v10", "name": "Rm", "expr": "r + d / 2", "comment": "Радиус загиба по оси прутка"},
+    {"id": "v11", "name": "Dl", "expr": "l1 - d / 2 - Rm", "comment": "Длина участка смещения по оси до вертикальной точки второго загиба"},
+    {"id": "v12", "name": "th", "expr": "acos(-2 * Rm / sqrt((l3 - 2 * Rm) * (l3 - 2 * Rm) + Dl * Dl)) - atan2(Dl, l3 - 2 * Rm)", "comment": "Угол наклона (из касания)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Болт",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 10}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "fix", "refs": ["e1"], "target": [0, 0]},
+            {"id": "c2", "type": "diameter", "refs": ["e2"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "point", "x": 0, "y": -640},
+            {"id": "e5", "type": "line", "p1": "e3", "p2": "e4"},
+            {"id": "e6", "type": "point", "x": 20, "y": -640},
+            {"id": "e7", "type": "point", "x": 0, "y": -640},
+            {"id": "e8", "type": "point", "x": 0.97028172791849, "y": -646.1538461538462},
+            {"id": "e9", "type": "arc", "center": "e6", "start": "e7", "end": "e8"},
+            {"id": "e10", "type": "point", "x": 0.97028172791849, "y": -646.1538461538462},
+            {"id": "e11", "type": "point", "x": 39.02971827208151, "y": -763.8461538461538},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"},
+            {"id": "e13", "type": "point", "x": 20, "y": -770},
+            {"id": "e14", "type": "point", "x": 20, "y": -790},
+            {"id": "e15", "type": "point", "x": 39.02971827208151, "y": -763.8461538461538},
+            {"id": "e16", "type": "arc", "center": "e13", "start": "e14", "end": "e15"},
+            {"id": "e17", "type": "point", "x": 20, "y": -790},
+            {"id": "e18", "type": "point", "x": -30, "y": -790},
+            {"id": "e19", "type": "line", "p1": "e17", "p2": "e18"}
+          ],
+          "constraints": [
+            {"id": "c3", "type": "coincident", "refs": ["e3", "origin"]},
+            {"id": "c4", "type": "vertical", "refs": ["e5"]},
+            {"id": "c5", "type": "distanceY", "refs": ["e4", "origin"], "value": "l - l1", "driving": true},
+            {"id": "c6", "type": "coincident", "refs": ["e4", "e7"]},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e6"], "value": "Rm", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["e6", "origin"], "value": "l - l1", "driving": true},
+            {"id": "c9", "type": "distanceY", "refs": ["e8", "origin"], "value": "l - l1 + Rm * sin(th)", "driving": true},
+            {"id": "c10", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c11", "type": "coincident", "refs": ["e11", "e15"]},
+            {"id": "c12", "type": "distanceX", "refs": ["origin", "e13"], "value": "l3 - Rm", "driving": true},
+            {"id": "c13", "type": "distanceY", "refs": ["e13", "origin"], "value": "l - d / 2 - Rm", "driving": true},
+            {"id": "c14", "type": "distanceY", "refs": ["e15", "origin"], "value": "l - d / 2 - Rm - Rm * sin(th)", "driving": true},
+            {"id": "c15", "type": "distanceX", "refs": ["origin", "e14"], "value": "l3 - Rm", "driving": true},
+            {"id": "c16", "type": "distanceY", "refs": ["e14", "origin"], "value": "l - d / 2", "driving": true},
+            {"id": "c17", "type": "coincident", "refs": ["e14", "e17"]},
+            {"id": "c18", "type": "horizontal", "refs": ["e19"]},
+            {"id": "c19", "type": "distanceX", "refs": ["e18", "origin"], "value": "l2 - l3 - d / 2", "driving": true}
+          ]
+        },
+        {
+          "id": "f3",
+          "type": "sweep",
+          "name": "Протягивание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "path": {
+            "sketch": "f2"
+          },
+          "operation": "add"
+        },
+        {
+          "id": "f4",
+          "type": "thread",
+          "name": "Резьба1",
+          "suppressed": false,
+          "refHints": {
+            "f3.side(e2/e5)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                -320,
+                0
+              ],
+              "measure": 40212.385965949004,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 10
+            }
+          },
+          "face": "f3.side(e2/e5)",
+          "diameter": "d",
+          "pitch": "P",
+          "length": "b"
+        }
+      ]
+    }
+  ]
+}

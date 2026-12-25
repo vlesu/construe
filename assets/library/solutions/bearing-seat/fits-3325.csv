@@ -1,0 +1,4 @@
+name,rot,dmin,dmax,shaft,housing
+k6-H7,1,0 mm,100 mm,k6,H7
+m6-H7,1,100 mm,250 mm,m6,H7
+h6-K7,2,0 mm,2000 mm,h6,K7

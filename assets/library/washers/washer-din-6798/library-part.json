@@ -1,0 +1,45 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-6798.washer",
+  "title": "Шайба стопорная с зубьями потайная",
+  "description": "Модель: плоское кольцо (внутренний диаметр d1, наружный d2, толщина s) на плоскости «Сверху»; зубья (число z) и их развод не моделируются.",
+  "section": [
+    "Крепёж",
+    "Шайбы"
+  ],
+  "standards": [
+    {
+      "code": "DIN 6798",
+      "year": 1988
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M8",
+  "designation": "Fächerscheibe DIN 6798 - V {d1}",
+  "source": [
+    {
+      "standard": "DIN 6798:1988-07",
+      "table": "Таблица (форма V)",
+      "note": "стандарт отменён; форма V (потайная, под головку 90°); d1, d2 (d3 ≈ у Aspen), s, z — формы V; коническая форма в модели — плоское кольцо; s у M14 — по Aspen 0,6 (fasten.it 0,5); источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

@@ -1,7 +1,11 @@
-// Surfaces: distance, normal, projection, fitting (spec/mesh-fit.md §4.1–4.3).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "meshfit/meshfit_internal.h"
 
-#include "base/constants.h"
+#include "base_geom/constants.h"
+#include "kernel/operation_params.h"
 
 #include <Eigen/Eigenvalues>
 #include <Eigen/SVD>
@@ -14,13 +18,11 @@ namespace construe::meshfit {
 
 namespace {
 
-// Unit vector perpendicular to d (deterministic).
 Vec3 anyPerp(const Vec3& d) {
     const Vec3 a = std::abs(d.x()) < 0.9 ? Vec3::UnitX() : Vec3::UnitY();
     return d.cross(a).normalized();
 }
 
-// Radial direction from axis (o, a) to p; on the axis, an arbitrary perpendicular.
 Vec3 radialDir(const Point3& o, const Vec3& a, const Point3& p, double* rho) {
     const Vec3 w = p - o;
     const Vec3 r = w - w.dot(a) * a;
@@ -28,7 +30,7 @@ Vec3 radialDir(const Point3& o, const Vec3& a, const Point3& p, double* rho) {
     return *rho > 1e-300 ? Vec3(r / *rho) : anyPerp(a);
 }
 
-}  // namespace
+}
 
 int parameterCount(Kind k) {
     switch (k) {
@@ -61,6 +63,15 @@ double signedDistance(const SurfaceSpec& s, const Point3& p) {
             const double rho = (w - h * s.dir).norm();
             return std::hypot(rho - s.radius, h) - s.minorRadius;
         }
+        case Kind::Other: {
+            if (s.spline.nu == 0) return std::numeric_limits<double>::infinity();
+            double u, v;
+            splineClosest(s, p, &u, &v);
+            Vec3 su, sv;
+            const Point3 q = splinePoint(s.spline, u, v, &su, &sv);
+            const Vec3 nn = su.cross(sv);
+            return nn.norm() > 0 ? (p - q).dot(nn.normalized()) : (p - q).norm();
+        }
         default: return std::numeric_limits<double>::infinity();
     }
 }
@@ -90,6 +101,15 @@ Vec3 surfaceNormal(const SurfaceSpec& s, const Point3& p) {
             q.normalize();
             return (q.x() * e + q.y() * s.dir).normalized();
         }
+        case Kind::Other: {
+            if (s.spline.nu == 0) return Vec3::UnitZ();
+            double u, v;
+            splineClosest(s, p, &u, &v);
+            Vec3 su, sv;
+            splinePoint(s.spline, u, v, &su, &sv);
+            const Vec3 nn = su.cross(sv);
+            return nn.norm() > 0 ? Vec3(nn.normalized()) : s.dir;
+        }
         default: return Vec3::UnitZ();
     }
 }
@@ -102,11 +122,9 @@ Point3 projectToSurface(const SurfaceSpec& s, const Point3& p) {
 
 namespace {
 
-// ---------------------------------------------------------------- initial guesses (§4.2)
-
 struct Pca {
     Point3 centroid = Point3::Zero();
-    Vec3 eval = Vec3::Zero();  // ascending
+    Vec3 eval = Vec3::Zero();
     Mat3 evec = Mat3::Identity();
 };
 
@@ -123,7 +141,6 @@ Pca pca(const std::vector<Point3>& pts) {
     return r;
 }
 
-// Circle through points in a plane (Kasa algebraic fit).
 bool kasaCircle(const std::vector<Point2>& pts, Point2* c, double* r) {
     if (pts.size() < 3) return false;
     Point2 m = Point2::Zero();
@@ -175,7 +192,6 @@ std::pair<Vec3, Vec3> basis(const Vec3& d) {
     return {e1, d.cross(e1)};
 }
 
-// Circle in the plane ⊥ a through the point projections (for cylinder and torus).
 bool circleAround(const std::vector<Point3>& pts, const Vec3& a, Point3* center, double* r, double* rms) {
     const auto [e1, e2] = basis(a);
     std::vector<Point2> q;
@@ -220,7 +236,7 @@ std::optional<SurfaceSpec> initCylinder(const std::vector<Point3>& pts, const st
     Mat3 m = Mat3::Zero();
     for (const auto& n : nrm) m += n * n.transpose();
     Eigen::SelfAdjointEigenSolver<Mat3> es(m);
-    if (es.eigenvalues()(1) < 1e-9 * std::max(1e-300, es.eigenvalues()(2))) return std::nullopt;  // normals in one direction
+    if (es.eigenvalues()(1) < 1e-9 * std::max(1e-300, es.eigenvalues()(2))) return std::nullopt;
     SurfaceSpec s;
     s.kind = Kind::Cylinder;
     s.dir = es.eigenvectors().col(0).normalized();
@@ -237,7 +253,6 @@ std::optional<SurfaceSpec> initCone(const std::vector<Point3>& pts, const std::v
     for (const auto& n : nrm) c += (n - nm) * (n - nm).transpose();
     Eigen::SelfAdjointEigenSolver<Mat3> es(c);
     Vec3 a = es.eigenvectors().col(0).normalized();
-    // Apex: the tangent planes pass through it, so Σ n nᵀ A = Σ n nᵀ p.
     Mat3 M = Mat3::Zero();
     Vec3 rhs = Vec3::Zero();
     for (size_t i = 0; i < pts.size(); ++i) {
@@ -262,7 +277,6 @@ std::optional<SurfaceSpec> initCone(const std::vector<Point3>& pts, const std::v
     return s;
 }
 
-// Torus: points q = p − s·n lie on the tube center circle for s = ±r (§4.2).
 std::optional<SurfaceSpec> initTorus(const std::vector<Point3>& pts, const std::vector<Vec3>& nrm) {
     if (nrm.size() < 6 || pts.size() != nrm.size()) return std::nullopt;
     BBox3 bb;
@@ -296,7 +310,6 @@ std::optional<SurfaceSpec> initTorus(const std::vector<Point3>& pts, const std::
             if (e < best) best = e, bestS = sv;
         }
     if (!std::isfinite(best)) return std::nullopt;
-    // Golden-section refinement at the adjacent nodes.
     double lo = bestS / std::pow(10.0, 3.0 / 48.0), hi = bestS * std::pow(10.0, 3.0 / 48.0);
     if (lo > hi) std::swap(lo, hi);
     const double g = (std::sqrt(5.0) - 1) / 2;
@@ -311,9 +324,6 @@ std::optional<SurfaceSpec> initTorus(const std::vector<Point3>& pts, const std::
     return s;
 }
 
-// ---------------------------------------------------------------- Levenberg–Marquardt (§4.3)
-
-// Parameterization of a kind's increments around the base surface: axis/normal rotation (u, v) in the basis e1, e2 ⊥ dir.
 SurfaceSpec applyDelta(const SurfaceSpec& b, const Vec3& e1, const Vec3& e2, const Eigen::VectorXd& d) {
     SurfaceSpec s = b;
     auto rot = [&](double u, double v) { return (b.dir + u * e1 + v * e2).normalized(); };
@@ -364,15 +374,13 @@ double cost(const SurfaceSpec& s, const std::vector<Point3>& pts) {
     return c;
 }
 
-}  // namespace
+}
 
-// Constrained refinement: the parameter increment is B·δ (columns of B are free directions; empty: all parameters).
 FitResult refineConstrained(const SurfaceSpec& start, const std::vector<Point3>& ptsIn, const Eigen::MatrixXd& Bin) {
     FitResult r;
     r.surface = start;
     r.surface.dir.normalize();
     if (ptsIn.empty() || !admissible(r.surface)) return r;
-    // At most MESHFIT_LM_MAX_POINTS points: uniform sampling in order.
     std::vector<Point3> pts;
     const size_t step = std::max<size_t>(1, (ptsIn.size() + MESHFIT_LM_MAX_POINTS - 1) / MESHFIT_LM_MAX_POINTS);
     for (size_t i = 0; i < ptsIn.size(); i += step) pts.push_back(ptsIn[i]);
@@ -387,7 +395,7 @@ FitResult refineConstrained(const SurfaceSpec& start, const std::vector<Point3>&
     double c = cost(s, pts);
     double lambda = 1e-3;
     for (int it = 0; it < MESHFIT_LM_MAX_ITER && k > 0; ++it) {
-        if (freeDir && (s.kind == Kind::Plane || s.kind == Kind::Cylinder)) {  // pivot: projection of the points' center
+        if (freeDir && (s.kind == Kind::Plane || s.kind == Kind::Cylinder)) {
             if (s.kind == Kind::Plane) s.point = s.point + (bb.center() - s.point) - (bb.center() - s.point).dot(s.dir) * s.dir;
             else s.point = s.point + (bb.center() - s.point).dot(s.dir) * s.dir;
         }
@@ -454,7 +462,7 @@ FitResult refineLocked(const SurfaceSpec& start, const std::vector<Point3>& pts,
         v(i) = 1;
         return v;
     };
-    auto along = [&](int first) {  // point offset (parameters first..first+2) along the axis
+    auto along = [&](int first) {
         Eigen::VectorXd v = Eigen::VectorXd::Zero(n);
         v.segment(first, 3) = d;
         return v;
@@ -505,8 +513,6 @@ FitResult fitSurface(Kind kind, const std::vector<Point3>& pts, const std::vecto
     return refineSurface(*init, pts);
 }
 
-// Canonical surface form (§4.4): axis direction by the a⁺ rule, except the cone (dir towards the opening) and the plane
-// (dir is the outward normal); the cylinder axis point is the one closest to the coordinate origin.
 SurfaceSpec canonical(const SurfaceSpec& in) {
     SurfaceSpec s = in;
     s.dir.normalize();
@@ -528,4 +534,4 @@ SurfaceSpec canonical(const SurfaceSpec& in) {
     return s;
 }
 
-}  // namespace construe::meshfit
+}

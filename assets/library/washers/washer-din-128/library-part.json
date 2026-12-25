@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-128.washer",
+  "title": "Шайба пружинная изогнутая",
+  "description": "Модель: плоское кольцо (внутренний диаметр d1, наружный d2, толщина s) на плоскости «Сверху»; изгиб (высота h) и разрез не моделируются.",
+  "section": [
+    "Крепёж",
+    "Шайбы"
+  ],
+  "standards": [
+    {
+      "code": "DIN 128",
+      "year": 1994
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M10",
+  "designation": "Federscheibe DIN 128 - A {d}",
+  "kind": "springWasher",
+  "source": [
+    {
+      "standard": "DIN 128:1994-10",
+      "table": "Таблица (форма A)",
+      "note": "стандарт отменён; форма A (изогнутая); d1 — внутренний наименьший (d стандарта), d2 — наружный наибольший (d1 стандарта), b, s — номинальные, h — наименьшая; размеры M42…M100 — только у fasten.it (один пересказ), не включены; опечатка fasten.it b у M14 (4,9) — по Aspen 4,5; источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

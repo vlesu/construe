@@ -1,0 +1,959 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "bearing-unit-flange",
+  "title": "Фланцевый подшипниковый узел",
+  "description": "Фланцевый подшипниковый узел GB/T 7810-2017 (UCFU, UELFU, UCFLU, UELFLU, UCFC, UELFC) на стенке, перпендикулярной валу: узел по диаметру вала, отверстия в стенке и болты ГОСТ Р ИСО 4014 с гайками ГОСТ ISO 4032; вал не обрабатывается (solutions.md §12.11).",
+  "section": [
+    "Подшипниковые узлы"
+  ],
+  "standards": [
+    "GB/T 7810-2017",
+    "ГОСТ Р ИСО 4014-2013",
+    "ГОСТ ISO 4032-2014"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "wall",
+      "type": "face",
+      "title": "Грань стенки"
+    }
+  ],
+  "frame": {
+    "face": "wall",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "unit",
+      "title": "Узел",
+      "type": "table",
+      "options": [
+        "ucfu",
+        "uelfu",
+        "ucflu",
+        "uelflu",
+        "ucfc",
+        "uelfc"
+      ],
+      "labels": [
+        "UCFU, GB/T 7810",
+        "UELFU, GB/T 7810",
+        "UCFLU, GB/T 7810",
+        "UELFLU, GB/T 7810",
+        "UCFC, GB/T 7810",
+        "UELFC, GB/T 7810"
+      ],
+      "default": "ucfu"
+    }
+  ],
+  "tables": [
+    {
+      "id": "ucfu",
+      "title": "Узел UCFU, GB/T 7810",
+      "library": "gb-t-7810-ucfu.bearing-unit"
+    },
+    {
+      "id": "uelfu",
+      "title": "Узел UELFU, GB/T 7810",
+      "library": "gb-t-7810-uelfu.bearing-unit"
+    },
+    {
+      "id": "ucflu",
+      "title": "Узел UCFLU, GB/T 7810",
+      "library": "gb-t-7810-ucflu.bearing-unit"
+    },
+    {
+      "id": "uelflu",
+      "title": "Узел UELFLU, GB/T 7810",
+      "library": "gb-t-7810-uelflu.bearing-unit"
+    },
+    {
+      "id": "ucfc",
+      "title": "Узел UCFC, GB/T 7810",
+      "library": "gb-t-7810-ucfc.bearing-unit"
+    },
+    {
+      "id": "uelfc",
+      "title": "Узел UELFC, GB/T 7810",
+      "library": "gb-t-7810-uelfc.bearing-unit"
+    },
+    {
+      "id": "holes",
+      "builtin": "holes"
+    },
+    {
+      "id": "bolts",
+      "title": "Болт ГОСТ Р ИСО 4014",
+      "library": "gost-r-iso-4014.bolt"
+    },
+    {
+      "id": "nuts",
+      "title": "Гайка ГОСТ ISO 4032",
+      "library": "gost-iso-4032.nut"
+    }
+  ],
+  "rules": [
+    {
+      "select": "u",
+      "table": "$unit",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ]
+      ]
+    },
+    {
+      "select": "h",
+      "table": "holes",
+      "where": [
+        [
+          "normal",
+          "<=",
+          "0.4 * (u.L - u.J)"
+        ]
+      ],
+      "order": [
+        "d",
+        "desc"
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucfu"
+        ]
+      ]
+    },
+    {
+      "select": "n",
+      "table": "nuts",
+      "where": [
+        [
+          "d",
+          "=",
+          "h.d"
+        ]
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucfu"
+        ]
+      ]
+    },
+    {
+      "select": "q",
+      "table": "bolts",
+      "where": [
+        [
+          "d",
+          "=",
+          "h.d"
+        ],
+        [
+          "l",
+          ">=",
+          "u.A2 / 2 + wall.depth + n.h + 2 * h.P"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucfu"
+        ]
+      ]
+    },
+    {
+      "select": "h",
+      "table": "holes",
+      "where": [
+        [
+          "normal",
+          "<=",
+          "0.4 * (u.L - u.J)"
+        ]
+      ],
+      "order": [
+        "d",
+        "desc"
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelfu"
+        ]
+      ]
+    },
+    {
+      "select": "n",
+      "table": "nuts",
+      "where": [
+        [
+          "d",
+          "=",
+          "h.d"
+        ]
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelfu"
+        ]
+      ]
+    },
+    {
+      "select": "q",
+      "table": "bolts",
+      "where": [
+        [
+          "d",
+          "=",
+          "h.d"
+        ],
+        [
+          "l",
+          ">=",
+          "u.A2 / 2 + wall.depth + n.h + 2 * h.P"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelfu"
+        ]
+      ]
+    },
+    {
+      "select": "h",
+      "table": "holes",
+      "where": [
+        [
+          "normal",
+          "<=",
+          "0.4 * (u.H - u.J)"
+        ]
+      ],
+      "order": [
+        "d",
+        "desc"
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucflu"
+        ]
+      ]
+    },
+    {
+      "select": "n",
+      "table": "nuts",
+      "where": [
+        [
+          "d",
+          "=",
+          "h.d"
+        ]
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucflu"
+        ]
+      ]
+    },
+    {
+      "select": "q",
+      "table": "bolts",
+      "where": [
+        [
+          "d",
+          "=",
+          "h.d"
+        ],
+        [
+          "l",
+          ">=",
+          "u.A2 / 2 + wall.depth + n.h + 2 * h.P"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucflu"
+        ]
+      ]
+    },
+    {
+      "select": "h",
+      "table": "holes",
+      "where": [
+        [
+          "normal",
+          "<=",
+          "0.4 * (u.H - u.J)"
+        ]
+      ],
+      "order": [
+        "d",
+        "desc"
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelflu"
+        ]
+      ]
+    },
+    {
+      "select": "n",
+      "table": "nuts",
+      "where": [
+        [
+          "d",
+          "=",
+          "h.d"
+        ]
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelflu"
+        ]
+      ]
+    },
+    {
+      "select": "q",
+      "table": "bolts",
+      "where": [
+        [
+          "d",
+          "=",
+          "h.d"
+        ],
+        [
+          "l",
+          ">=",
+          "u.A2 / 2 + wall.depth + n.h + 2 * h.P"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelflu"
+        ]
+      ]
+    },
+    {
+      "select": "h",
+      "table": "holes",
+      "where": [
+        [
+          "normal",
+          "<=",
+          "0.5 * (u.D2 - sqrt(2) * u.J)"
+        ]
+      ],
+      "order": [
+        "d",
+        "desc"
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucfc"
+        ]
+      ]
+    },
+    {
+      "select": "n",
+      "table": "nuts",
+      "where": [
+        [
+          "d",
+          "=",
+          "h.d"
+        ]
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucfc"
+        ]
+      ]
+    },
+    {
+      "select": "q",
+      "table": "bolts",
+      "where": [
+        [
+          "d",
+          "=",
+          "h.d"
+        ],
+        [
+          "l",
+          ">=",
+          "u.A2 + wall.depth + n.h + 2 * h.P"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucfc"
+        ]
+      ]
+    },
+    {
+      "select": "h",
+      "table": "holes",
+      "where": [
+        [
+          "normal",
+          "<=",
+          "0.5 * (u.D2 - sqrt(2) * u.J)"
+        ]
+      ],
+      "order": [
+        "d",
+        "desc"
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelfc"
+        ]
+      ]
+    },
+    {
+      "select": "n",
+      "table": "nuts",
+      "where": [
+        [
+          "d",
+          "=",
+          "h.d"
+        ]
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelfc"
+        ]
+      ]
+    },
+    {
+      "select": "q",
+      "table": "bolts",
+      "where": [
+        [
+          "d",
+          "=",
+          "h.d"
+        ],
+        [
+          "l",
+          ">=",
+          "u.A2 + wall.depth + n.h + 2 * h.P"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelfc"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "boltHoles_ucfu",
+      "type": "cut",
+      "title": "Отверстия под болты",
+      "parts": "wall",
+      "tool": {
+        "disc": {
+          "center": [
+            "u.J / 2",
+            "u.J / 2",
+            "wall.depth / 2"
+          ],
+          "radius": "h.normal / 2",
+          "width": "wall.depth + 2 mm",
+          "axis": "z"
+        },
+        "pattern": {
+          "count": "4"
+        }
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucfu"
+        ]
+      ]
+    },
+    {
+      "id": "bolt_ucfu",
+      "type": "part",
+      "title": "Болт",
+      "table": "bolts",
+      "row": "q",
+      "x": "u.J / 2",
+      "y": "u.J / 2",
+      "z": "-(u.A2 / 2)",
+      "direction": "out",
+      "pattern": {
+        "count": "4"
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucfu"
+        ]
+      ]
+    },
+    {
+      "id": "nut_ucfu",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nuts",
+      "row": "n",
+      "x": "u.J / 2",
+      "y": "u.J / 2",
+      "z": "wall.depth",
+      "direction": "in",
+      "pattern": {
+        "count": "4"
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucfu"
+        ]
+      ]
+    },
+    {
+      "id": "boltHoles_uelfu",
+      "type": "cut",
+      "title": "Отверстия под болты",
+      "parts": "wall",
+      "tool": {
+        "disc": {
+          "center": [
+            "u.J / 2",
+            "u.J / 2",
+            "wall.depth / 2"
+          ],
+          "radius": "h.normal / 2",
+          "width": "wall.depth + 2 mm",
+          "axis": "z"
+        },
+        "pattern": {
+          "count": "4"
+        }
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelfu"
+        ]
+      ]
+    },
+    {
+      "id": "bolt_uelfu",
+      "type": "part",
+      "title": "Болт",
+      "table": "bolts",
+      "row": "q",
+      "x": "u.J / 2",
+      "y": "u.J / 2",
+      "z": "-(u.A2 / 2)",
+      "direction": "out",
+      "pattern": {
+        "count": "4"
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelfu"
+        ]
+      ]
+    },
+    {
+      "id": "nut_uelfu",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nuts",
+      "row": "n",
+      "x": "u.J / 2",
+      "y": "u.J / 2",
+      "z": "wall.depth",
+      "direction": "in",
+      "pattern": {
+        "count": "4"
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelfu"
+        ]
+      ]
+    },
+    {
+      "id": "boltHoles_ucflu",
+      "type": "cut",
+      "title": "Отверстия под болты",
+      "parts": "wall",
+      "tool": {
+        "disc": {
+          "center": [
+            "u.J / 2",
+            "0 mm",
+            "wall.depth / 2"
+          ],
+          "radius": "h.normal / 2",
+          "width": "wall.depth + 2 mm",
+          "axis": "z"
+        },
+        "pattern": {
+          "count": "2"
+        }
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucflu"
+        ]
+      ]
+    },
+    {
+      "id": "bolt_ucflu",
+      "type": "part",
+      "title": "Болт",
+      "table": "bolts",
+      "row": "q",
+      "x": "u.J / 2",
+      "y": "0 mm",
+      "z": "-(u.A2 / 2)",
+      "direction": "out",
+      "pattern": {
+        "count": "2"
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucflu"
+        ]
+      ]
+    },
+    {
+      "id": "nut_ucflu",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nuts",
+      "row": "n",
+      "x": "u.J / 2",
+      "y": "0 mm",
+      "z": "wall.depth",
+      "direction": "in",
+      "pattern": {
+        "count": "2"
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucflu"
+        ]
+      ]
+    },
+    {
+      "id": "boltHoles_uelflu",
+      "type": "cut",
+      "title": "Отверстия под болты",
+      "parts": "wall",
+      "tool": {
+        "disc": {
+          "center": [
+            "u.J / 2",
+            "0 mm",
+            "wall.depth / 2"
+          ],
+          "radius": "h.normal / 2",
+          "width": "wall.depth + 2 mm",
+          "axis": "z"
+        },
+        "pattern": {
+          "count": "2"
+        }
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelflu"
+        ]
+      ]
+    },
+    {
+      "id": "bolt_uelflu",
+      "type": "part",
+      "title": "Болт",
+      "table": "bolts",
+      "row": "q",
+      "x": "u.J / 2",
+      "y": "0 mm",
+      "z": "-(u.A2 / 2)",
+      "direction": "out",
+      "pattern": {
+        "count": "2"
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelflu"
+        ]
+      ]
+    },
+    {
+      "id": "nut_uelflu",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nuts",
+      "row": "n",
+      "x": "u.J / 2",
+      "y": "0 mm",
+      "z": "wall.depth",
+      "direction": "in",
+      "pattern": {
+        "count": "2"
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelflu"
+        ]
+      ]
+    },
+    {
+      "id": "boltHoles_ucfc",
+      "type": "cut",
+      "title": "Отверстия под болты",
+      "parts": "wall",
+      "tool": {
+        "disc": {
+          "center": [
+            "u.J / 2",
+            "u.J / 2",
+            "wall.depth / 2"
+          ],
+          "radius": "h.normal / 2",
+          "width": "wall.depth + 2 mm",
+          "axis": "z"
+        },
+        "pattern": {
+          "count": "4"
+        }
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucfc"
+        ]
+      ]
+    },
+    {
+      "id": "bolt_ucfc",
+      "type": "part",
+      "title": "Болт",
+      "table": "bolts",
+      "row": "q",
+      "x": "u.J / 2",
+      "y": "u.J / 2",
+      "z": "-(u.A2)",
+      "direction": "out",
+      "pattern": {
+        "count": "4"
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucfc"
+        ]
+      ]
+    },
+    {
+      "id": "nut_ucfc",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nuts",
+      "row": "n",
+      "x": "u.J / 2",
+      "y": "u.J / 2",
+      "z": "wall.depth",
+      "direction": "in",
+      "pattern": {
+        "count": "4"
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "ucfc"
+        ]
+      ]
+    },
+    {
+      "id": "boltHoles_uelfc",
+      "type": "cut",
+      "title": "Отверстия под болты",
+      "parts": "wall",
+      "tool": {
+        "disc": {
+          "center": [
+            "u.J / 2",
+            "u.J / 2",
+            "wall.depth / 2"
+          ],
+          "radius": "h.normal / 2",
+          "width": "wall.depth + 2 mm",
+          "axis": "z"
+        },
+        "pattern": {
+          "count": "4"
+        }
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelfc"
+        ]
+      ]
+    },
+    {
+      "id": "bolt_uelfc",
+      "type": "part",
+      "title": "Болт",
+      "table": "bolts",
+      "row": "q",
+      "x": "u.J / 2",
+      "y": "u.J / 2",
+      "z": "-(u.A2)",
+      "direction": "out",
+      "pattern": {
+        "count": "4"
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelfc"
+        ]
+      ]
+    },
+    {
+      "id": "nut_uelfc",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nuts",
+      "row": "n",
+      "x": "u.J / 2",
+      "y": "u.J / 2",
+      "z": "wall.depth",
+      "direction": "in",
+      "pattern": {
+        "count": "4"
+      },
+      "when": [
+        [
+          "unit",
+          "=",
+          "uelfc"
+        ]
+      ]
+    },
+    {
+      "id": "unit",
+      "type": "part",
+      "title": "Узел",
+      "table": "$unit",
+      "row": "u",
+      "z": "0 mm",
+      "direction": "out"
+    }
+  ],
+  "source": [
+    {
+      "standard": "GB/T 7810-2017",
+      "table": "Таблицы узлов (пакеты библиотеки)",
+      "note": "d, L, H, J, D2, A2 — из пакетов библиотеки; отверстия и толщина фланца — правило модели узла (library.md §24)"
+    },
+    {
+      "standard": "ГОСТ 11284-75",
+      "table": "Сквозные отверстия под крепёжные детали (hole-tables.json)",
+      "note": "резьба болта — наибольшая, у которой проходное отверстие 2-го ряда (normal) не больше отверстия узла; болт ГОСТ Р ИСО 4014, гайка ГОСТ ISO 4032 — пакеты библиотеки"
+    }
+  ]
+}

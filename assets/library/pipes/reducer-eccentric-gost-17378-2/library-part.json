@@ -1,0 +1,67 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-17378.eccentric-2",
+  "title": "Переход эксцентрический, исполнение 2",
+  "description": "Модель: коническая стенка длиной L от торца D × T до торца D1 × T1, центр меньшего торца смещён на (D − D1)/2 к −Z — одна образующая прямая (z = −D/2). Цилиндрические участки у торцов, радиусы сопряжения r1, r2 и разделка кромок под сварку не моделируются. Больший торец — плоскость «Сверху», ось — Y (переход вверх, +Y). Типоразмер — D × T-D1 × T1.",
+  "section": [
+    "Трубопроводы",
+    "Детали приварные"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 17378",
+      "year": 2001
+    }
+  ],
+  "keyVariables": [
+    "D",
+    "T",
+    "D1",
+    "T1",
+    "L"
+  ],
+  "defaultSize": "76×3-45×2,5",
+  "designation": "Переход Э-{code} ГОСТ 17378-2001",
+  "source": [
+    {
+      "standard": "ГОСТ 17378-2001",
+      "table": "Таблица 2",
+      "note": "DN, D, T, D1, T1, L и масса — по таблице 2 (переходы исполнения 2); масса справочная; переиздание 2009 г."
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Труба",
+      "matchDiameter": true,
+      "diameterKey": "D"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Торец трубы",
+      "optional": true
+    },
+    {
+      "name": "axis2",
+      "kind": "axis",
+      "ref": "E{f4.cap(end)|f4.side(e2)}",
+      "label": "Труба",
+      "optional": true,
+      "matchDiameter": true,
+      "diameterKey": "D1"
+    },
+    {
+      "name": "face2",
+      "kind": "plane",
+      "ref": "f4.cap(end)",
+      "label": "Торец трубы",
+      "optional": true
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "mold.angled-pin",
+  "title": "Колонка наклонная",
+  "description": "Модель: головка D × k над плоскостью «Сверху», стержень d до полной длины L (скос конца не моделируется); угол наклона задаёт решение ползуна.",
+  "section": [
+    "Пресс-формы",
+    "Прочие детали"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 22072",
+      "year": 1976
+    }
+  ],
+  "keyVariables": [
+    "d",
+    "L"
+  ],
+  "defaultSize": "16×100",
+  "designation": "Колонка наклонная {d}×{L}",
+  "source": [
+    {
+      "standard": "текста нет",
+      "table": "структура ГОСТ 22072-76 (колонка с буртом); ряды ГОСТ 6636-69",
+      "note": "d — Ra10 от 10 до 25; L — Ra10 от 63 до 160; D — наименьший Ra20 не меньше d + 5 мм; k — наименьший Ra20 не меньше D/2"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность головки"
+    }
+  ]
+}

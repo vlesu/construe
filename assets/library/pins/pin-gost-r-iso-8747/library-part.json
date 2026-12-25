@@ -1,0 +1,60 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-r-iso-8747.pin",
+  "title": "Штифт насечённый с потайной головкой",
+  "description": "Упрощённая модель: потайная головка — конус 75° от диаметра dk на плоскости «Сверху» (верхний торец головки) до диаметра стержня d1 на глубине k = (dk − d1)/2 · ctg 37,5° (расчётная), стержень d1 до глубины l (l — полная длина с головкой); насечки и фаска конца не моделируются.",
+  "section": [
+    "Крепёж",
+    "Штифты"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ Р ИСО 8747",
+      "year": 1993
+    },
+    {
+      "code": "ISO 8747",
+      "year": 1986,
+      "designation": "Grooved pin ISO 8747 - {d} × {L} - St"
+    },
+    {
+      "code": "DIN EN ISO 8747",
+      "designation": "Senkkerbnagel ISO 8747 - {d} × {L} - St"
+    },
+    {
+      "code": "BS EN ISO 8747",
+      "designation": "Grooved pin ISO 8747 - {d} × {L} - St"
+    }
+  ],
+  "keyVariables": [
+    "d",
+    "L"
+  ],
+  "defaultSize": "6×20",
+  "designation": "Штифт {d}×{L} ГОСТ Р ИСО 8747-93",
+  "kind": "headPinCountersunk",
+  "source": [
+    {
+      "standard": "ГОСТ Р ИСО 8747-93",
+      "table": "Таблица 1, приложение А",
+      "note": "dk — наибольшие (номинальные) значения таблицы 1; сочетания d1 × l — между ступенчатыми линиями таблицы 1 (сверены с приложением А); исполнение A; d1 и l — переменные d и L шаблона; высота головки k в стандарте не задана — расчётная по углу 75°"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Поверхность детали"
+    }
+  ]
+}

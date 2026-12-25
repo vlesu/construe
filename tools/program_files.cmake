@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+# Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
+cmake_minimum_required(VERSION 3.21)
+if(NOT SOURCE_DIR OR NOT DEST)
+  message(FATAL_ERROR "tools/program_files.cmake: SOURCE_DIR and DEST are required")
+endif()
+
+function(construe_mirror from to)
+  set(rels ${ARGN})
+  file(GLOB_RECURSE have RELATIVE "${to}" "${to}/*")
+  foreach(rel IN LISTS have)
+    if(NOT rel IN_LIST rels)
+      file(REMOVE "${to}/${rel}")
+    endif()
+  endforeach()
+  foreach(rel IN LISTS rels)
+    get_filename_component(dir "${to}/${rel}" DIRECTORY)
+    file(MAKE_DIRECTORY "${dir}")
+    file(COPY_FILE "${from}/${rel}" "${to}/${rel}" ONLY_IF_DIFFERENT)
+  endforeach()
+endfunction()
+
+file(GLOB guides RELATIVE "${SOURCE_DIR}/docs/user" "${SOURCE_DIR}/docs/user/guide.*.md")
+file(GLOB_RECURSE images RELATIVE "${SOURCE_DIR}/docs/user" "${SOURCE_DIR}/docs/user/images/*.png")
+if(NOT guides)
+  message(FATAL_ERROR "tools/program_files.cmake: no ${SOURCE_DIR}/docs/user/guide.*.md")
+endif()
+construe_mirror("${SOURCE_DIR}/docs/user" "${DEST}/help" ${guides} ${images})
+construe_mirror("${SOURCE_DIR}" "${DEST}/legal" LICENSE THIRD_PARTY_NOTICES)
+foreach(sub assets/library assets/fonts assets/trafonts)
+  file(GLOB_RECURSE files RELATIVE "${SOURCE_DIR}/${sub}" "${SOURCE_DIR}/${sub}/*")
+  construe_mirror("${SOURCE_DIR}/${sub}" "${DEST}/${sub}" ${files})
+endforeach()

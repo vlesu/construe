@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-7349.washer",
+  "title": "Шайба утолщённая",
+  "description": "Модель: плоское кольцо (внутренний диаметр d1, наружный d2, толщина h) на плоскости «Сверху», без фасок. Опорная поверхность — плоскость «Сверху».",
+  "section": [
+    "Крепёж",
+    "Шайбы"
+  ],
+  "standards": [
+    {
+      "code": "DIN 7349",
+      "year": 2009
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M10",
+  "designation": "Scheibe DIN 7349 - {d1}",
+  "kind": "washer",
+  "source": [
+    {
+      "standard": "DIN 7349:2009-08",
+      "table": "Таблица",
+      "note": "d1 — отверстие (d стандарта), d2 — наружный (d1), h — толщина (s); опечатки Aspen s у M4 (2) и d у M10 (11); источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

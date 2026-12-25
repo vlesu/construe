@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "asme-b18-2-2-heavy-hex-flat.nut",
+  "title": "Гайка шестигранная увеличенная с плоской опорной поверхностью (дюймовая)",
+  "description": "Упрощённая модель: шестигранная призма (размер под ключ F, высота H) с гладким отверстием номинального диаметра d насквозь; резьба, фаски и опорная шайба не моделируются (число ниток на дюйм — переменная tpi, ASME B1.1). Опорная поверхность — плоскость «Сверху».",
+  "section": [
+    "Крепёж",
+    "Гайки"
+  ],
+  "standards": [
+    {
+      "code": "ASME B18.2.2",
+      "year": 2015
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "1-1/2",
+  "designation": "{title}, ASME B18.2.2, {d:frac}-{tpi}",
+  "kind": "nut",
+  "source": [
+    {
+      "standard": "ASME B18.2.2-2015",
+      "table": "Table 9",
+      "note": "F и H — основные (basic); число ниток на дюйм tpi — по ASME B1.1 табл. 1: ряд UNC, у размеров без UNC — 8-UN, у #0 — UNF"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или шпилька",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

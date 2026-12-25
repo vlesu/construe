@@ -1,0 +1,389 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 13,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 19,
+    "entity": 17,
+    "constraint": 21,
+    "variable": 30
+  },
+  "variables": [
+    {"id": "v1", "name": "DN", "type": "string", "expr": "40×25", "comment": "Условные проходы Dy×Dy1, мм"},
+    {"id": "v2", "name": "thread", "type": "string", "expr": "1 1/2", "comment": "Резьба трубная прохода Dy, дюймы"},
+    {"id": "v3", "name": "thread1", "type": "string", "expr": "1", "comment": "Резьба трубная прохода Dy1, дюймы"},
+    {"id": "v4", "name": "d", "expr": "47.805 mm", "comment": "Наружный диаметр резьбы прохода Dy (ГОСТ 8944, табл. 1)"},
+    {"id": "v5", "name": "s", "expr": "4 mm", "comment": "Толщина стенки прохода Dy, вариант 1 (ГОСТ 8944, табл. 1)"},
+    {"id": "v6", "name": "l", "expr": "19 mm", "comment": "Длина внутренней резьбы прохода Dy, вариант 1, не менее (ГОСТ 8944, табл. 1)"},
+    {"id": "v7", "name": "d1", "expr": "33.25 mm", "comment": "Наружный диаметр резьбы прохода Dy1 (ГОСТ 8944, табл. 1)"},
+    {"id": "v8", "name": "s1", "expr": "3.3 mm", "comment": "Толщина стенки прохода Dy1, вариант 1 (ГОСТ 8944, табл. 1)"},
+    {"id": "v9", "name": "l1", "expr": "15 mm", "comment": "Длина внутренней резьбы прохода Dy1, вариант 1, не менее (ГОСТ 8944, табл. 1)"},
+    {"id": "v10", "name": "L", "expr": "42 mm", "comment": "От оси ответвления до торца прохода Dy"},
+    {"id": "v11", "name": "L1", "expr": "46 mm", "comment": "От оси прохода до торца ответвления Dy1"},
+    {"id": "v12", "name": "sv", "expr": "4 mm", "comment": "Толщина стенки, вариант 2 (ГОСТ 8944, табл. 1, s1), прохода Dy"},
+    {"id": "v13", "name": "lv", "expr": "21 mm", "comment": "Длина внутренней резьбы, вариант 2, не менее (ГОСТ 8944, табл. 1, l1), прохода Dy"},
+    {"id": "v14", "name": "t", "expr": "5.8 mm", "comment": "Толщина стенки у бурта, вариант 1 (ГОСТ 8944, табл. 1, s2), прохода Dy"},
+    {"id": "v15", "name": "tv", "expr": "4.8 mm", "comment": "Толщина стенки у бурта, вариант 2 (ГОСТ 8944, табл. 1, s3), прохода Dy"},
+    {"id": "v16", "name": "bb", "expr": "4 mm", "comment": "Длина бурта (ГОСТ 8944, табл. 1, b), прохода Dy"},
+    {"id": "v17", "name": "sv1", "expr": "4 mm", "comment": "Толщина стенки, вариант 2 (ГОСТ 8944, табл. 1, s1), прохода Dy1"},
+    {"id": "v18", "name": "lv1", "expr": "19 mm", "comment": "Длина внутренней резьбы, вариант 2, не менее (ГОСТ 8944, табл. 1, l1), прохода Dy1"},
+    {"id": "v19", "name": "t1", "expr": "5.2 mm", "comment": "Толщина стенки у бурта, вариант 1 (ГОСТ 8944, табл. 1, s2), прохода Dy1"},
+    {"id": "v20", "name": "tv1", "expr": "4.8 mm", "comment": "Толщина стенки у бурта, вариант 2 (ГОСТ 8944, табл. 1, s3), прохода Dy1"},
+    {"id": "v21", "name": "bb1", "expr": "4 mm", "comment": "Длина бурта (ГОСТ 8944, табл. 1, b), прохода Dy1"},
+    {"id": "v22", "name": "mass", "expr": "0.415", "comment": "Масса без покрытия, вариант 1, кг (справочная)"},
+    {"id": "v23", "name": "wall", "expr": "1", "comment": "Вариант стенок по ГОСТ 8944: 1 или 2"},
+    {"id": "v24", "name": "se", "expr": "if(wall > 1, sv, s)", "comment": "Толщина стенки по выбранному варианту"},
+    {"id": "v25", "name": "le", "expr": "if(wall > 1, lv, l)", "comment": "Длина резьбы по выбранному варианту"},
+    {"id": "v26", "name": "te", "expr": "if(wall > 1, tv, t)", "comment": "Толщина стенки у бурта по выбранному варианту"},
+    {"id": "v27", "name": "se1", "expr": "if(wall > 1, sv1, s1)", "comment": "Толщина стенки по выбранному варианту"},
+    {"id": "v28", "name": "le1", "expr": "if(wall > 1, lv1, l1)", "comment": "Длина резьбы по выбранному варианту"},
+    {"id": "v29", "name": "te1", "expr": "if(wall > 1, tv1, t1)", "comment": "Толщина стенки у бурта по выбранному варианту"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Угольник",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 27.9025}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "coincident", "refs": ["e1", "origin"]},
+            {"id": "c2", "type": "diameter", "refs": ["e2"], "value": "d + 2*se", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "L + d1/2 + se1"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:right"
+          },
+          "entities": [
+            {"id": "e3", "type": "point", "x": 0, "y": 42},
+            {"id": "e4", "type": "circle", "center": "e3", "r": 19.925}
+          ],
+          "constraints": [
+            {"id": "c3", "type": "vertical", "refs": ["origin", "e3"]},
+            {"id": "c4", "type": "distanceY", "refs": ["origin", "e3"], "value": "L", "driving": true},
+            {"id": "c5", "type": "diameter", "refs": ["e4"], "value": "d1 + 2*se1", "driving": true}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "extrude",
+          "name": "Выдавливание2",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "L1"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f5",
+          "type": "sketch",
+          "name": "Эскиз3",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e5", "type": "point", "x": 0, "y": 0},
+            {"id": "e6", "type": "circle", "center": "e5", "r": 29.7025}
+          ],
+          "constraints": [
+            {"id": "c6", "type": "coincident", "refs": ["e5", "origin"]},
+            {"id": "c7", "type": "diameter", "refs": ["e6"], "value": "d + 2*te", "driving": true}
+          ]
+        },
+        {
+          "id": "f6",
+          "type": "extrude",
+          "name": "Выдавливание3",
+          "suppressed": false,
+          "sketch": "f5",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "bb"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f7",
+          "type": "sketch",
+          "name": "Эскиз4",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:right"
+          },
+          "entities": [
+            {"id": "e7", "type": "point", "x": 0, "y": 42},
+            {"id": "e8", "type": "circle", "center": "e7", "r": 21.825}
+          ],
+          "constraints": [
+            {"id": "c8", "type": "vertical", "refs": ["origin", "e7"]},
+            {"id": "c9", "type": "distanceY", "refs": ["origin", "e7"], "value": "L", "driving": true},
+            {"id": "c10", "type": "diameter", "refs": ["e8"], "value": "d1 + 2*te1", "driving": true}
+          ]
+        },
+        {
+          "id": "f8",
+          "type": "extrude",
+          "name": "Выдавливание4",
+          "suppressed": false,
+          "sketch": "f7",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "bb1"
+          },
+          "operation": "add",
+          "targets": "all",
+          "start": {
+            "offset": "L1 - bb1"
+          }
+        },
+        {
+          "id": "f9",
+          "type": "sketch",
+          "name": "Эскиз5",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:right"
+          },
+          "entities": [
+            {"id": "e9", "type": "point", "x": 0, "y": 42},
+            {"id": "e10", "type": "circle", "center": "e9", "r": 14.975}
+          ],
+          "constraints": [
+            {"id": "c11", "type": "vertical", "refs": ["origin", "e9"]},
+            {"id": "c12", "type": "distanceY", "refs": ["origin", "e9"], "value": "L", "driving": true},
+            {"id": "c13", "type": "diameter", "refs": ["e10"], "value": "d1 - se1", "driving": true}
+          ]
+        },
+        {
+          "id": "f10",
+          "type": "extrude",
+          "name": "Вырез1",
+          "suppressed": false,
+          "sketch": "f9",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "L1"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f11",
+          "type": "sketch",
+          "name": "Эскиз6",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:right"
+          },
+          "entities": [
+            {"id": "e11", "type": "point", "x": 0, "y": 42},
+            {"id": "e12", "type": "circle", "center": "e11", "r": 16.625}
+          ],
+          "constraints": [
+            {"id": "c14", "type": "vertical", "refs": ["origin", "e11"]},
+            {"id": "c15", "type": "distanceY", "refs": ["origin", "e11"], "value": "L", "driving": true},
+            {"id": "c16", "type": "diameter", "refs": ["e12"], "value": "d1", "driving": true}
+          ]
+        },
+        {
+          "id": "f12",
+          "type": "extrude",
+          "name": "Вырез2",
+          "suppressed": false,
+          "sketch": "f11",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "le1"
+          },
+          "operation": "cut",
+          "targets": "all",
+          "start": {
+            "offset": "L1 - le1"
+          }
+        },
+        {
+          "id": "f13",
+          "type": "sketch",
+          "name": "Эскиз7",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e13", "type": "point", "x": 0, "y": 0},
+            {"id": "e14", "type": "circle", "center": "e13", "r": 21.9025}
+          ],
+          "constraints": [
+            {"id": "c17", "type": "coincident", "refs": ["e13", "origin"]},
+            {"id": "c18", "type": "diameter", "refs": ["e14"], "value": "d - se", "driving": true}
+          ]
+        },
+        {
+          "id": "f14",
+          "type": "extrude",
+          "name": "Вырез3",
+          "suppressed": false,
+          "sketch": "f13",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "L"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f15",
+          "type": "sketch",
+          "name": "Эскиз8",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e15", "type": "point", "x": 0, "y": 0},
+            {"id": "e16", "type": "circle", "center": "e15", "r": 23.9025}
+          ],
+          "constraints": [
+            {"id": "c19", "type": "coincident", "refs": ["e15", "origin"]},
+            {"id": "c20", "type": "diameter", "refs": ["e16"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f16",
+          "type": "extrude",
+          "name": "Вырез4",
+          "suppressed": false,
+          "sketch": "f15",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "le"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f17",
+          "type": "thread",
+          "name": "Резьба1",
+          "suppressed": false,
+          "refHints": {
+            "f16.side(e16)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                9.5,
+                0
+              ],
+              "measure": 2853.4928992920004,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 23.9025
+            }
+          },
+          "face": "f16.side(e16)",
+          "diameter": "d",
+          "length": "le",
+          "reverse": true,
+          "system": "pipe"
+        },
+        {
+          "id": "f18",
+          "type": "thread",
+          "name": "Резьба2",
+          "suppressed": false,
+          "refHints": {
+            "f12.side(e12)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                38.5,
+                42,
+                0
+              ],
+              "measure": 1566.8693359780002,
+              "origin": [
+                0,
+                42,
+                0
+              ],
+              "dir": [
+                1,
+                0,
+                0
+              ],
+              "radius": 16.625
+            }
+          },
+          "face": "f12.side(e12)",
+          "diameter": "d1",
+          "length": "le1",
+          "system": "pipe"
+        }
+      ]
+    }
+  ]
+}

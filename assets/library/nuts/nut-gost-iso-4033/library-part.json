@@ -1,0 +1,65 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-iso-4033.nut",
+  "title": "Гайка шестигранная высокая (тип 2), классы точности A и B",
+  "description": "Модель: шестигранная призма (размер под ключ s, высота h — высота гайки m стандарта) с конической фаской углов под 30° с обеих сторон и отверстием по внутреннему диаметру резьбы D1 с условной внутренней метрической резьбой d с шагом P (столбец таблицы) на всю высоту; зенковка отверстия не моделируется. Опорная поверхность — плоскость «Сверху».",
+  "section": [
+    "Крепёж",
+    "Гайки"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ ISO 4033",
+      "year": 2014
+    },
+    {
+      "code": "ISO 4033",
+      "year": 2012,
+      "designation": "Hexagon high nut ISO 4033 - M{d} - {pc}"
+    },
+    {
+      "code": "DIN EN ISO 4033",
+      "designation": "Sechskantmutter ISO 4033 - M{d} - {pc}"
+    },
+    {
+      "code": "BS EN ISO 4033",
+      "designation": "Hexagon high nut ISO 4033 - M{d} - {pc}"
+    }
+  ],
+  "equivalents": [
+    {
+      "code": "ГОСТ ISO 4032",
+      "year": 2014
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M10",
+  "designation": "Гайка шестигранная высокая ГОСТ ISO 4033 — M{d} — {pc}",
+  "kind": "nut",
+  "source": [
+    {
+      "standard": "ГОСТ ISO 4033-2014",
+      "table": "Таблица 1",
+      "note": "высота h — наибольшая высота m (номинальная в стандарте не задана), s — номинальный; шаг P — по строке P таблицы; размер в скобках (M14) не включён"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или шпилька",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

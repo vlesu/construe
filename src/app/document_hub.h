@@ -1,5 +1,7 @@
-// Document events shared by all program windows (app-ux §8а): saving a file in any window is a reason to check
-// the other windows for changes in linked files.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
 #include <QObject>
@@ -19,4 +21,4 @@ signals:
     void saved(const QString& path);
 };
 
-}  // namespace construe::app
+}

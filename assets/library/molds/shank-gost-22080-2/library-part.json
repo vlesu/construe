@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-22080-2.mold-shank",
+  "title": "Хвостовик с буртом пресс-формы, исполнение 2",
+  "description": "Модель: резьбовой хвост dn длиной l под плоскостью «Сверху» (уступ), стержень D, бурт D1 длиной l2 до длины L, отверстие d1 глубиной l1 с торца хвоста (резьба и лыски S бурта не моделируются).",
+  "section": [
+    "Пресс-формы",
+    "Толкатели"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 22080",
+      "year": 1976
+    }
+  ],
+  "keyVariables": [
+    "code",
+    "dn"
+  ],
+  "defaultSize": "0603-0462",
+  "designation": "Хвостовик {code} ГОСТ 22080-76",
+  "source": [
+    {
+      "standard": "ГОСТ 22080-76",
+      "table": "Таблица (п. 1)",
+      "note": "L, D, D1, d, d1, d2, l, l1, l2, S исполнения 2 — по таблице (с. 2); dn — номинальный диаметр резьбы d"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Резьбовое отверстие",
+      "diameterKey": "dn"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Уступ"
+    }
+  ]
+}

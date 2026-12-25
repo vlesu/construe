@@ -1,10 +1,14 @@
-"""Generator of the program icon (S4-APP-001, docs/dev/spec/app-ux.md §2.6а).
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+# Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
+"""Generator of the program icon (S4-APP-001, docs/product/modules/app_shell.md §2.6а).
 
 The drawing is our own, defined by code (license-clean): a rounded square with a vertical gradient, a white ring «C»
 (the sketch contour) and two orange dots at the ends of the arc (the sketch points). Rasterization — by the distances to the shapes with
 SS×SS supersampling per pixel; without third-party libraries (zlib, struct).
 
-Output (overwritten): assets/icons/construe-<N>.png for N from SIZES and assets/icons/construe.ico — the same
+Output (overwritten): src/app_widgets/icons/construe-<N>.png for N from SIZES and src/app_widgets/icons/construe.ico — the same
 images in PNG format inside ICO (Windows Vista+).
 
 Run: python -I tools/gen_app_icon.py
@@ -15,20 +19,19 @@ import struct
 import zlib
 
 SIZES = [16, 24, 32, 48, 64, 128, 256]
-SS = 4  # суперсэмплинг по каждой оси
+SS = 4
 
-TOP = (0x2A, 0x6C, 0xC4)      # градиент фона сверху
-BOTTOM = (0x14, 0x3C, 0x78)   # и снизу
+TOP = (0x2A, 0x6C, 0xC4)
+BOTTOM = (0x14, 0x3C, 0x78)
 RING = (0xFF, 0xFF, 0xFF)
 DOT = (0xF5, 0x8E, 0x1E)
 
-CORNER = 0.20      # радиус скругления квадрата — доля стороны
-MARGIN = 0.04      # поле до края изображения
-RING_R = 0.27      # средний радиус кольца
-RING_W = 0.085     # полутолщина кольца
-GAP = math.radians(50)  # половина раствора разрыва кольца (справа)
-DOT_R = 0.085      # радиус точек
-
+CORNER = 0.20
+MARGIN = 0.04
+RING_R = 0.27
+RING_W = 0.085
+GAP = math.radians(50)
+DOT_R = 0.085
 
 def rounded_square_sd(x, y):
     """Signed distance to the rounded square [MARGIN, 1 − MARGIN]² (negative inside)."""
@@ -37,18 +40,15 @@ def rounded_square_sd(x, y):
     ox, oy = max(qx, 0.0), max(qy, 0.0)
     return math.hypot(ox, oy) + min(max(qx, qy), 0.0) - CORNER
 
-
 def ring_inside(x, y):
     dx, dy = x - 0.5, y - 0.5
-    ang = math.atan2(-dy, dx)  # ось y изображения — вниз
+    ang = math.atan2(-dy, dx)
     if abs(ang) < GAP:
         return False
     return abs(math.hypot(dx, dy) - RING_R) <= RING_W
 
-
 def dot_centers():
     return [(0.5 + RING_R * math.cos(a), 0.5 - RING_R * math.sin(a)) for a in (GAP, -GAP)]
-
 
 def render(n):
     dots = dot_centers()
@@ -56,7 +56,7 @@ def render(n):
     for py in range(n):
         row = bytearray()
         for px in range(n):
-            acc = [0.0, 0.0, 0.0, 0.0]  # премультиплицированные r, g, b и альфа
+            acc = [0.0, 0.0, 0.0, 0.0]
             for sy in range(SS):
                 for sx in range(SS):
                     x = (px + (sx + 0.5) / SS) / n
@@ -81,7 +81,6 @@ def render(n):
         rows.append(bytes(row))
     return rows
 
-
 def png(n, rows):
     def chunk(tag, data):
         c = struct.pack('>I', len(data)) + tag + data
@@ -89,7 +88,6 @@ def png(n, rows):
     raw = b''.join(b'\x00' + r for r in rows)
     return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', n, n, 8, 6, 0, 0, 0)) +
             chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
-
 
 def ico(images):
     header = struct.pack('<HHH', 0, 1, len(images))
@@ -101,10 +99,9 @@ def ico(images):
         data += blob
     return header + entries + data
 
-
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    out = os.path.join(root, 'assets', 'icons')
+    out = os.path.join(root, 'src', 'app_widgets', 'icons')
     os.makedirs(out, exist_ok=True)
     images = []
     for n in SIZES:
@@ -114,7 +111,6 @@ def main():
         images.append((n, blob))
     with open(os.path.join(out, 'construe.ico'), 'wb') as f:
         f.write(ico(images))
-
 
 if __name__ == '__main__':
     main()

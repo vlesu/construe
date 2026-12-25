@@ -1,4 +1,7 @@
-// Internal region geometry functions (spec/sketch.md §3.5).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
 #include "sketch/sketch.h"
@@ -8,9 +11,7 @@
 
 namespace construe::sketch {
 
-Point2 computeInteriorPoint(const Region& region);  // §3.5.1
-// Contact parameters τ ∈ [0, 1] of g with tolerance tol (§3.2 item 0а, ellipseContacts; S4-SKT-007): samples with |g| ≤ tol,
-// roots of sign changes (bisection) and refined minima of |g| ≤ tol.
+Point2 computeInteriorPoint(const Region& region);
 std::vector<double> contactTaus(const std::function<double(double)>& g, double tol);
 
-}  // namespace construe::sketch
+}

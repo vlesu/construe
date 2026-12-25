@@ -1,0 +1,237 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 13,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 4,
+    "feature": 5,
+    "entity": 37,
+    "constraint": 37,
+    "variable": 27,
+    "instance": 3
+  },
+  "variables": [
+    {"id": "v1", "name": "type", "type": "string", "expr": "LT6", "comment": "Типоразмер муфты (LT1…LT13)"},
+    {"id": "v2", "name": "Tn", "expr": "355", "comment": "Номинальный крутящий момент Tn, Н·м"},
+    {"id": "v3", "name": "n", "expr": "3800", "comment": "Допускаемая частота вращения [n], об/мин"},
+    {"id": "v4", "name": "d", "expr": "38 mm", "comment": "Диаметр отверстия d"},
+    {"id": "v5", "name": "l", "expr": "82 mm", "comment": "Длина отверстия типа Y (L; столбец L1 таблицы)"},
+    {"id": "v6", "name": "LJ", "expr": "60 mm", "comment": "Длина отверстия типов J, Z L (справочная)"},
+    {"id": "v7", "name": "D", "expr": "160 mm", "comment": "Наружный диаметр муфты D"},
+    {"id": "v8", "name": "D1", "expr": "71 mm", "comment": "Диаметр ступицы D1"},
+    {"id": "v9", "name": "S", "expr": "5 mm", "comment": "Зазор между полумуфтами S"},
+    {"id": "v10", "name": "A", "expr": "45 mm", "comment": "Размер A (расстояние для замены пальцев)"},
+    {"id": "v11", "name": "I", "expr": "0.026", "comment": "Момент инерции, кг·м² (справочный)"},
+    {"id": "v12", "name": "mass", "expr": "9.6", "comment": "Масса муфты, кг (справочная)"},
+    {"id": "v13", "name": "fl", "expr": "l / 2", "comment": "Толщина фланца модели L/2 (правило модели)"},
+    {"id": "v14", "name": "L", "expr": "L1 + S + L2", "comment": "Общая длина муфты L1 + S + L2"},
+    {"id": "v15", "name": "e1", "expr": "1", "comment": "Отверстие полумуфты 1 по GB/T 3852 (выбор при вставке): 1 Y, 2 Y с пазами B, 3 J, 4 J с пазами B, 5 Z"},
+    {"id": "v16", "name": "d2", "expr": "d", "comment": "Диаметр отверстия полумуфты 2 (выбор при вставке; по умолчанию d)"},
+    {"id": "v17", "name": "e2", "expr": "e1", "comment": "Отверстие полумуфты 2 (выбор при вставке; по умолчанию как у первой)"},
+    {"id": "v18", "name": "L1", "expr": "if(e1 <= 2, l, LJ)", "comment": "Длина отверстия полумуфты 1 (Y — l, J и Z — LJ)"},
+    {"id": "v19", "name": "k1", "expr": "if(e1 == 5, 1, 0)", "comment": "Коническое отверстие полумуфты 1 (Z): 1, иначе 0"},
+    {"id": "v20", "name": "l2", "expr": "if(Tn == 16, if(d2 <= 10 mm, 25 mm, if(d2 <= 11 mm, 25 mm, if(d2 <= 12 mm, 32 mm, 32 mm))), if(Tn == 25, if(d2 <= 12 mm, 32 mm, if(d2 <= 14 mm, 32 mm, if(d2 <= 16 mm, 42 mm, if(d2 <= 18 mm, 42 mm, 42 mm)))), if(Tn == 63, if(d2 <= 16 mm, 42 mm, if(d2 <= 18 mm, 42 mm, if(d2 <= 19 mm, 42 mm, if(d2 <= 20 mm, 52 mm, 52 mm)))), if(Tn == 100, if(d2 <= 20 mm, 52 mm, if(d2 <= 22 mm, 52 mm, if(d2 <= 24 mm, 52 mm, if(d2 <= 25 mm, 62 mm, 62 mm)))), if(Tn == 224, if(d2 <= 25 mm, 62 mm, if(d2 <= 28 mm, 62 mm, if(d2 <= 30 mm, 82 mm, if(d2 <= 32 mm, 82 mm, 82 mm)))), if(Tn == 355, if(d2 <= 32 mm, 82 mm, if(d2 <= 35 mm, 82 mm, if(d2 <= 38 mm, 82 mm, if(d2 <= 40 mm, 112 mm, 112 mm)))), if(Tn == 560, if(d2 <= 40 mm, 112 mm, if(d2 <= 42 mm, 112 mm, if(d2 <= 45 mm, 112 mm, 112 mm))), if(Tn == 1120, if(d2 <= 40 mm, 112 mm, if(d2 <= 42 mm, 112 mm, if(d2 <= 45 mm, 112 mm, if(d2 <= 48 mm, 112 mm, if(d2 <= 50 mm, 112 mm, if(d2 <= 55 mm, 112 mm, if(d2 <= 60 mm, 142 mm, if(d2 <= 63 mm, 142 mm, 142 mm)))))))), if(Tn == 1600, if(d2 <= 50 mm, 112 mm, if(d2 <= 55 mm, 112 mm, if(d2 <= 60 mm, 142 mm, if(d2 <= 63 mm, 142 mm, if(d2 <= 65 mm, 142 mm, 142 mm))))), if(Tn == 3150, if(d2 <= 63 mm, 142 mm, if(d2 <= 65 mm, 142 mm, if(d2 <= 70 mm, 142 mm, if(d2 <= 75 mm, 142 mm, if(d2 <= 80 mm, 172 mm, if(d2 <= 85 mm, 172 mm, if(d2 <= 90 mm, 172 mm, 172 mm))))))), if(Tn == 6300, if(d2 <= 80 mm, 172 mm, if(d2 <= 85 mm, 172 mm, if(d2 <= 90 mm, 172 mm, if(d2 <= 95 mm, 172 mm, if(d2 <= 100 mm, 212 mm, 212 mm))))), if(Tn == 12500, if(d2 <= 100 mm, 212 mm, if(d2 <= 110 mm, 212 mm, if(d2 <= 120 mm, 212 mm, if(d2 <= 125 mm, 212 mm, 252 mm)))), if(d2 <= 120 mm, 212 mm, if(d2 <= 125 mm, 212 mm, if(d2 <= 130 mm, 252 mm, if(d2 <= 140 mm, 252 mm, if(d2 <= 150 mm, 252 mm, if(d2 <= 160 mm, 302 mm, 302 mm))))))))))))))))))", "comment": "Длина отверстия Y полумуфты 2 — по строке того же размера с d2"},
+    {"id": "v21", "name": "LJ2", "expr": "if(Tn == 16, if(d2 <= 10 mm, 22 mm, if(d2 <= 11 mm, 22 mm, if(d2 <= 12 mm, 27 mm, 27 mm))), if(Tn == 25, if(d2 <= 12 mm, 27 mm, if(d2 <= 14 mm, 27 mm, if(d2 <= 16 mm, 30 mm, if(d2 <= 18 mm, 30 mm, 30 mm)))), if(Tn == 63, if(d2 <= 16 mm, 30 mm, if(d2 <= 18 mm, 30 mm, if(d2 <= 19 mm, 30 mm, if(d2 <= 20 mm, 38 mm, 38 mm)))), if(Tn == 100, if(d2 <= 20 mm, 38 mm, if(d2 <= 22 mm, 38 mm, if(d2 <= 24 mm, 38 mm, if(d2 <= 25 mm, 44 mm, 44 mm)))), if(Tn == 224, if(d2 <= 25 mm, 44 mm, if(d2 <= 28 mm, 44 mm, if(d2 <= 30 mm, 60 mm, if(d2 <= 32 mm, 60 mm, 60 mm)))), if(Tn == 355, if(d2 <= 32 mm, 60 mm, if(d2 <= 35 mm, 60 mm, if(d2 <= 38 mm, 60 mm, if(d2 <= 40 mm, 84 mm, 84 mm)))), if(Tn == 560, if(d2 <= 40 mm, 84 mm, if(d2 <= 42 mm, 84 mm, if(d2 <= 45 mm, 84 mm, 84 mm))), if(Tn == 1120, if(d2 <= 40 mm, 84 mm, if(d2 <= 42 mm, 84 mm, if(d2 <= 45 mm, 84 mm, if(d2 <= 48 mm, 84 mm, if(d2 <= 50 mm, 84 mm, if(d2 <= 55 mm, 84 mm, if(d2 <= 60 mm, 107 mm, if(d2 <= 63 mm, 107 mm, 107 mm)))))))), if(Tn == 1600, if(d2 <= 50 mm, 84 mm, if(d2 <= 55 mm, 84 mm, if(d2 <= 60 mm, 107 mm, if(d2 <= 63 mm, 107 mm, if(d2 <= 65 mm, 107 mm, 107 mm))))), if(Tn == 3150, if(d2 <= 63 mm, 107 mm, if(d2 <= 65 mm, 107 mm, if(d2 <= 70 mm, 107 mm, if(d2 <= 75 mm, 107 mm, if(d2 <= 80 mm, 132 mm, if(d2 <= 85 mm, 132 mm, if(d2 <= 90 mm, 132 mm, 132 mm))))))), if(Tn == 6300, if(d2 <= 80 mm, 132 mm, if(d2 <= 85 mm, 132 mm, if(d2 <= 90 mm, 132 mm, if(d2 <= 95 mm, 132 mm, if(d2 <= 100 mm, 167 mm, 167 mm))))), if(Tn == 12500, if(d2 <= 100 mm, 167 mm, if(d2 <= 110 mm, 167 mm, if(d2 <= 120 mm, 167 mm, if(d2 <= 125 mm, 167 mm, 202 mm)))), if(d2 <= 120 mm, 167 mm, if(d2 <= 125 mm, 167 mm, if(d2 <= 130 mm, 202 mm, if(d2 <= 140 mm, 202 mm, if(d2 <= 150 mm, 202 mm, if(d2 <= 160 mm, 242 mm, 242 mm))))))))))))))))))", "comment": "Длина отверстия J, Z полумуфты 2 — по строке того же размера с d2"},
+    {"id": "v22", "name": "L2", "expr": "if(e2 <= 2, l2, LJ2)", "comment": "Длина отверстия полумуфты 2"},
+    {"id": "v23", "name": "k2", "expr": "if(e2 == 5, 1, 0)", "comment": "Коническое отверстие полумуфты 2 (Z): 1, иначе 0"},
+    {"id": "v24", "name": "e2x", "expr": "if(d2 == d and e2 == e1, 0, e2)", "comment": "Отверстие полумуфты 2 в обозначении (0 — как у первой)"},
+    {"id": "v25", "name": "d2x", "expr": "if(d2 == d and e2 == e1, 0 mm, d2)", "comment": "Диаметр полумуфты 2 в обозначении (0 — как у первой)"},
+    {"id": "v26", "name": "L2x", "expr": "if(d2 == d and e2 == e1, 0 mm, L2)", "comment": "Длина отверстия полумуфты 2 в обозначении (0 — как у первой)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Полумуфта 1",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 19, "y": -82},
+            {"id": "e2", "type": "point", "x": 35.5, "y": -82},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 35.5, "y": -82},
+            {"id": "e5", "type": "point", "x": 35.5, "y": -41},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 35.5, "y": -41},
+            {"id": "e8", "type": "point", "x": 80, "y": -41},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 80, "y": -41},
+            {"id": "e11", "type": "point", "x": 80, "y": 0},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"},
+            {"id": "e13", "type": "point", "x": 80, "y": 0},
+            {"id": "e14", "type": "point", "x": 19, "y": 0},
+            {"id": "e15", "type": "line", "p1": "e13", "p2": "e14"},
+            {"id": "e16", "type": "point", "x": 19, "y": 0},
+            {"id": "e17", "type": "point", "x": 19, "y": -82},
+            {"id": "e18", "type": "line", "p1": "e16", "p2": "e17"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "d/2", "driving": true},
+            {"id": "c2", "type": "distanceY", "refs": ["origin", "e1"], "value": "-L1", "driving": true},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "D1/2", "driving": true},
+            {"id": "c4", "type": "distanceY", "refs": ["origin", "e4"], "value": "-L1", "driving": true},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "D1/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "-fl", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "D/2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "-fl", "driving": true},
+            {"id": "c9", "type": "distanceX", "refs": ["origin", "e13"], "value": "D/2", "driving": true},
+            {"id": "c10", "type": "horizontal", "refs": ["origin", "e13"]},
+            {"id": "c11", "type": "distanceX", "refs": ["origin", "e16"], "value": "d/2 - k1*L1/20", "driving": true},
+            {"id": "c12", "type": "horizontal", "refs": ["origin", "e16"]},
+            {"id": "c13", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c14", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c15", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c16", "type": "coincident", "refs": ["e11", "e13"]},
+            {"id": "c17", "type": "coincident", "refs": ["e14", "e16"]},
+            {"id": "c18", "type": "coincident", "refs": ["e17", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    },
+    {
+      "id": "el2",
+      "kind": "part",
+      "name": "Полумуфта 2",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e19", "type": "point", "x": 19, "y": 5},
+            {"id": "e20", "type": "point", "x": 80, "y": 5},
+            {"id": "e21", "type": "line", "p1": "e19", "p2": "e20"},
+            {"id": "e22", "type": "point", "x": 80, "y": 5},
+            {"id": "e23", "type": "point", "x": 80, "y": 46},
+            {"id": "e24", "type": "line", "p1": "e22", "p2": "e23"},
+            {"id": "e25", "type": "point", "x": 80, "y": 46},
+            {"id": "e26", "type": "point", "x": 35.5, "y": 46},
+            {"id": "e27", "type": "line", "p1": "e25", "p2": "e26"},
+            {"id": "e28", "type": "point", "x": 35.5, "y": 46},
+            {"id": "e29", "type": "point", "x": 35.5, "y": 87},
+            {"id": "e30", "type": "line", "p1": "e28", "p2": "e29"},
+            {"id": "e31", "type": "point", "x": 35.5, "y": 87},
+            {"id": "e32", "type": "point", "x": 19, "y": 87},
+            {"id": "e33", "type": "line", "p1": "e31", "p2": "e32"},
+            {"id": "e34", "type": "point", "x": 19, "y": 87},
+            {"id": "e35", "type": "point", "x": 19, "y": 5},
+            {"id": "e36", "type": "line", "p1": "e34", "p2": "e35"}
+          ],
+          "constraints": [
+            {"id": "c19", "type": "distanceX", "refs": ["origin", "e19"], "value": "d2/2 - k2*L2/20", "driving": true},
+            {"id": "c20", "type": "distanceY", "refs": ["origin", "e19"], "value": "S", "driving": true},
+            {"id": "c21", "type": "distanceX", "refs": ["origin", "e22"], "value": "D/2", "driving": true},
+            {"id": "c22", "type": "distanceY", "refs": ["origin", "e22"], "value": "S", "driving": true},
+            {"id": "c23", "type": "distanceX", "refs": ["origin", "e25"], "value": "D/2", "driving": true},
+            {"id": "c24", "type": "distanceY", "refs": ["origin", "e25"], "value": "S + fl", "driving": true},
+            {"id": "c25", "type": "distanceX", "refs": ["origin", "e28"], "value": "D1/2", "driving": true},
+            {"id": "c26", "type": "distanceY", "refs": ["origin", "e28"], "value": "S + fl", "driving": true},
+            {"id": "c27", "type": "distanceX", "refs": ["origin", "e31"], "value": "D1/2", "driving": true},
+            {"id": "c28", "type": "distanceY", "refs": ["origin", "e31"], "value": "S + L2", "driving": true},
+            {"id": "c29", "type": "distanceX", "refs": ["origin", "e34"], "value": "d2/2", "driving": true},
+            {"id": "c30", "type": "distanceY", "refs": ["origin", "e34"], "value": "S + L2", "driving": true},
+            {"id": "c31", "type": "coincident", "refs": ["e20", "e22"]},
+            {"id": "c32", "type": "coincident", "refs": ["e23", "e25"]},
+            {"id": "c33", "type": "coincident", "refs": ["e26", "e28"]},
+            {"id": "c34", "type": "coincident", "refs": ["e29", "e31"]},
+            {"id": "c35", "type": "coincident", "refs": ["e32", "e34"]},
+            {"id": "c36", "type": "coincident", "refs": ["e35", "e19"]}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    },
+    {
+      "id": "el3",
+      "kind": "assembly",
+      "name": "Муфта упругая",
+      "instances": [
+        {
+          "id": "i1",
+          "name": "Полумуфта 1 <1>",
+          "ref": {
+            "element": "el1"
+          },
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "fixed": true
+        },
+        {
+          "id": "i2",
+          "name": "Полумуфта 2 <1>",
+          "ref": {
+            "element": "el2"
+          },
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "activeElement": "el3"
+}

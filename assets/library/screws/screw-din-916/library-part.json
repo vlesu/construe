@@ -1,0 +1,47 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-916.screw",
+  "title": "Винт установочный с шестигранным углублением и засверленным концом",
+  "description": "Модель: цилиндр d длиной l под плоскостью «Сверху» с концом стандарта — торец диаметром dz с фаской 45° (засверловка не моделируется); шестигранное углубление под ключ s глубиной t с торца на плоскости «Сверху»; резьба не моделируется (крупный шаг P).",
+  "section": [
+    "Крепёж",
+    "Винты"
+  ],
+  "standards": [
+    {
+      "code": "DIN 916",
+      "year": 1980
+    }
+  ],
+  "keyVariables": [
+    "d",
+    "l"
+  ],
+  "defaultSize": "M6×10",
+  "designation": "Gewindestift DIN 916 - M{d} × {l}",
+  "kind": "setScrew",
+  "source": [
+    {
+      "standard": "DIN 916:1980-12",
+      "table": "Таблицы размеров и масс",
+      "note": "s — номинальный, t — наименьшая (меньшее из значений «t min» по длине; у M12 — 4,8 по fasten.it и Reyher, у Aspen 4,5), dz — d1 наибольший; M1,8 — только у fasten.it, не включён; строки d × l — номинальные длины, для которых в таблицах масс обоих пересказов дана масса (длины только одного пересказа не включены); источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

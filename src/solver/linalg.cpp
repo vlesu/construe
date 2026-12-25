@@ -1,8 +1,18 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "solver/linalg.h"
 
 #include "solver/model.h"
 
+#include <Eigen/OrderingMethods>
+#include <Eigen/SparseCore>
+#include <Eigen/SparseQR>
+
 #include <cmath>
+#include <limits>
+#include <optional>
 
 namespace construe::solver {
 
@@ -11,14 +21,15 @@ OrrqrResult orrqr(const Eigen::MatrixXd& Ain) {
     const int m = static_cast<int>(Ain.cols());
     OrrqrResult res;
 
-    std::vector<Eigen::VectorXd> vs;  // reflection vectors (length n, zeros before k)
+    std::vector<Eigen::VectorXd> vs;
     std::vector<double> betas;
     Eigen::MatrixXd R = Eigen::MatrixXd::Zero(n, std::max(1, std::min(n, m)));
 
     auto applyAll = [&](Eigen::VectorXd& w) {
         for (size_t k = 0; k < vs.size(); ++k) {
-            const double s = vs[k].dot(w);
-            w -= betas[k] * s * vs[k];
+            const Eigen::Index t = n - Eigen::Index(k);
+            const double s = vs[k].tail(t).dot(w.tail(t));
+            w.tail(t) -= betas[k] * s * vs[k].tail(t);
         }
     };
 
@@ -42,7 +53,6 @@ OrrqrResult orrqr(const Eigen::MatrixXd& Ain) {
             res.dependent.push_back(std::move(dep));
             continue;
         }
-        // Reflection zeroing w[k+1..n-1].
         Eigen::VectorXd x = w.tail(n - k);
         const double alpha = x[0] >= 0 ? -rho : rho;
         Eigen::VectorXd v = Eigen::VectorXd::Zero(n);
@@ -60,13 +70,13 @@ OrrqrResult orrqr(const Eigen::MatrixXd& Ain) {
     }
     res.rank = static_cast<int>(vs.size());
 
-    // Q = H_1 · … · H_rank.
-    res.Q = Eigen::MatrixXd::Identity(n, n);
-    for (int k = res.rank - 1; k >= 0; --k) {
-        // Q ← H_k Q
-        const Eigen::RowVectorXd t = vs[k].transpose() * res.Q;
-        res.Q -= betas[k] * vs[k] * t;
-    }
+    res.Z = Eigen::MatrixXd::Identity(n, n).rightCols(n - res.rank);
+    if (res.Z.cols() > 0)
+        for (int k = res.rank - 1; k >= 0; --k) {
+            const Eigen::Index tl = n - k;
+            const Eigen::RowVectorXd t = vs[k].tail(tl).transpose() * res.Z.bottomRows(tl);
+            res.Z.bottomRows(tl) -= betas[k] * vs[k].tail(tl) * t;
+        }
     return res;
 }
 
@@ -78,7 +88,40 @@ Eigen::VectorXd minNormSolve(const Eigen::MatrixXd& A, const Eigen::VectorXd& b)
     return cod.solve(b);
 }
 
-Eigen::VectorXd minNormStep(const Eigen::MatrixXd& J, const Eigen::VectorXd& r) {
+namespace {
+
+std::optional<Eigen::VectorXd> sparseFullRankSolve(const Eigen::MatrixXd& A, const Eigen::VectorXd& b) {
+    const Eigen::Index rows = A.rows(), cols = A.cols();
+    if (cols < SPARSE_MIN_COLS || rows < cols) return std::nullopt;
+    std::vector<Eigen::Triplet<double>> nz;
+    for (Eigen::Index c = 0; c < cols; ++c)
+        for (Eigen::Index i = 0; i < rows; ++i)
+            if (A(i, c) != 0.0) nz.emplace_back(int(i), int(c), A(i, c));
+    if (double(nz.size()) > SPARSE_MAX_DENSITY * double(rows) * double(cols)) return std::nullopt;
+    Eigen::SparseMatrix<double> S(rows, cols);
+    S.setFromTriplets(nz.begin(), nz.end());
+    S.makeCompressed();
+    Eigen::SparseQR<Eigen::SparseMatrix<double>, Eigen::COLAMDOrdering<int>> qr;
+    qr.setPivotThreshold(0.0);
+    qr.compute(S);
+    if (qr.info() != Eigen::Success || qr.rank() != cols) return std::nullopt;
+    const auto& R = qr.matrixR();
+    double hi = 0.0, lo = std::numeric_limits<double>::infinity();
+    for (Eigen::Index k = 0; k < cols; ++k) {
+        const double d = std::abs(R.coeff(k, k));
+        hi = std::max(hi, d);
+        lo = std::min(lo, d);
+    }
+    if (!(hi > 0.0) || !(lo > SPARSE_RANK_MARGIN * TAU_RANK * hi)) return std::nullopt;
+    Eigen::VectorXd x = qr.solve(b);
+    if (qr.info() != Eigen::Success || !x.allFinite()) return std::nullopt;
+    return x;
+}
+
+}
+
+Eigen::VectorXd minNormStep(const Eigen::MatrixXd& J, const Eigen::VectorXd& r, bool* fullColumnRank) {
+    if (fullColumnRank) *fullColumnRank = false;
     Eigen::MatrixXd DJ = J;
     Eigen::VectorXd Dr = r;
     for (Eigen::Index i = 0; i < J.rows(); ++i) {
@@ -87,7 +130,11 @@ Eigen::VectorXd minNormStep(const Eigen::MatrixXd& J, const Eigen::VectorXd& r) 
         DJ.row(i) *= d;
         Dr[i] *= d;
     }
+    if (auto h = sparseFullRankSolve(DJ, Dr)) {
+        if (fullColumnRank) *fullColumnRank = true;
+        return -*h;
+    }
     return -minNormSolve(DJ, Dr);
 }
 
-}  // namespace construe::solver
+}

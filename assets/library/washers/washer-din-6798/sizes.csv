@@ -1,0 +1,13 @@
+name,d,d1,d2,s,z
+M2,2 mm,2.2 mm,4.2 mm,0.2 mm,10
+M2.5,2.5 mm,2.7 mm,5.1 mm,0.2 mm,10
+M3,3 mm,3.2 mm,6 mm,0.2 mm,12
+M3.5,3.5 mm,3.7 mm,7 mm,0.25 mm,12
+M4,4 mm,4.3 mm,8 mm,0.25 mm,14
+M5,5 mm,5.3 mm,9.8 mm,0.3 mm,14
+M6,6 mm,6.4 mm,11.8 mm,0.4 mm,16
+M8,8 mm,8.4 mm,15.3 mm,0.4 mm,18
+M10,10 mm,10.5 mm,19 mm,0.5 mm,20
+M12,12 mm,13 mm,23 mm,0.5 mm,26
+M14,14 mm,15 mm,26.2 mm,0.6 mm,28
+M16,16 mm,17 mm,30.2 mm,0.6 mm,30

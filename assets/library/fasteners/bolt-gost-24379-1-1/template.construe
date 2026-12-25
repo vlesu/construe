@@ -1,0 +1,129 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 5,
+    "entity": 13,
+    "constraint": 13,
+    "variable": 8
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "20 mm", "comment": "Номинальный диаметр резьбы"},
+    {"id": "v2", "name": "l", "expr": "800 mm", "comment": "Номинальная длина"},
+    {"id": "v3", "name": "b", "expr": "100 mm", "comment": "Длина резьбы"},
+    {"id": "v4", "name": "l1", "expr": "60 mm", "comment": "Высота отогнутого конца l1"},
+    {"id": "v5", "name": "R", "expr": "20 mm", "comment": "Радиус загиба R (по внутренней стороне)"},
+    {"id": "v6", "name": "P", "expr": "2.5 mm", "comment": "Шаг резьбы (крупный)"},
+    {"id": "v7", "name": "pc", "type": "string", "expr": "ВСт3пс2", "comment": "Марка стали (для обозначения)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Болт",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 10}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "fix", "refs": ["e1"], "target": [0, 0]},
+            {"id": "c2", "type": "diameter", "refs": ["e2"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "point", "x": 0, "y": -760},
+            {"id": "e5", "type": "line", "p1": "e3", "p2": "e4"},
+            {"id": "e6", "type": "point", "x": 30, "y": -760},
+            {"id": "e7", "type": "point", "x": 0, "y": -760},
+            {"id": "e8", "type": "point", "x": 30, "y": -790},
+            {"id": "e9", "type": "arc", "center": "e6", "start": "e7", "end": "e8"},
+            {"id": "e10", "type": "point", "x": 30, "y": -790},
+            {"id": "e11", "type": "point", "x": 50, "y": -790},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c3", "type": "coincident", "refs": ["e3", "origin"]},
+            {"id": "c4", "type": "vertical", "refs": ["e5"]},
+            {"id": "c5", "type": "distanceY", "refs": ["e4", "origin"], "value": "l - R - d", "driving": true},
+            {"id": "c6", "type": "coincident", "refs": ["e4", "e7"]},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e6"], "value": "R + d / 2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["e6", "origin"], "value": "l - R - d", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c10", "type": "distanceX", "refs": ["origin", "e8"], "value": "R + d / 2", "driving": true},
+            {"id": "c11", "type": "horizontal", "refs": ["e12"]},
+            {"id": "c12", "type": "distanceX", "refs": ["origin", "e11"], "value": "l1 - d / 2", "driving": true}
+          ]
+        },
+        {
+          "id": "f3",
+          "type": "sweep",
+          "name": "Протягивание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "path": {
+            "sketch": "f2"
+          },
+          "operation": "add"
+        },
+        {
+          "id": "f4",
+          "type": "thread",
+          "name": "Резьба1",
+          "suppressed": false,
+          "refHints": {
+            "f3.side(e2/e5)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                -380,
+                0
+              ],
+              "measure": 47752.208334565,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 10
+            }
+          },
+          "face": "f3.side(e2/e5)",
+          "diameter": "d",
+          "pitch": "P",
+          "length": "b"
+        }
+      ]
+    }
+  ]
+}

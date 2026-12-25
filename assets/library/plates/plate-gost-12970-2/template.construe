@@ -1,0 +1,117 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 13,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 6,
+    "entity": 7,
+    "constraint": 8,
+    "variable": 8
+  },
+  "variables": [
+    {"id": "v1", "name": "D", "expr": "40 mm", "comment": "Диаметр"},
+    {"id": "v2", "name": "D1", "expr": "32 mm", "comment": "Диаметр окружности отверстий"},
+    {"id": "v3", "name": "D2", "expr": "20 mm", "comment": "Диаметр внутреннего отверстия"},
+    {"id": "v4", "name": "s", "expr": "0.8 mm", "comment": "Толщина"},
+    {"id": "v5", "name": "d", "expr": "2.4 mm", "comment": "Диаметр отверстия"},
+    {"id": "v6", "name": "n", "expr": "4", "comment": "Число отверстий"},
+    {"id": "v7", "name": "mass", "expr": "0.00582", "comment": "Масса стальной таблички, кг"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Табличка",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 20},
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "circle", "center": "e3", "r": 10}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "coincident", "refs": ["e1", "origin"]},
+            {"id": "c2", "type": "coincident", "refs": ["e3", "origin"]},
+            {"id": "c3", "type": "diameter", "refs": ["e2"], "value": "D", "driving": true},
+            {"id": "c4", "type": "diameter", "refs": ["e4"], "value": "D2", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "s"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e5", "type": "point", "x": 16, "y": 0},
+            {"id": "e6", "type": "circle", "center": "e5", "r": 1.2}
+          ],
+          "constraints": [
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e5"], "value": "D1/2", "driving": true},
+            {"id": "c6", "type": "horizontal", "refs": ["origin", "e5"]},
+            {"id": "c7", "type": "diameter", "refs": ["e6"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "extrude",
+          "name": "Вырез1",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "throughAllBoth"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f5",
+          "type": "pattern",
+          "name": "Массив1",
+          "suppressed": false,
+          "mode": "circular",
+          "features": [
+            "f4"
+          ],
+          "axis": {
+            "datum": "axis:y"
+          },
+          "count": "n",
+          "angle": "360 deg"
+        }
+      ]
+    }
+  ]
+}

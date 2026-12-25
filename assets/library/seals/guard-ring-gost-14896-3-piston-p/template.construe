@@ -1,0 +1,87 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 13,
+    "constraint": 13,
+    "variable": 8
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "40×20", "comment": "Обозначение типоразмера манжеты (D × d)"},
+    {"id": "v2", "name": "Dm", "expr": "40 mm", "comment": "Диаметр цилиндра манжеты"},
+    {"id": "v3", "name": "dm", "expr": "20 mm", "comment": "Диаметр штока манжеты"},
+    {"id": "v4", "name": "D2", "expr": "40.4 mm", "comment": "Наружный диаметр кольца"},
+    {"id": "v5", "name": "b", "expr": "9.9 mm", "comment": "Ширина кольца"},
+    {"id": "v6", "name": "h1", "expr": "2.5 mm", "comment": "Высота кольца (прямоугольное сечение)"},
+    {"id": "v7", "name": "H1", "expr": "5.2 mm", "comment": "Высота кольца (со скосом)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Кольцо",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 10.299999999999999, "y": 0},
+            {"id": "e2", "type": "point", "x": 20.2, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 20.2, "y": 0},
+            {"id": "e5", "type": "point", "x": 20.2, "y": 5.2},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 20.2, "y": 5.2},
+            {"id": "e8", "type": "point", "x": 10.299999999999999, "y": 5.2},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 10.299999999999999, "y": 5.2},
+            {"id": "e11", "type": "point", "x": 10.299999999999999, "y": 0},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "D2/2 - b", "driving": true},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "D2/2", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "D2/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "H1", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "D2/2 - b", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "H1", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c11", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c12", "type": "coincident", "refs": ["e11", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

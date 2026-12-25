@@ -1,12 +1,18 @@
-// Context bar near the cursor (app-ux §7.2): command set by selection (a pure function over the §7.2 table) and
-// a widget — a row of icons at the click point; opacity by cursor distance; hidden when the cursor leaves,
-// on Esc, on a click into empty space and when a command is executed.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
+
+#include "app_view/view_types.h"
 
 #include <QFrame>
 #include <QPoint>
 #include <QString>
 
+#include <functional>
+#include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -15,36 +21,40 @@ class QGraphicsOpacityEffect;
 namespace construe::app {
 
 struct ContextSelection {
-    // CylinderFace — one cylindrical body face in the view: its diameter tolerance (FX12-PMI-004).
-    enum class Kind { None, Plane, Sketch, Feature, SketchEntities, SketchConstraint, SketchDimension, CylinderFace };
+    enum class Kind { None, Plane, Planes, RefPlane, Sketch, Feature, BodyItems, SketchEntities, SketchConstraint, SketchDimension };
     Kind kind = Kind::None;
-    std::vector<std::string> constraints;  // SketchEntities: applicable constraints (api::sketchops::applicableConstraints)
-    bool diametral = false;                // SketchDimension: diameter/radius-from-axis can be toggled (S2-SK-003)
-    bool weak = false;                     // SketchDimension: a weak dimension — no Delete / Reference (FX9-SK-002)
+    bool planarFace = false;
+    bool cylinderFace = false;
+    bool baseSet = false;
+    std::vector<std::string> constraints;
+    bool diametral = false;
+    bool weak = false;
 };
 
-// Bar commands (§7.2), at most CONTEXT_BAR_MAX_ICONS: sketch, normalTo, extrude, revolve, editSketch, editFeature,
-// suppress, delete, constraint_<type>, dimension, construction, editValue, toggleDriven, pmiFit.
 std::vector<QString> contextCommands(const ContextSelection& s);
-// Command name for the tooltip (with the shortcut, if any).
+enum class FaceShape { Plane, Cylinder, Other };
+ContextSelection viewContextSelection(const std::set<PickTarget>& selection, const std::function<FaceShape(const PickTarget&)>& faceShape);
+std::optional<std::string> curvesSketch(const std::set<PickTarget>& selection);
 QString contextCommandLabel(const QString& command);
 
 class ContextBar : public QFrame {
     Q_OBJECT
 public:
     explicit ContextBar(QWidget* parent);
-    // Show commands at point at (parent coordinates) offset by CONTEXT_BAR_OFFSET_PX.
     void showAt(const std::vector<QString>& commands, QPoint at);
-    // Opacity by distance from cursor (parent coordinates) to the bar; beyond FAR — hide.
     void updateFade(QPoint cursor);
     std::vector<QString> commands() const { return commands_; }
 
 signals:
     void triggered(const QString& command);
+    void hovered(const QString& command);
+
+protected:
+    bool eventFilter(QObject* o, QEvent* e) override;
 
 private:
     std::vector<QString> commands_;
     QGraphicsOpacityEffect* opacity_ = nullptr;
 };
 
-}  // namespace construe::app
+}

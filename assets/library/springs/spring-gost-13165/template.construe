@@ -1,0 +1,96 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 14,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 3,
+    "constraint": 4,
+    "variable": 11
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "7039-2011", "comment": "Обозначение пружины"},
+    {"id": "v2", "name": "D", "expr": "8 mm", "comment": "Наружный диаметр пружины"},
+    {"id": "v3", "name": "d", "expr": "0.8 mm", "comment": "Диаметр проволоки"},
+    {"id": "v4", "name": "H0", "expr": "28 mm", "comment": "Высота пружины в свободном состоянии"},
+    {"id": "v5", "name": "t", "expr": "3.2 mm", "comment": "Шаг рабочих витков"},
+    {"id": "v6", "name": "n", "expr": "8.5", "comment": "Число рабочих витков"},
+    {"id": "v7", "name": "n1", "expr": "10", "comment": "Полное число витков"},
+    {"id": "v8", "name": "F3", "expr": "25.8", "comment": "Сила пружины при наибольшей деформации, Н"},
+    {"id": "v9", "name": "L", "expr": "H0", "comment": "Длина пружины (переменная состояния)"},
+    {"id": "v10", "name": "p", "expr": "(L - d) / n1", "comment": "Шаг модели (L − d)/n1"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Пружина",
+      "material": {
+        "id": "steel65g",
+        "name": "Сталь 65Г",
+        "density": 7850,
+        "youngModulus": 206000,
+        "poisson": 0.3,
+        "yieldStrength": 785,
+        "tensileStrength": 980,
+        "shearModulus": 78500,
+        "color": "#7F8387",
+        "hatch": "metal"
+      },
+      "elastic": {
+        "kind": "compression",
+        "params": {
+          "d": "d",
+          "D": "D - d",
+          "n": "n",
+          "n1": "n1",
+          "n3": "0",
+          "L0": "H0"
+        },
+        "state": "L"
+      },
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 3.6, "y": 0.4},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 0.4}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "(D - d)/2", "driving": true},
+            {"id": "c2", "type": "diameter", "refs": ["e2"], "value": "d", "driving": true},
+            {"id": "c3", "type": "distanceY", "refs": ["origin", "e1"], "value": "d/2", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "sweep",
+          "name": "Протягивание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "path": {
+            "helix": true
+          },
+          "axis": {
+            "datum": "axis:y"
+          },
+          "pitch": "p",
+          "turns": "n1",
+          "operation": "add"
+        }
+      ]
+    }
+  ]
+}

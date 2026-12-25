@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-186.bolt",
+  "title": "Болт с Т-образной головкой и квадратным подголовком",
+  "description": "Модель: головка — брусок длиной a (m стандарта), высотой k и шириной n над плоскостью «Сверху»; стержень диаметром d длиной l под ней; квадратный подголовок, скругления головки и резьба не моделируются (крупный шаг P; b — длина резьбы по длине болта).",
+  "section": [
+    "Крепёж",
+    "Болты"
+  ],
+  "standards": [
+    {
+      "code": "DIN 186",
+      "year": 2010
+    }
+  ],
+  "keyVariables": [
+    "d",
+    "l"
+  ],
+  "defaultSize": "M10×50",
+  "designation": "Hammerschraube DIN 186 - A M{d} × {l}",
+  "source": [
+    {
+      "standard": "DIN 186:2010-09",
+      "table": "Таблицы размеров и масс (форма A)",
+      "note": "форма A; b — по длине (l ≤ 125, ≤ 200, > 200), k, n, m — номинальные (m у M8 — 18 по fasten.it и Reyher, у Aspen 28); длины 35, 45, …, 190 — только у fasten.it, не включены; строки d × l — номинальные длины, для которых в таблицах масс обоих пересказов дана масса (длины только одного пересказа не включены); источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

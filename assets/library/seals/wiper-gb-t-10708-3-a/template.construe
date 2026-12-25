@@ -1,0 +1,87 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 13,
+    "constraint": 13,
+    "variable": 8
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "40 mm", "comment": "Диаметр штока d"},
+    {"id": "v2", "name": "D", "expr": "48 mm", "comment": "Наружный диаметр канавки в корпусе D"},
+    {"id": "v3", "name": "L1", "expr": "5 mm", "comment": "Длина канавки L1"},
+    {"id": "v4", "name": "d1", "expr": "38.5 mm", "comment": "Внутренний диаметр кромки d1"},
+    {"id": "v5", "name": "D1", "expr": "48 mm", "comment": "Наружный диаметр грязесъёмника D1"},
+    {"id": "v6", "name": "S1", "expr": "3.5 mm", "comment": "Радиальная ширина основания S1"},
+    {"id": "v7", "name": "h1", "expr": "5 mm", "comment": "Высота основания h1"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Грязесъёмник",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 20.5, "y": 0},
+            {"id": "e2", "type": "point", "x": 24, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 24, "y": 0},
+            {"id": "e5", "type": "point", "x": 24, "y": 5},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 24, "y": 5},
+            {"id": "e8", "type": "point", "x": 19.25, "y": 5},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 19.25, "y": 5},
+            {"id": "e11", "type": "point", "x": 20.5, "y": 0},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c2", "type": "distanceX", "refs": ["origin", "e1"], "value": "D1 / 2 - S1", "driving": true},
+            {"id": "c3", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c4", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e4"], "value": "D1 / 2", "driving": true},
+            {"id": "c6", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c7", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c8", "type": "distanceX", "refs": ["origin", "e7"], "value": "D1 / 2", "driving": true},
+            {"id": "c9", "type": "distanceY", "refs": ["origin", "e7"], "value": "h1", "driving": true},
+            {"id": "c10", "type": "coincident", "refs": ["e11", "e1"]},
+            {"id": "c11", "type": "distanceX", "refs": ["origin", "e10"], "value": "d1 / 2", "driving": true},
+            {"id": "c12", "type": "distanceY", "refs": ["origin", "e10"], "value": "h1", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,10 @@
-// General system of equations (spec/solver.md §3.8): input for problems other than a planar sketch (assembly mates).
-// The caller provides parameters and equations; the algorithms are the same as for the sketch.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
+#include "solver/equations.h"
 #include "solver/types.h"
 
 #include <cstdint>
@@ -11,7 +14,6 @@
 
 namespace construe::solver {
 
-// Equation residual: dimensionless (lengths divided by L by the caller) and its gradient w.r.t. its own parameters.
 struct SystemFn {
     virtual ~SystemFn() = default;
     virtual double value(const double* x) const = 0;
@@ -19,30 +21,23 @@ struct SystemFn {
 };
 
 struct System {
-    double L = 1;                // characteristic length, mm
-    std::vector<double> x0;      // parameters, mm
+    double L = 1;
+    std::vector<double> x0;
     std::vector<bool> fixed;
     struct Eq {
         uint64_t owner = 0;
-        std::vector<int> params;  // no more than 12
+        std::vector<int> params;
         std::shared_ptr<const SystemFn> fn;
-        bool aux = false;  // auxiliary (group 0): dependency only among such equations is not redundancy
+        bool aux = false;
+        bool ineq = false;
     };
     std::vector<Eq> equations;
-    bool skipDiagnosis = false;  // no diagnosis on dependency or non-convergence (inner solves of the assembly "pull")
+    bool skipDiagnosis = false;
 };
 
-enum class SystemStatus { Converged, NotConverged, Conflict, Redundant, Cancelled };
-
-struct SystemResult {
-    SystemStatus status = SystemStatus::Converged;
-    std::vector<double> x;
-    int dof = 0;
-    std::vector<bool> freeParam;
-    std::optional<Diagnosis> diagnosis;  // constraint IDs — owners of equations
-    double maxResidual = 0;
-};
+using SystemStatus = EquationsStatus;
+using SystemResult = EquationsResult;
 
 SystemResult solveSystem(const System& s, const CancelToken* cancel = nullptr);
 
-}  // namespace construe::solver
+}

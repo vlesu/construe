@@ -1,0 +1,273 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "edge-finish-gb",
+  "title": "Радиус или фаска на торце (GB)",
+  "description": "Скругление или фаска кромки торца вала по GB/T 6403.4-2008: размер — рекомендуемый по диаметру (табл. B.1) или из ряда R и C (табл. 1); фаска 45°, 30° или 60° к оси (рис. 1) (solutions.md §12.4).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "standards": [
+    "GB/T 6403.4-2008"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "kind",
+      "title": "Кромка",
+      "type": "list",
+      "options": [
+        "chamfer",
+        "radius"
+      ],
+      "labels": [
+        "Фаска",
+        "Радиус"
+      ],
+      "default": "chamfer"
+    },
+    {
+      "id": "angle",
+      "title": "Угол фаски",
+      "type": "list",
+      "options": [
+        "45",
+        "30",
+        "60"
+      ],
+      "labels": [
+        "45°",
+        "30°",
+        "60°"
+      ],
+      "default": "45"
+    },
+    {
+      "id": "auto",
+      "title": "Рекомендуемый размер",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "size",
+      "title": "Размер, мм",
+      "type": "value",
+      "from": {
+        "table": "series",
+        "column": "v"
+      },
+      "label": "{value}",
+      "default": "1 mm",
+      "auto": {
+        "choice": "auto",
+        "row": "s"
+      }
+    }
+  ],
+  "tables": [
+    {
+      "id": "series",
+      "title": "GB/T 6403.4, ряд R и C",
+      "file": "series-6403-4.csv"
+    },
+    {
+      "id": "bydiameter",
+      "title": "GB/T 6403.4, R и C по диаметру",
+      "file": "bydiameter-6403-4.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "rec",
+      "table": "bydiameter",
+      "where": [
+        [
+          "dmin",
+          "<",
+          "shaft.diameter"
+        ],
+        [
+          "dmax",
+          ">=",
+          "shaft.diameter"
+        ]
+      ],
+      "nearest": true
+    },
+    {
+      "select": "s",
+      "table": "series",
+      "where": [
+        [
+          "v",
+          "=",
+          "rec.v"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "auto",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "select": "s",
+      "table": "series",
+      "where": [
+        [
+          "v",
+          "=",
+          "size"
+        ]
+      ],
+      "when": [
+        [
+          "auto",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "let": "v",
+      "expr": "s.v"
+    },
+    {
+      "let": "c",
+      "expr": "v"
+    },
+    {
+      "let": "c",
+      "expr": "v * tan(30 deg)",
+      "when": [
+        [
+          "angle",
+          "=",
+          "30"
+        ]
+      ]
+    },
+    {
+      "let": "c",
+      "expr": "v * tan(60 deg)",
+      "when": [
+        [
+          "angle",
+          "=",
+          "60"
+        ]
+      ]
+    },
+    {
+      "let": "R",
+      "expr": "shaft.diameter / 2"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "chamfer",
+      "type": "cut",
+      "title": "Фаска",
+      "parts": "shaft",
+      "when": [
+        [
+          "kind",
+          "=",
+          "chamfer"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "max(R - c - 1 mm, 0 mm)",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "v"
+          ],
+          [
+            "R",
+            "v"
+          ],
+          [
+            "R - c",
+            "0 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "radius",
+      "type": "cut",
+      "title": "Скругление",
+      "parts": "shaft",
+      "when": [
+        [
+          "kind",
+          "=",
+          "radius"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "R - v",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "v"
+          ],
+          [
+            "R",
+            "v"
+          ],
+          {
+            "to": [
+              "R - v",
+              "0 mm"
+            ],
+            "through": [
+              "R - v + v * sqrt(0.5)",
+              "v - v * sqrt(0.5)"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "GB/T 6403.4-2008",
+      "table": "Таблица 1 (ряды R и C) — series-6403-4.csv; таблица B.1 (R или C по диаметру) — bydiameter-6403-4.csv",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из своих таблиц"
+    }
+  ]
+}

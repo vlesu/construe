@@ -1,45 +1,48 @@
-// Document JSON schema as the source of truth: validation (DOC_SCHEMA) and key order
-// of the canonical form (spec/document.md §4.1, §5). The schema is embedded at build time
-// from docs/dev/spec/formats/document.schema.json.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
-#include "doc/json_text.h"
+#include "base_json/json.h"
+#include "doc/doc_export.h"
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace construe::doc {
 
-class Schema {
+class CONSTRUE_DOC_API Schema {
 public:
-    // Document schema (embedded).
     static const Schema& document();
 
     explicit Schema(Json root);
 
-    // Schema validation: the first DOC_SCHEMA error in the order of §5 (path — JSON Pointer).
     Status validate(const Json& instance) const;
-    // Validation of a value by the subschema $defs/<defName>.
     Status validateDef(const Json& instance, const std::string& defName) const;
 
-    // Canonical multi-line serialization of the document (§4.1).
     std::string writeCanonical(const Json& instance) const;
-    // Single-line serialization of a value by the subschema $defs/<defName> (serializeFeature).
     std::string writeCompact(const Json& instance, const std::string& defName) const;
+    static std::string writeInline(const Json& value);
+
+    using ObjectVisitor =
+        std::function<void(const std::string& schemaAt, const Json& schema, const Json& object, const std::string& at)>;
+    void forEachObject(const Json& instance, const ObjectVisitor& visit) const;
 
 private:
-    Json root_;
-
-    const Json& resolve(const Json& s) const;
-    const Json* chooseVariant(const Json& s, const Json& inst) const;
-    bool matches(const Json& s, const Json& inst) const;
-    void check(const Json& s, const Json& inst, const std::string& path, std::optional<Error>& err) const;
-    void write(const Json& s, const Json& inst, int indent, bool inlineMode, const std::string& key,
-               std::string& out) const;
+    friend struct SchemaAccess;
+    struct Impl;
+    std::shared_ptr<const Impl> impl_;
 };
 
-// Schema from an embedded JSON text (bytes of a schema file built into the program); a text that is not valid JSON —
-// an empty schema (accepts any value). Used for the document, library package and solution schemas.
-Schema embeddedSchema(const unsigned char* data, size_t size);
+CONSTRUE_DOC_API void toIntegerIfIntegral(Json& v);
 
-// JSON Pointer segment (RFC 6901): ~ → ~0, / → ~1.
-std::string pointerSegment(const std::string& key);
+CONSTRUE_DOC_API Schema embeddedSchema(const unsigned char* data, size_t size);
 
-}  // namespace construe::doc
+CONSTRUE_DOC_API const Json& documentSchemaJson();
+
+CONSTRUE_DOC_API std::string pointerSegment(const std::string& key);
+
+}

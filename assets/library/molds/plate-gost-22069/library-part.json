@@ -1,0 +1,38 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-22069.mold-plate",
+  "title": "Плита-заготовка опорная крестообразная",
+  "description": "Модель: крест из полос L1 × b и l × B1 толщиной S на плоскости «Сверху» с отверстием dn в центре под резьбу d хвостовика (резьба не моделируется).",
+  "section": [
+    "Пресс-формы",
+    "Плиты"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 22069",
+      "year": 1976
+    }
+  ],
+  "keyVariables": [
+    "code"
+  ],
+  "defaultSize": "0603-0321",
+  "designation": "Плита-заготовка {code} ГОСТ 22069-76",
+  "source": [
+    {
+      "standard": "ГОСТ 22069-76",
+      "table": "Таблица (п. 1)",
+      "note": "L, B, L1, B1, S, l, b, d — по таблице (с. 2); dn — номинальный диаметр резьбы d"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

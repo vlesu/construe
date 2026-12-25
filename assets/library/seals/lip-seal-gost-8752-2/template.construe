@@ -1,0 +1,90 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 13,
+    "constraint": 13,
+    "variable": 11
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "60 mm", "comment": "Диаметр вала"},
+    {"id": "v2", "name": "D", "expr": "80 mm", "comment": "Наружный диаметр манжеты"},
+    {"id": "v3", "name": "h", "expr": "10 mm", "comment": "Высота манжеты типа 1"},
+    {"id": "v4", "name": "h1", "expr": "14 mm", "comment": "Высота манжеты типа 2 (с пыльником), не более"},
+    {"id": "v5", "name": "ser", "expr": "2", "comment": "Ряд размеров (1, 2 — общего применения, 3 — авиационная техника, 4 — импортное оборудование)"},
+    {"id": "v6", "name": "r4", "type": "string", "expr": "", "comment": "Знак ряда 4 в обозначении («/4» или пусто)"},
+    {"id": "v7", "name": "grp", "type": "string", "expr": "1", "comment": "Группа резины (для обозначения)"},
+    {"id": "v8", "name": "h2", "expr": "17.5 mm", "comment": "Глубина расточки корпуса (приложение 2, табл. 3)"},
+    {"id": "v9", "name": "h3", "expr": "2.5 mm", "comment": "Длина заходной фаски расточки вдоль оси (приложение 2, табл. 3)"},
+    {"id": "v10", "name": "dd1", "expr": "4 mm", "comment": "Разность диаметра вала и диаметра фаски вала на торце d − d1 (приложение 2, табл. 2)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Манжета",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 30, "y": 0},
+            {"id": "e2", "type": "point", "x": 40, "y": 0},
+            {"id": "e3", "type": "line", "p1": "e1", "p2": "e2"},
+            {"id": "e4", "type": "point", "x": 40, "y": 0},
+            {"id": "e5", "type": "point", "x": 40, "y": 14},
+            {"id": "e6", "type": "line", "p1": "e4", "p2": "e5"},
+            {"id": "e7", "type": "point", "x": 40, "y": 14},
+            {"id": "e8", "type": "point", "x": 30, "y": 14},
+            {"id": "e9", "type": "line", "p1": "e7", "p2": "e8"},
+            {"id": "e10", "type": "point", "x": 30, "y": 14},
+            {"id": "e11", "type": "point", "x": 30, "y": 0},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "d/2", "driving": true},
+            {"id": "c2", "type": "horizontal", "refs": ["origin", "e1"]},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e4"], "value": "D/2", "driving": true},
+            {"id": "c4", "type": "horizontal", "refs": ["origin", "e4"]},
+            {"id": "c5", "type": "distanceX", "refs": ["origin", "e7"], "value": "D/2", "driving": true},
+            {"id": "c6", "type": "distanceY", "refs": ["origin", "e7"], "value": "h1", "driving": true},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e10"], "value": "d/2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e10"], "value": "h1", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e2", "e4"]},
+            {"id": "c10", "type": "coincident", "refs": ["e5", "e7"]},
+            {"id": "c11", "type": "coincident", "refs": ["e8", "e10"]},
+            {"id": "c12", "type": "coincident", "refs": ["e11", "e1"]}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

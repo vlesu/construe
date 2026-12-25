@@ -1,11 +1,18 @@
-// Snapping surface parameters to axes, shared axes and "round" values (spec/mesh-fit.md §4.5).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "meshfit/meshfit_internal.h"
 
-#include "base/constants.h"
+#include "base_geom/constants.h"
+#include "kernel/operation_params.h"
+
+#include <Eigen/Dense>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <functional>
 #include <map>
 #include <set>
 
@@ -18,7 +25,6 @@ double gridRound(double v) { return std::round(v / MESHFIT_SNAP_GRID) * MESHFIT_
 bool hasAxis(Kind k) { return k == Kind::Cylinder || k == Kind::Cone || k == Kind::Torus; }
 bool hasDir(Kind k) { return k != Kind::Sphere; }
 
-// Direction with small components zeroed (|c| ≤ MESHFIT_SNAP_ANGLE).
 Vec3 zeroSmall(const Vec3& d) {
     Vec3 r = d;
     for (int i = 0; i < 3; ++i)
@@ -26,8 +32,6 @@ Vec3 zeroSmall(const Vec3& d) {
     return r.norm() > 0 ? Vec3(r.normalized()) : d;
 }
 
-// Direction snapping (§4.5 A): small components are zeroed; for a direction in a coordinate plane (one zero
-// component) the angle in that plane snaps to a multiple of MESHFIT_ANGLE_GRID if off by ≤ MESHFIT_SNAP_ANGLE.
 Vec3 snapDir(const Vec3& d) {
     Vec3 r = zeroSmall(d);
     int zero = -1, zeros = 0;
@@ -47,7 +51,6 @@ Vec3 snapDir(const Vec3& d) {
     return q.normalized();
 }
 
-// Index of the world axis parallel to d (−1: parallel to none).
 int worldAxis(const Vec3& d) {
     for (int i = 0; i < 3; ++i)
         if (std::abs(std::abs(d[i]) - 1) < 1e-15) return i;
@@ -58,8 +61,8 @@ struct Snapper {
     const FitContext& c;
     std::vector<Seg>& regs;
     std::vector<std::vector<Point3>> pts;
-    double limit;                // axis clustering distance and the upper bound of a region's snapping deviation
-    std::vector<double> allowed;  // per region: largest vertex deviation after snapping (§4.5)
+    double limit;
+    std::vector<double> allowed;
 
     Snapper(const FitContext& ctx, std::vector<Seg>& r) : c(ctx), regs(r), limit(MESHFIT_SNAP_CHECK * ctx.eps) {
         for (const auto& g : regs) {
@@ -67,10 +70,6 @@ struct Snapper {
             for (int v : regionVertices(*c.topo, g.tris)) p.push_back(c.topo->mesh->vertices[size_t(v)]);
             pts.push_back(std::move(p));
         }
-        // Mesh noise bound (FX10-STL-001): a snap may make a region fit its vertices at most MESHFIT_SNAP_NOISE times
-        // worse than its own fit (not below the float32 quantization of the coordinates): on an exact mesh a
-        // non-round dimension (3.571875 → 3.572) is rejected although it is within 3ε; on a noisy mesh the bound
-        // stays 3ε.
         const double quant = MESHFIT_SNAP_QUANT_REL * ctx.topo->maxCoord;
         for (size_t i = 0; i < regs.size(); ++i)
             allowed.push_back(std::min(limit, std::max(MESHFIT_SNAP_NOISE * dev(i, regs[i].surface), quant)));
@@ -80,10 +79,9 @@ struct Snapper {
         for (const auto& p : pts[i]) m = std::max(m, std::abs(signedDistance(s, p)));
         return m;
     }
-    // Apply a set of new surfaces if all are within tolerance; otherwise change nothing.
-    bool tryApply(const std::map<size_t, SurfaceSpec>& next) {
+    bool tryApply(const std::map<size_t, SurfaceSpec>& next, double floor = 0) {
         for (const auto& [i, s] : next)
-            if (!(dev(i, s) <= allowed[i])) return false;
+            if (!(dev(i, s) <= std::max(allowed[i], floor))) return false;
         for (const auto& [i, s] : next) regs[i].surface = s;
         return true;
     }
@@ -94,10 +92,8 @@ struct Snapper {
     }
 };
 
-// Surface with a new direction (same sign) and the other parameters refined.
 SurfaceSpec withDir(const SurfaceSpec& s, const Vec3& d, const std::vector<Point3>& pts) {
     SurfaceSpec t = s;
-    // Pivot: projection of the points' center onto the axis or plane: rotating about it moves the surface less.
     Point3 m = Point3::Zero();
     for (const auto& p : pts) m += p;
     if (!pts.empty()) m /= double(pts.size());
@@ -108,7 +104,160 @@ SurfaceSpec withDir(const SurfaceSpec& s, const Vec3& d, const std::vector<Point
     return f.ok ? f.surface : t;
 }
 
-}  // namespace
+void restoreTangency(const FitContext& c, std::vector<Seg>& regs, Snapper& sn, bool grid) {
+    const Topo& t = *c.topo;
+    const size_t n = regs.size();
+    std::vector<int> regionOf(t.nbr.size(), -1);
+    for (size_t i = 0; i < n; ++i)
+        for (int tri : regs[i].tris) regionOf[size_t(tri)] = int(i);
+    auto usable = [&](size_t i) {
+        const Kind k = regs[i].surface.kind;
+        return !regs[i].mesh && (k == Kind::Cylinder || k == Kind::Plane);
+    };
+    std::map<std::pair<int, int>, std::set<uint32_t>> common;
+    for (size_t tri = 0; tri < t.nbr.size(); ++tri) {
+        const int a = regionOf[tri];
+        if (a < 0 || !usable(size_t(a))) continue;
+        for (int k = 0; k < 3; ++k) {
+            const int u = t.nbr[tri][size_t(k)];
+            if (u < 0) continue;
+            const int b = regionOf[size_t(u)];
+            if (b <= a || !usable(size_t(b))) continue;
+            const auto& tv = t.mesh->triangles[tri];
+            common[{a, b}].insert(tv[size_t(k)]);
+            common[{a, b}].insert(tv[size_t((k + 1) % 3)]);
+        }
+    }
+    struct Pair {
+        int a, b;
+        double sign;
+    };
+    std::vector<Pair> pairs;
+    for (const auto& [ab, verts] : common) {
+        const SurfaceSpec &A = regs[size_t(ab.first)].surface, &B = regs[size_t(ab.second)].surface;
+        if (A.kind == Kind::Plane && B.kind == Kind::Plane) continue;
+        const SurfaceSpec& cyl = A.kind == Kind::Cylinder ? A : B;
+        const SurfaceSpec& other = A.kind == Kind::Cylinder ? B : A;
+        if (other.kind == Kind::Cylinder ? std::abs(std::abs(cyl.dir.dot(other.dir)) - 1) > 1e-12 : std::abs(cyl.dir.dot(other.dir)) > 1e-12)
+            continue;
+        bool tangent = !verts.empty();
+        for (uint32_t v : verts) {
+            const Point3& p = t.mesh->vertices[v];
+            if (surfaceNormal(A, p).cross(surfaceNormal(B, p)).norm() > MESHFIT_BAND_TANGENT) tangent = false;
+        }
+        if (!tangent) continue;
+        double sign;
+        if (other.kind == Kind::Cylinder) {
+            Vec3 w = other.point - cyl.point;
+            const double d = (w - w.dot(cyl.dir) * cyl.dir).norm();
+            sign = std::abs(d - (cyl.radius + other.radius)) <= std::abs(d - std::abs(cyl.radius - other.radius)) ? 1 : -1;
+        } else {
+            sign = (cyl.point - other.point).dot(other.dir) >= 0 ? 1 : -1;
+        }
+        pairs.push_back({ab.first, ab.second, sign});
+    }
+    if (pairs.empty()) return;
+    std::vector<int> parent(n);
+    for (size_t i = 0; i < n; ++i) parent[i] = int(i);
+    std::function<int(int)> root = [&](int x) { return parent[size_t(x)] == x ? x : parent[size_t(x)] = root(parent[size_t(x)]); };
+    for (const auto& pr : pairs) parent[size_t(root(pr.a))] = root(pr.b);
+    std::map<int, std::vector<Pair>> groups;
+    for (const auto& pr : pairs) groups[root(pr.a)].push_back(pr);
+    auto solve = [&](const std::vector<Pair>& gp) -> bool {
+        std::map<int, int> at;
+        int m = 0;
+        std::set<int> members;
+        for (const auto& pr : gp) members.insert(pr.a), members.insert(pr.b);
+        std::map<int, bool> radiusFree;
+        for (int i : members) {
+            at[i] = m;
+            const SurfaceSpec& S = regs[size_t(i)].surface;
+            if (S.kind == Kind::Cylinder) {
+                radiusFree[i] = !(grid && std::abs(S.radius - gridRound(S.radius)) < 1e-12);
+                m += radiusFree[i] ? 3 : 2;
+            } else {
+                m += 1;
+            }
+        }
+        std::map<int, SurfaceSpec> cur;
+        for (int i : members) cur[i] = regs[size_t(i)].surface;
+        auto frame = [](const Vec3& d) {
+            const Vec3 e1 = d.unitOrthogonal();
+            return std::pair<Vec3, Vec3>(e1, d.cross(e1));
+        };
+        auto apply = [&](const Eigen::VectorXd& dx) {
+            for (int i : members) {
+                SurfaceSpec& S = cur[i];
+                const int k = at[i];
+                if (S.kind == Kind::Cylinder) {
+                    const auto [e1, e2] = frame(S.dir);
+                    S.point += dx[k] * e1 + dx[k + 1] * e2;
+                    if (radiusFree[i]) S.radius += dx[k + 2];
+                } else {
+                    S.point += dx[k] * S.dir;
+                }
+            }
+        };
+        auto residuals = [&](Eigen::VectorXd& r, Eigen::MatrixXd* J) {
+            r.resize(Eigen::Index(gp.size()));
+            if (J) *J = Eigen::MatrixXd::Zero(Eigen::Index(gp.size()), m);
+            for (size_t q = 0; q < gp.size(); ++q) {
+                const Pair& pr = gp[q];
+                const int ia = regs[size_t(pr.a)].surface.kind == Kind::Cylinder ? pr.a : pr.b;
+                const int ib = ia == pr.a ? pr.b : pr.a;
+                const SurfaceSpec &C = cur[ia], &O = cur[ib];
+                const auto [e1, e2] = frame(C.dir);
+                if (O.kind == Kind::Cylinder) {
+                    const Vec3 w0 = O.point - C.point;
+                    const Vec3 w = w0 - w0.dot(C.dir) * C.dir;
+                    const double d = w.norm();
+                    const Vec3 u = d > 0 ? Vec3(w / d) : e1;
+                    const double want = pr.sign > 0 ? C.radius + O.radius : std::abs(C.radius - O.radius);
+                    r[Eigen::Index(q)] = d - want;
+                    if (!J) continue;
+                    const auto [f1, f2] = frame(O.dir);
+                    (*J)(Eigen::Index(q), at[ia]) = -u.dot(e1);
+                    (*J)(Eigen::Index(q), at[ia] + 1) = -u.dot(e2);
+                    (*J)(Eigen::Index(q), at[ib]) = u.dot(f1);
+                    (*J)(Eigen::Index(q), at[ib] + 1) = u.dot(f2);
+                    const double s = pr.sign > 0 ? 1 : (C.radius >= O.radius ? 1 : -1);
+                    if (radiusFree[ia]) (*J)(Eigen::Index(q), at[ia] + 2) = -s;
+                    if (radiusFree[ib]) (*J)(Eigen::Index(q), at[ib] + 2) = pr.sign > 0 ? -1 : s;
+                } else {
+                    const double h = (C.point - O.point).dot(O.dir);
+                    r[Eigen::Index(q)] = h - pr.sign * C.radius;
+                    if (!J) continue;
+                    (*J)(Eigen::Index(q), at[ia]) = e1.dot(O.dir);
+                    (*J)(Eigen::Index(q), at[ia] + 1) = e2.dot(O.dir);
+                    if (radiusFree[ia]) (*J)(Eigen::Index(q), at[ia] + 2) = -pr.sign;
+                    (*J)(Eigen::Index(q), at[ib]) = -1;
+                }
+            }
+        };
+        Eigen::VectorXd r;
+        Eigen::MatrixXd J;
+        for (int it = 0; it < 20; ++it) {
+            residuals(r, &J);
+            if (r.lpNorm<Eigen::Infinity>() < 1e-13) break;
+            const Eigen::VectorXd dx = J.completeOrthogonalDecomposition().solve(-r);
+            apply(dx);
+        }
+        residuals(r, nullptr);
+        if (!(r.lpNorm<Eigen::Infinity>() < 1e-11)) return false;
+        std::map<size_t, SurfaceSpec> next;
+        for (int i : members) next[size_t(i)] = cur[i];
+        return sn.tryApply(next, MESHFIT_SNAP_NOISE * MESHFIT_SNAP_QUANT_REL * t.maxCoord);
+    };
+    for (const auto& [g, gp] : groups) {
+        std::vector<Pair> kept;
+        for (const auto& pr : gp) {
+            kept.push_back(pr);
+            if (!solve(kept)) kept.pop_back();
+        }
+    }
+}
+
+}
 
 void snapRegions(const FitContext& c, std::vector<Seg>& regs, bool grid) {
     Snapper sn(c, regs);
@@ -117,7 +266,6 @@ void snapRegions(const FitContext& c, std::vector<Seg>& regs, bool grid) {
     for (size_t i = 0; i < n; ++i) byArea[i] = i;
     std::stable_sort(byArea.begin(), byArea.end(), [&](size_t a, size_t b) { return sn.area(a) > sn.area(b); });
 
-    // A. Directions: zeroing small components and shared directions (clusters of parallel ones).
     std::vector<char> done(n, 0);
     const double cosTol = std::cos(MESHFIT_SNAP_ANGLE);
     for (size_t ii : byArea) {
@@ -132,14 +280,13 @@ void snapRegions(const FitContext& c, std::vector<Seg>& regs, bool grid) {
         std::map<size_t, SurfaceSpec> next;
         for (size_t j : cl) next[j] = withDir(regs[j].surface, rep, sn.pts[j]);
         if (!sn.tryApply(next))
-            for (size_t j : cl) {  // the cluster does not fit: one by one, zeroing components only
+            for (size_t j : cl) {
                 std::map<size_t, SurfaceSpec> one{{j, withDir(regs[j].surface, snapDir(regs[j].surface.dir), sn.pts[j])}};
                 sn.tryApply(one);
             }
         for (size_t j : cl) done[j] = 1;
     }
 
-    // B. Shared axes: coaxial cylinders, cones, tori (same direction, axes closer than tolerance); axis point on the grid.
     std::fill(done.begin(), done.end(), 0);
     for (size_t ii : byArea) {
         if (done[ii] || !hasAxis(regs[ii].surface.kind)) continue;
@@ -173,12 +320,10 @@ void snapRegions(const FitContext& c, std::vector<Seg>& regs, bool grid) {
         for (size_t j : cl) done[j] = 1;
     }
 
-    // C. Dimensions: plane offsets, radii, center positions along the axis (only with the grid, §4.5).
     for (size_t i = 0; grid && i < n; ++i) {
         SurfaceSpec s = regs[i].surface;
         switch (s.kind) {
             case Kind::Plane: {
-                // Offset along a world axis for a plane ⊥ axis; inclined: intersection with a world axis (by decreasing |n_k|).
                 const double o = s.point.dot(s.dir);
                 std::array<int, 3> ks{0, 1, 2};
                 std::stable_sort(ks.begin(), ks.end(), [&](int a, int b) { return std::abs(s.dir[a]) > std::abs(s.dir[b]); });
@@ -197,7 +342,6 @@ void snapRegions(const FitContext& c, std::vector<Seg>& regs, bool grid) {
                 break;
             }
             case Kind::Sphere: {
-                // Center on the shared axis if it passes nearby; center coordinates and radius on the grid.
                 for (size_t j = 0; j < n; ++j) {
                     if (!hasAxis(regs[j].surface.kind)) continue;
                     const SurfaceSpec& a = regs[j].surface;
@@ -212,7 +356,7 @@ void snapRegions(const FitContext& c, std::vector<Seg>& regs, bool grid) {
                 }
                 SurfaceSpec t = s;
                 for (int k = 0; k < 3; ++k) t.point[k] = gridRound(t.point[k]);
-                auto f = refineLocked(t, sn.pts[i], Lock::Axis);  // center fixed, radius refined
+                auto f = refineLocked(t, sn.pts[i], Lock::Axis);
                 if (f.ok) t = f.surface;
                 if (sn.tryApply({{i, t}})) s = t;
                 t = s;
@@ -226,7 +370,6 @@ void snapRegions(const FitContext& c, std::vector<Seg>& regs, bool grid) {
                 t.point += (gridRound(h) - h) * s.dir;
                 auto f = refineLocked(t, sn.pts[i], Lock::Axis);
                 if (f.ok) {
-                    // refinement moves the center along the axis: put it back on the grid
                     t = f.surface;
                     const double h2 = t.point.dot(t.dir);
                     t.point += (gridRound(h2) - h2) * t.dir;
@@ -239,8 +382,6 @@ void snapRegions(const FitContext& c, std::vector<Seg>& regs, bool grid) {
                 break;
             }
             case Kind::Cone: {
-                // Angle on the MESHFIT_ANGLE_GRID grid; then the apex position: radius at the level of an adjacent plane ⊥ axis
-                // or the level at the radius of an adjacent coaxial cylinder on the grid; otherwise the apex level.
                 const double step = MESHFIT_ANGLE_GRID * PI / 180;
                 SurfaceSpec t = s;
                 t.halfAngle = std::round(s.halfAngle / step) * step;
@@ -255,7 +396,7 @@ void snapRegions(const FitContext& c, std::vector<Seg>& regs, bool grid) {
                 const Vec3 d = s.dir;
                 const double ta = std::tan(s.halfAngle);
                 const double ha = s.point.dot(d);
-                std::vector<double> apexes;  // apex level candidates (along d)
+                std::vector<double> apexes;
                 for (size_t j : nbs) {
                     const SurfaceSpec& q = regs[j].surface;
                     if (q.kind == Kind::Plane && std::abs(std::abs(q.dir.dot(d)) - 1) < 1e-12) {
@@ -279,7 +420,8 @@ void snapRegions(const FitContext& c, std::vector<Seg>& regs, bool grid) {
             default: break;
         }
     }
+    restoreTangency(c, regs, sn, grid);
     for (auto& g : regs) g.surface = canonical(g.surface);
 }
 
-}  // namespace construe::meshfit
+}

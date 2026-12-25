@@ -1,0 +1,80 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 9,
+    "constraint": 9,
+    "variable": 9
+  },
+  "variables": [
+    {"id": "v1", "name": "D", "expr": "50 mm", "comment": "Условный диаметр кольца (диаметр детали)"},
+    {"id": "v2", "name": "D1", "expr": "45 mm", "comment": "Диаметр канавки"},
+    {"id": "v3", "name": "b", "expr": "1.2 mm", "comment": "Ширина канавки"},
+    {"id": "v4", "name": "D2", "expr": "40 mm", "comment": "Внутренний диаметр кольца в свободном состоянии"},
+    {"id": "v5", "name": "d", "expr": "1 mm", "comment": "Диаметр проволоки"},
+    {"id": "v6", "name": "L", "expr": "140 mm", "comment": "Длина заготовки"},
+    {"id": "v7", "name": "mass", "expr": "0.000864", "comment": "Теоретическая масса 1 шт., кг"},
+    {"id": "v8", "name": "mat", "type": "string", "expr": "II", "comment": "Класс проволоки и покрытие (для обозначения; пример стандарта — II 01 3)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Кольцо",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 23, "y": 0.09999999999999998},
+            {"id": "e2", "type": "point", "x": 23, "y": 1.1},
+            {"id": "e3", "type": "point", "x": 23, "y": 0.6000000000000001},
+            {"id": "e4", "type": "arc", "center": "e3", "start": "e1", "end": "e2"},
+            {"id": "e5", "type": "point", "x": 23, "y": 1.1},
+            {"id": "e6", "type": "point", "x": 23, "y": 0.09999999999999998},
+            {"id": "e7", "type": "point", "x": 23, "y": 0.6000000000000001},
+            {"id": "e8", "type": "arc", "center": "e7", "start": "e5", "end": "e6"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "D1/2 + d/2", "driving": true},
+            {"id": "c2", "type": "distanceY", "refs": ["origin", "e1"], "value": "b/2 - d/2", "driving": true},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e5"], "value": "D1/2 + d/2", "driving": true},
+            {"id": "c4", "type": "distanceY", "refs": ["origin", "e5"], "value": "b/2 + d/2", "driving": true},
+            {"id": "c5", "type": "coincident", "refs": ["e2", "e5"]},
+            {"id": "c6", "type": "coincident", "refs": ["e6", "e1"]},
+            {"id": "c7", "type": "distanceX", "refs": ["origin", "e3"], "value": "D1/2 + d/2", "driving": true},
+            {"id": "c8", "type": "distanceX", "refs": ["origin", "e7"], "value": "D1/2 + d/2", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

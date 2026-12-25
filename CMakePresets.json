@@ -48,6 +48,7 @@
         "CMAKE_PREFIX_PATH": "/opt/construe-deps/qt/gcc_64",
         "CONSTRUE_CCACHE": "ON",
         "CONSTRUE_LINKER": "mold",
+        "CONSTRUE_MSVC_ERRORS": "ON",
         "CMAKE_CXX_FLAGS_DEBUG": "-g1",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       },
@@ -66,6 +67,13 @@
         "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/tools/macos/triplets"
       },
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" }
+    },
+    {
+      "name": "windows-final",
+      "displayName": "Windows, финальная сборка всей системы: все модули, программы, пакет (только Release)",
+      "inherits": "windows-msvc",
+      "binaryDir": "${sourceDir}/build/windows-final",
+      "cacheVariables": { "CMAKE_CONFIGURATION_TYPES": "Release" }
     }
   ],
   "buildPresets": [
@@ -76,7 +84,9 @@
     { "name": "linux-cloud", "configurePreset": "linux-cloud", "configuration": "Debug" },
     { "name": "linux-cloud-release", "configurePreset": "linux-cloud", "configuration": "Release" },
     { "name": "macos-debug", "configurePreset": "macos-clang", "configuration": "Debug" },
-    { "name": "macos-release", "configurePreset": "macos-clang", "configuration": "Release" }
+    { "name": "macos-release", "configurePreset": "macos-clang", "configuration": "Release" },
+    { "name": "module", "configurePreset": "linux-cloud", "configuration": "Release" },
+    { "name": "final", "configurePreset": "windows-final", "configuration": "Release" }
   ],
   "testPresets": [
     {
@@ -117,6 +127,14 @@
     },
     {
       "name": "linux-cloud-release",
+      "configurePreset": "linux-cloud",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true },
+      "filter": { "exclude": { "label": "e2e|perf" } },
+      "environment": { "QT_SCALE_FACTOR": "1", "LIBGL_ALWAYS_SOFTWARE": "1" }
+    },
+    {
+      "name": "module",
       "configurePreset": "linux-cloud",
       "configuration": "Release",
       "output": { "outputOnFailure": true },

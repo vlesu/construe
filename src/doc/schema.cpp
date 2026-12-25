@@ -1,6 +1,11 @@
-#include "doc/schema.h"
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
 
-#include "base/number_format.h"
+#include "doc/schema_ops.h"
+#include "doc/document.h"
+
+#include "base_util/number_format.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,8 +23,6 @@ const unsigned char kSchemaData[] = {
 #include "doc/schema_data.inc"
 };
 
-// A compiled "pattern" of the schema (FX13-PERF-001): compiling a std::regex per checked string made every
-// serialization of a document (each command compares the serialized documents) slow; patterns are few and fixed.
 const std::regex& compiledPattern(const std::string& pattern) {
     static std::mutex mu;
     static std::map<std::string, std::regex> cache;
@@ -49,6 +52,13 @@ Error schemaError(const std::string& path, const std::string& detail, const std:
     return e;
 }
 
+std::string allowedText(const Json& v) { return v.is_string() ? v.get<std::string>() : v.dump(); }
+
+Error withAllowed(Error e, std::vector<std::string> allowed) {
+    if (!allowed.empty()) e.with("allowed", std::move(allowed));
+    return e;
+}
+
 bool typeOk(const std::string& t, const Json& v) {
     if (t == "object") return v.is_object();
     if (t == "array") return v.is_array();
@@ -64,9 +74,96 @@ bool typeOk(const std::string& t, const Json& v) {
     return false;
 }
 
-const std::set<std::string> kInlineArrays = {"variables", "entities", "constraints", "groups", "variants", "variantRows", "overrides", "placements", "form"};
+bool isKeyChoice(const Json& s, const char* key) {
+    if (!s.contains(key) || !s[key].is_array() || s[key].empty()) return false;
+    for (const auto& v : s[key]) {
+        if (!v.is_object() || !v.contains("required") || !v["required"].is_array() || v["required"].empty()) return false;
+        for (auto it = v.begin(); it != v.end(); ++it)
+            if (it.key() != "required" && it.key() != "description") return false;
+    }
+    return true;
+}
 
-}  // namespace
+std::string joined(const std::vector<std::string>& parts) {
+    std::string out;
+    for (const auto& p : parts) out += (out.empty() ? "" : ", ") + p;
+    return out;
+}
+
+std::optional<Error> keyChoiceError(const Json& variants, const Json& inst, const std::string& path, bool exactlyOne) {
+    std::vector<std::string> allowed;
+    size_t present = 0;
+    for (const auto& v : variants) {
+        bool all = true;
+        std::vector<std::string> keys;
+        for (const auto& r : v["required"]) {
+            keys.push_back(r.get<std::string>());
+            all = all && inst.contains(r.get<std::string>());
+        }
+        present += all ? 1 : 0;
+        allowed.push_back(joined(keys));
+    }
+    const std::string first = variants[0]["required"][0].get<std::string>();
+    if (present == 0) return withAllowed(schemaError(path, "missing required key", first), allowed);
+    if (exactlyOne && present > 1) return withAllowed(schemaError(path, "exactly one of " + joined(allowed), first), allowed);
+    return std::nullopt;
+}
+
+std::string variantForm(const Json& v) {
+    if (v.contains("const")) return v["const"].dump();
+    if (v.contains("enum")) return v["enum"].dump();
+    if (v.contains("properties") || v.contains("required")) {
+        std::string out, kind;
+        if (v.contains("properties"))
+            for (const char* k : {"type", "mode", "kind"})
+                if (kind.empty() && v["properties"].contains(k) && (v["properties"][k].contains("const") || v["properties"][k].contains("enum"))) {
+                    kind = k;
+                    const Json& t = v["properties"][k];
+                    std::string values;
+                    for (const auto& x : t.contains("const") ? Json::array({t["const"]}) : t["enum"]) values += (values.empty() ? "" : " | ") + x.dump();
+                    out = kind + ": " + values;
+                }
+        for (const auto& r : v.value("required", Json::array()))
+            if (r.get<std::string>() != kind) out += (out.empty() ? "" : ", ") + r.get<std::string>();
+        return "{" + out + "}";
+    }
+    if (v.contains("type") && v["type"].is_string()) return v["type"].get<std::string>();
+    return "value";
+}
+
+const std::set<std::string> kInlineArrays = {"variables", "entities", "constraints", "groups", "variants", "variantRows", "overrides", "placements", "form", "linePoints"};
+
+}
+
+struct Schema::Impl {
+    explicit Impl(Json root) : root_(std::move(root)) {}
+
+    Json root_;
+
+    Status validate(const Json& instance) const;
+    Status validateDef(const Json& instance, const std::string& defName) const;
+    Status validateElement(const Json& element, const std::string& path, const std::string& collection, size_t record) const;
+    std::string writeCanonical(const Json& instance) const;
+    std::string writeCompact(const Json& instance, const std::string& defName) const;
+    UnknownFields extractUnknown(Json& tree) const;
+    void forEachObject(const Json& instance, const ObjectVisitor& visit) const;
+    void normalizeFeatureIntegers(Json& tree) const;
+
+    const Json& resolve(const Json& s) const;
+    const Json* chooseVariant(const Json& s, const Json& inst, bool lax = false) const;
+    const Json* chooseVariantImpl(const Json& s, const Json& inst, bool lax) const;
+    size_t unknownKeyCount(const Json& variant, const Json& inst) const;
+    bool matches(const Json& s, const Json& inst, bool lax = false) const;
+    void check(const Json& s, const Json& inst, const std::string& path, std::optional<Error>& err,
+               bool lax = false) const;
+    void collectUnknown(const Json& s, Json& inst, std::vector<UnknownStep>& anchor, UnknownFields& sink,
+                        bool keep) const;
+    void walkObjects(const Json& s, const Json& inst, const std::string& at, const ObjectVisitor& visit,
+                     const std::function<const std::string&(const Json*)>& schemaAt) const;
+    void normalizeIntegers(const Json& s, Json& inst, bool inFeature) const;
+    void write(const Json& s, const Json& inst, int indent, bool inlineMode, const std::string& key,
+               std::string& out) const;
+};
 
 std::string pointerSegment(const std::string& key) {
     std::string out;
@@ -83,18 +180,43 @@ Schema embeddedSchema(const unsigned char* data, size_t size) {
     return Schema(j.ok() ? *j : Json::object());
 }
 
+const Json& documentSchemaJson() {
+    static const Json j = [] {
+        auto r = parseJsonStrict(std::string(reinterpret_cast<const char*>(kSchemaData), sizeof(kSchemaData)));
+        return r.ok() ? *r : Json::object();
+    }();
+    return j;
+}
+
 const Schema& Schema::document() {
     static const Schema s = embeddedSchema(kSchemaData, sizeof(kSchemaData));
     return s;
 }
 
-Schema::Schema(Json root) : root_(std::move(root)) {}
+Schema::Schema(Json root) : impl_(std::make_shared<const Impl>(std::move(root))) {}
 
-const Json& Schema::resolve(const Json& s) const {
+Status Schema::validate(const Json& instance) const { return impl_->validate(instance); }
+Status Schema::validateDef(const Json& instance, const std::string& defName) const { return impl_->validateDef(instance, defName); }
+std::string Schema::writeCanonical(const Json& instance) const { return impl_->writeCanonical(instance); }
+std::string Schema::writeCompact(const Json& instance, const std::string& defName) const {
+    return impl_->writeCompact(instance, defName);
+}
+void Schema::forEachObject(const Json& instance, const ObjectVisitor& visit) const { impl_->forEachObject(instance, visit); }
+
+const Schema::Impl& SchemaAccess::impl(const Schema& s) { return *s.impl_; }
+
+Status validateElement(const Schema& schema, const Json& element, const std::string& path, const std::string& collection,
+                       size_t record) {
+    return SchemaAccess::impl(schema).validateElement(element, path, collection, record);
+}
+UnknownFields extractUnknown(const Schema& schema, Json& tree) { return SchemaAccess::impl(schema).extractUnknown(tree); }
+void normalizeFeatureIntegers(const Schema& schema, Json& tree) { SchemaAccess::impl(schema).normalizeFeatureIntegers(tree); }
+
+const Json& Schema::Impl::resolve(const Json& s) const {
     const Json* cur = &s;
     while (cur->is_object() && cur->contains("$ref")) {
         const std::string ref = (*cur)["$ref"];
-        if (ref == "#") {  // the root schema (embedded document, document.md §2.13)
+        if (ref == "#") {
             cur = &root_;
             continue;
         }
@@ -104,17 +226,40 @@ const Json& Schema::resolve(const Json& s) const {
     return *cur;
 }
 
-bool Schema::matches(const Json& s, const Json& inst) const {
+bool Schema::Impl::matches(const Json& s, const Json& inst, bool lax) const {
     std::optional<Error> err;
-    check(s, inst, "", err);
+    check(s, inst, "", err, lax);
     return !err;
 }
 
-const Json* Schema::chooseVariant(const Json& s, const Json& inst) const {
+size_t Schema::Impl::unknownKeyCount(const Json& v, const Json& inst) const {
+    if (!inst.is_object() || !v.contains("properties")) return 0;
+    size_t n = 0;
+    for (auto it = inst.begin(); it != inst.end(); ++it)
+        if (!v["properties"].contains(it.key())) ++n;
+    return n;
+}
+
+const Json* Schema::Impl::chooseVariant(const Json& s, const Json& inst, bool lax) const {
+    if (const Json* v = chooseVariantImpl(s, inst, false); v || !lax) return v;
+    return chooseVariantImpl(s, inst, true);
+}
+
+const Json* Schema::Impl::chooseVariantImpl(const Json& s, const Json& inst, bool lax) const {
+    auto firstMatch = [&](const Json& variants) -> const Json* {
+        const Json* best = nullptr;
+        size_t bestUnknown = 0;
+        for (const auto& v0 : variants) {
+            const Json& v = resolve(v0);
+            if (!matches(v, inst, lax)) continue;
+            if (!lax) return &v;
+            const size_t n = unknownKeyCount(v, inst);
+            if (!best || n < bestUnknown) best = &v, bestUnknown = n;
+        }
+        return best;
+    };
     const Json& variants = s["oneOf"];
     if (inst.is_object()) {
-        // Discriminator — const/enum of field key in a variant; a nested oneOf (feature with modes, document.md §2.10а)
-        // matches if at least one of its variants matches.
         auto keyMatches = [&](auto&& self, const Json& v, const std::string& key, bool& hasKey) -> bool {
             if (v.contains("oneOf")) {
                 bool any = false;
@@ -146,44 +291,62 @@ const Json* Schema::chooseVariant(const Json& s, const Json& inst) const {
             if (cands.size() <= 1) break;
         }
         if (filtered) return cands.empty() ? nullptr : cands.front();
+        const Json* byKey = nullptr;
+        const Json* byKeyLax = nullptr;
         for (const auto& v0 : variants) {
             const Json& v = resolve(v0);
-            if (v.contains("required") && v["required"].size() == 1 && inst.contains(v["required"][0].get<std::string>()))
-                return &v;
+            if (v.contains("oneOf") && !v.contains("required")) {
+                if (matches(v, inst, lax)) return &v;
+                continue;
+            }
+            if (v.contains("required") && v["required"].size() == 1 && inst.contains(v["required"][0].get<std::string>())) {
+                if (matches(v, inst, lax)) return &v;
+                if (!byKeyLax && matches(v, inst, true)) byKeyLax = &v;
+                if (!byKey) byKey = &v;
+            }
         }
-        // Objects without a discriminator (branches): the first matching variant.
-        for (const auto& v0 : variants)
-            if (matches(v0, inst)) return &resolve(v0);
-        return nullptr;
+        if (byKeyLax) return byKeyLax;
+        if (byKey) return byKey;
+        return firstMatch(variants);
     }
-    for (const auto& v0 : variants)
-        if (matches(v0, inst)) return &resolve(v0);
-    return nullptr;
+    return firstMatch(variants);
 }
 
-void Schema::check(const Json& s0, const Json& inst, const std::string& path, std::optional<Error>& err) const {
+void Schema::Impl::check(const Json& s0, const Json& inst, const std::string& path, std::optional<Error>& err, bool lax) const {
     if (err) return;
     const Json& s = resolve(s0);
+    if (inst.is_object())
+        for (const char* key : {"oneOf", "anyOf"})
+            if (isKeyChoice(s, key)) {
+                err = keyChoiceError(s[key], inst, path, std::string(key) == "oneOf");
+                return;
+            }
     if (s.contains("oneOf")) {
-        const Json* v = chooseVariant(s, inst);
+        const Json* v = chooseVariant(s, inst, lax);
         if (!v) {
-            if (inst.is_object() && !inst.contains("type")) {
-                bool needsType = false;
-                for (const auto& v0 : s["oneOf"]) {
+            std::vector<std::string> kinds;
+            auto collect = [&](auto&& self, const Json& vs) -> void {
+                for (const auto& v0 : vs) {
                     const Json& vv = resolve(v0);
-                    needsType = needsType || (vv.contains("properties") && vv["properties"].contains("type"));
+                    if (vv.contains("oneOf") && !vv.contains("properties")) self(self, vv["oneOf"]);
+                    else if (vv.contains("properties") && vv["properties"].contains("type")) {
+                        const Json& t = vv["properties"]["type"];
+                        if (t.contains("const")) kinds.push_back(allowedText(t["const"]));
+                        for (const auto& e : t.value("enum", Json::array())) kinds.push_back(allowedText(e));
+                    }
                 }
-                if (needsType) {
-                    err = schemaError(path, "missing discriminator", "type");
+            };
+            collect(collect, s["oneOf"]);
+            if (inst.is_object() && !inst.contains("type")) {
+                if (!kinds.empty()) {
+                    err = withAllowed(schemaError(path, "missing discriminator", "type"), kinds);
                     return;
                 }
             }
             if (inst.is_object() && inst.contains("type")) {
-                err = schemaError(path + "/type", "unknown variant");
+                err = withAllowed(schemaError(path + "/type", "unknown variant"), kinds);
                 return;
             }
-            // Not an object: the only variant of the same JSON type is checked entirely, so that
-            // the error points to the nested location (e.g. /profiles/0) rather than the whole array.
             auto jsonType = [](const Json& j) -> std::string {
                 if (j.is_array()) return "array";
                 if (j.is_string()) return "string";
@@ -206,32 +369,47 @@ void Schema::check(const Json& s0, const Json& inst, const std::string& path, st
                 }
             }
             if (count == 1 && !inst.is_object()) {
-                check(*sameType, inst, path, err);
+                check(*sameType, inst, path, err, lax);
                 if (err) return;
             }
-            err = schemaError(path, "no matching variant");
+            std::vector<std::string> forms;
+            for (const auto& v0 : s["oneOf"]) forms.push_back(variantForm(resolve(v0)));
+            err = withAllowed(schemaError(path, "no matching variant"), forms);
             return;
         }
-        check(*v, inst, path, err);
+        check(*v, inst, path, err, lax);
         return;
     }
-    if (s.contains("allOf"))
-        for (const auto& sub : s["allOf"]) check(sub, inst, path, err);
-    if (err) return;
     if (s.contains("const") && !jsonEqual(s["const"], inst)) {
-        err = schemaError(path, "value must be " + s["const"].dump());
+        err = withAllowed(schemaError(path, "value must be " + s["const"].dump()), {allowedText(s["const"])});
         return;
     }
     if (s.contains("enum")) {
         bool found = false;
-        for (const auto& e : s["enum"]) found = found || jsonEqual(e, inst);
+        std::vector<std::string> values;
+        for (const auto& e : s["enum"]) {
+            found = found || jsonEqual(e, inst);
+            values.push_back(allowedText(e));
+        }
         if (!found) {
-            err = schemaError(path, "value not in enum");
+            err = withAllowed(schemaError(path, "value not in enum"), values);
             return;
         }
     }
     if (s.contains("type") && !typeOk(s["type"].get<std::string>(), inst)) {
         err = schemaError(path, "expected " + s["type"].get<std::string>());
+        return;
+    }
+    if (s.contains("anyOf") && s["anyOf"].is_array() && !s["anyOf"].empty() &&
+        std::all_of(s["anyOf"].begin(), s["anyOf"].end(), [](const Json& v) { return v.is_object() && v.contains("type"); })) {
+        std::vector<std::string> types;
+        for (const auto& v : s["anyOf"]) {
+            std::optional<Error> e;
+            check(v, inst, path, e, lax);
+            if (!e) return;
+            types.push_back(v["type"].get<std::string>());
+        }
+        err = schemaError(path, "expected " + joined(types));
         return;
     }
     if (inst.is_string()) {
@@ -270,21 +448,40 @@ void Schema::check(const Json& s0, const Json& inst, const std::string& path, st
                 err = schemaError(path, "missing required key", it.key());
                 return;
             }
-        if (s.contains("additionalProperties") && s["additionalProperties"] == false) {
+        for (const auto& r : required)
+            if (!props.contains(r) && !inst.contains(r)) {
+                err = schemaError(path, "missing required key", r);
+                return;
+            }
+        if (!lax && s.contains("additionalProperties") && s["additionalProperties"] == false) {
             std::vector<std::string> unknown;
             for (auto it = inst.begin(); it != inst.end(); ++it)
                 if (!props.contains(it.key())) unknown.push_back(it.key());
             if (!unknown.empty()) {
                 std::sort(unknown.begin(), unknown.end());
-                err = schemaError(path, "unknown key", unknown.front());
+                std::vector<std::string> keys;
+                for (auto it = props.begin(); it != props.end(); ++it) keys.push_back(it.key());
+                err = withAllowed(schemaError(path, "unknown key", unknown.front()), keys);
                 return;
             }
         }
         for (auto it = props.begin(); it != props.end(); ++it)
             if (inst.contains(it.key())) {
-                check(it.value(), inst[it.key()], path + "/" + pointerSegment(it.key()), err);
+                check(it.value(), inst[it.key()], path + "/" + pointerSegment(it.key()), err, lax);
                 if (err) return;
             }
+    }
+    if (inst.is_object() && s.contains("additionalProperties") && s["additionalProperties"].is_object()) {
+        const Json empty = Json::object();
+        const Json& props = s.contains("properties") ? s["properties"] : empty;
+        std::vector<std::string> members;
+        for (auto it = inst.begin(); it != inst.end(); ++it)
+            if (!props.contains(it.key())) members.push_back(it.key());
+        std::sort(members.begin(), members.end());
+        for (const std::string& key : members) {
+            check(s["additionalProperties"], inst[key], path + "/" + pointerSegment(key), err, lax);
+            if (err) return;
+        }
     }
     if (inst.is_array()) {
         if (s.contains("minItems") && inst.size() < s["minItems"].get<size_t>()) {
@@ -304,30 +501,219 @@ void Schema::check(const Json& s0, const Json& inst, const std::string& path, st
                     }
         if (s.contains("items"))
             for (size_t i = 0; i < inst.size(); ++i) {
-                check(s["items"], inst[i], path + "/" + std::to_string(i), err);
+                check(s["items"], inst[i], path + "/" + std::to_string(i), err, lax);
                 if (err) return;
             }
     }
+    if (inst.is_object() && s.contains("dependentRequired"))
+        for (auto it = s["dependentRequired"].begin(); it != s["dependentRequired"].end(); ++it)
+            if (inst.contains(it.key()))
+                for (const auto& r : it.value())
+                    if (!inst.contains(r.get<std::string>())) {
+                        err = withAllowed(schemaError(path, "only with " + r.get<std::string>(), it.key()), {r.get<std::string>()});
+                        return;
+                    }
+    if (s.contains("allOf"))
+        for (const auto& sub : s["allOf"]) {
+            check(sub, inst, path, err, lax);
+            if (err) return;
+        }
 }
 
-Status Schema::validate(const Json& instance) const {
+Status Schema::Impl::validate(const Json& instance) const {
     std::optional<Error> err;
     check(root_, instance, "", err);
     if (err) return *err;
     return okStatus();
 }
 
-Status Schema::validateDef(const Json& instance, const std::string& defName) const {
+Status Schema::Impl::validateDef(const Json& instance, const std::string& defName) const {
     std::optional<Error> err;
     check(root_["$defs"][defName], instance, "", err);
     if (err) return *err;
     return okStatus();
 }
 
-void Schema::write(const Json& s0, const Json& inst, int indent, bool inlineMode, const std::string& key,
+Status Schema::Impl::validateElement(const Json& element, const std::string& path, const std::string& collection, size_t record) const {
+    std::optional<Error> err;
+    const Json& items = root_["properties"]["elements"]["items"];
+    if (!collection.empty() && element.is_object() && element.contains(collection) && element[collection].is_array() &&
+        record < element[collection].size()) {
+        const Json& is = resolve(items);
+        const Json* v = is.contains("oneOf") ? chooseVariant(is, element) : &is;
+        const Json* vs = v ? &resolve(*v) : nullptr;
+        if (vs && !vs->contains("oneOf") && vs->contains("properties") && (*vs)["properties"].contains(collection)) {
+            const Json& cs = resolve((*vs)["properties"][collection]);
+            bool plain = cs.is_object() && cs.contains("items");
+            for (auto it = cs.begin(); plain && it != cs.end(); ++it)
+                plain = it.key() == "type" || it.key() == "items" || it.key() == "description";
+            if (plain) {
+                check(cs["items"], element[collection][record], path + "/" + pointerSegment(collection) + "/" + std::to_string(record), err);
+                if (err) return *err;
+                return okStatus();
+            }
+        }
+    }
+    check(items, element, path, err);
+    if (err) return *err;
+    return okStatus();
+}
+
+void Schema::Impl::collectUnknown(const Json& s0, Json& inst, std::vector<UnknownStep>& anchor, UnknownFields& sink,
+                            bool keep) const {
+    const Json& s = resolve(s0);
+    if (&s == &root_ && anchor.size() >= 3) {
+        const size_t n = anchor.size();
+        if (anchor[n - 1].kind == UnknownStep::Kind::Key && anchor[n - 1].key == "document" &&
+            anchor[n - 2].kind == UnknownStep::Kind::Id && anchor[n - 3].kind == UnknownStep::Kind::Key &&
+            anchor[n - 3].key == "libraryParts") {
+            std::vector<UnknownStep> sub;
+            collectUnknown(s, inst, sub, sink.libraryDocuments[anchor[n - 2].key], keepsUnknownFields(inst));
+            return;
+        }
+    }
+    if (s.contains("oneOf")) {
+        const Json* v = chooseVariant(s, inst, keep);
+        if (v) collectUnknown(*v, inst, anchor, sink, keep);
+        return;
+    }
+    if (s.contains("allOf"))
+        for (const auto& sub : s["allOf"]) collectUnknown(sub, inst, anchor, sink, keep);
+    if (inst.is_object() && (s.contains("properties") || s.contains("required"))) {
+        const Json empty = Json::object();
+        const Json& props = s.contains("properties") ? s["properties"] : empty;
+        const bool closed = s.contains("additionalProperties") && s["additionalProperties"] == false;
+        if (keep && closed) {
+            std::vector<std::string> unknown;
+            for (auto it = inst.begin(); it != inst.end(); ++it)
+                if (!props.contains(it.key())) unknown.push_back(it.key());
+            std::sort(unknown.begin(), unknown.end());
+            for (const auto& k : unknown) {
+                sink.own.push_back({anchor, k, inst[k]});
+                inst.erase(k);
+            }
+        }
+        for (auto it = props.begin(); it != props.end(); ++it)
+            if (inst.contains(it.key())) {
+                anchor.push_back({UnknownStep::Kind::Key, it.key(), 0, 0});
+                collectUnknown(it.value(), inst[it.key()], anchor, sink, keep);
+                anchor.pop_back();
+            }
+    }
+    if (inst.is_object() && s.contains("additionalProperties") && s["additionalProperties"].is_object()) {
+        const Json empty = Json::object();
+        const Json& props = s.contains("properties") ? s["properties"] : empty;
+        for (auto it = inst.begin(); it != inst.end(); ++it)
+            if (!props.contains(it.key())) {
+                anchor.push_back({UnknownStep::Kind::Key, it.key(), 0, 0});
+                collectUnknown(s["additionalProperties"], it.value(), anchor, sink, keep);
+                anchor.pop_back();
+            }
+    }
+    if (inst.is_array() && s.contains("items"))
+        for (size_t i = 0; i < inst.size(); ++i) {
+            Json& item = inst[i];
+            if (item.is_object() && item.contains("id") && item["id"].is_string())
+                anchor.push_back({UnknownStep::Kind::Id, item["id"].get<std::string>(), 0, 0});
+            else
+                anchor.push_back({UnknownStep::Kind::Index, {}, i, inst.size()});
+            collectUnknown(s["items"], item, anchor, sink, keep);
+            anchor.pop_back();
+        }
+}
+
+UnknownFields Schema::Impl::extractUnknown(Json& tree) const {
+    UnknownFields out;
+    std::vector<UnknownStep> anchor;
+    collectUnknown(root_, tree, anchor, out, keepsUnknownFields(tree));
+    return out;
+}
+
+void Schema::Impl::walkObjects(const Json& s0, const Json& inst, const std::string& at, const ObjectVisitor& visit,
+                         const std::function<const std::string&(const Json*)>& schemaAt) const {
+    const Json& s = resolve(s0);
+    if (s.contains("oneOf")) {
+        if (const Json* v = chooseVariant(s, inst)) walkObjects(*v, inst, at, visit, schemaAt);
+        return;
+    }
+    if (s.contains("allOf"))
+        for (const auto& sub : s["allOf"]) walkObjects(sub, inst, at, visit, schemaAt);
+    if (inst.is_object()) {
+        const Json empty = Json::object();
+        const Json& props = s.contains("properties") && s["properties"].is_object() ? s["properties"] : empty;
+        if (!props.empty()) visit(schemaAt(&s), s, inst, at);
+        for (auto it = inst.begin(); it != inst.end(); ++it) {
+            const std::string child = at + "/" + pointerSegment(it.key());
+            if (props.contains(it.key())) walkObjects(props[it.key()], it.value(), child, visit, schemaAt);
+            else if (s.contains("additionalProperties") && s["additionalProperties"].is_object())
+                walkObjects(s["additionalProperties"], it.value(), child, visit, schemaAt);
+        }
+    }
+    if (inst.is_array() && s.contains("items"))
+        for (size_t i = 0; i < inst.size(); ++i) walkObjects(s["items"], inst[i], at + "/" + std::to_string(i), visit, schemaAt);
+}
+
+void toIntegerIfIntegral(Json& v) {
+    if (!v.is_number_float()) return;
+    const double d = v.get<double>();
+    constexpr double maxExact = 9007199254740991.0;
+    if (std::isfinite(d) && std::floor(d) == d && std::fabs(d) <= maxExact) v = static_cast<int64_t>(d);
+}
+
+void Schema::Impl::normalizeIntegers(const Json& s0, Json& inst, bool inFeature) const {
+    inFeature = inFeature || (s0.contains("$ref") && s0["$ref"] == "#/$defs/feature");
+    const Json& s = resolve(s0);
+    if (s.contains("oneOf")) {
+        if (const Json* v = chooseVariant(s, inst)) normalizeIntegers(*v, inst, inFeature);
+        return;
+    }
+    if (s.contains("allOf"))
+        for (const auto& sub : s["allOf"]) normalizeIntegers(sub, inst, inFeature);
+    if (inFeature && inst.is_number() && s.contains("type") && s["type"] == "integer") toIntegerIfIntegral(inst);
+    if (inst.is_object()) {
+        const Json empty = Json::object();
+        const Json& props = s.contains("properties") && s["properties"].is_object() ? s["properties"] : empty;
+        for (auto it = inst.begin(); it != inst.end(); ++it) {
+            if (props.contains(it.key())) normalizeIntegers(props[it.key()], it.value(), inFeature);
+            else if (s.contains("additionalProperties") && s["additionalProperties"].is_object())
+                normalizeIntegers(s["additionalProperties"], it.value(), inFeature);
+        }
+    }
+    if (inst.is_array() && s.contains("items"))
+        for (auto& item : inst) normalizeIntegers(s["items"], item, inFeature);
+}
+
+void Schema::Impl::normalizeFeatureIntegers(Json& tree) const { normalizeIntegers(root_, tree, false); }
+
+void Schema::Impl::forEachObject(const Json& instance, const ObjectVisitor& visit) const {
+    std::map<const Json*, std::string> where;
+    auto index = [&](auto&& self, const Json& node, const std::string& at) -> void {
+        if (node.is_object()) {
+            where.emplace(&node, at);
+            for (auto it = node.begin(); it != node.end(); ++it) self(self, it.value(), at + "/" + pointerSegment(it.key()));
+        } else if (node.is_array()) {
+            for (size_t i = 0; i < node.size(); ++i) self(self, node[i], at + "/" + std::to_string(i));
+        }
+    };
+    index(index, root_, "");
+    static const std::string none;
+    walkObjects(root_, instance, "", visit, [&](const Json* s) -> const std::string& {
+        const auto it = where.find(s);
+        return it == where.end() ? none : it->second;
+    });
+}
+
+std::string Schema::writeInline(const Json& value) {
+    static const Schema none{Json::object()};
+    std::string out;
+    SchemaAccess::impl(none).write(Json::object(), value, 0, true, {}, out);
+    return out;
+}
+
+void Schema::Impl::write(const Json& s0, const Json& inst, int indent, bool inlineMode, const std::string& key,
                    std::string& out) const {
     const Json* s = &resolve(s0);
-    while (s->contains("oneOf")) {  // nested oneOf (feature with modes) — down to the variant with properties
+    while (s->contains("oneOf")) {
         const Json* v = chooseVariant(*s, inst);
         if (!v || v == s) break;
         s = v;
@@ -398,17 +784,17 @@ void Schema::write(const Json& s0, const Json& inst, int indent, bool inlineMode
     }
 }
 
-std::string Schema::writeCanonical(const Json& instance) const {
+std::string Schema::Impl::writeCanonical(const Json& instance) const {
     std::string out;
     write(root_, instance, 0, false, {}, out);
     out += "\n";
     return out;
 }
 
-std::string Schema::writeCompact(const Json& instance, const std::string& defName) const {
+std::string Schema::Impl::writeCompact(const Json& instance, const std::string& defName) const {
     std::string out;
     write(root_["$defs"][defName], instance, 0, true, {}, out);
     return out;
 }
 
-}  // namespace construe::doc
+}

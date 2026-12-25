@@ -1,0 +1,10 @@
+name,d,P,D,D1,L,H,h,b,b1,R,d1
+M4,4 mm,0.7 mm,8 mm,7 mm,24 mm,10 mm,4 mm,1.5 mm,2 mm,4 mm,4 mm
+M5,5 mm,0.8 mm,10 mm,8 mm,28 mm,12 mm,5 mm,2 mm,2.5 mm,4.5 mm,4.5 mm
+M6,6 mm,1 mm,12 mm,10 mm,32 mm,14 mm,6 mm,2.5 mm,3 mm,5 mm,5 mm
+M8,8 mm,1.25 mm,15 mm,13 mm,40 mm,18 mm,8 mm,3 mm,3.4 mm,6 mm,6 mm
+M10,10 mm,1.5 mm,18 mm,15 mm,48 mm,22 mm,10 mm,3.4 mm,4 mm,7 mm,7 mm
+M12,12 mm,1.75 mm,22 mm,19 mm,55 mm,26 mm,12 mm,4 mm,5 mm,8.5 mm,8.5 mm
+M16,16 mm,2 mm,30 mm,26 mm,70 mm,32 mm,14 mm,6 mm,7 mm,10 mm,10 mm
+M20,20 mm,2.5 mm,34 mm,30 mm,85 mm,38 mm,16 mm,7 mm,8 mm,11.5 mm,11.5 mm
+M24,24 mm,3 mm,45 mm,38 mm,100 mm,48 mm,20 mm,9 mm,11 mm,15 mm,15 mm

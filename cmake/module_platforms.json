@@ -1,0 +1,9 @@
+{
+ "comment": "Платформы раздела хранилища модулей (docs/devtools/spec/modules.md §14): компилятор — строка его версии (у MSVC — строка «Compiler Version» вывода cl); ключ записи считается по этому описанию, сборка с другим компилятором хранилищем не пользуется.",
+ "linux-x64-gcc": {
+  "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
+ },
+ "windows-x64-msvc": {
+  "compiler": "Microsoft (R) C/C++ Optimizing Compiler Version 19.44.35229 for x64"
+ }
+}

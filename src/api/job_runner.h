@@ -1,9 +1,11 @@
-// Session worker thread (spec/core-api.md §3): queue of jobs (regeneration, preview, export),
-// executed one at a time in submission order; waiting for idle.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
-#include "base/cancel.h"
-#include "base/thread.h"
+#include "base_error/cancel.h"
+#include "base_util/thread.h"
 
 #include <condition_variable>
 #include <deque>
@@ -15,7 +17,7 @@
 namespace construe::api {
 
 struct Job {
-    enum class Kind { Regen, Preview, Export };
+    enum class Kind { Regen, Preview, Export, Background };
     Kind kind = Kind::Regen;
     std::function<void(const Cancel*)> run;
     std::shared_ptr<Cancel> cancel;
@@ -24,15 +26,12 @@ struct Job {
 class JobRunner {
 public:
     JobRunner();
-    ~JobRunner();  // stop()
+    ~JobRunner();
     JobRunner(const JobRunner&) = delete;
     JobRunner& operator=(const JobRunner&) = delete;
 
     void enqueue(Job job);
-    // The queue is empty and no job is running; false - the timeout expired.
     bool waitIdle(int timeoutMs);
-    // Stop the thread: pending jobs are discarded, the current one runs to completion (its cancellation is requested
-    // by the owner before the call). A repeated call has no effect.
     void stop();
 
 private:
@@ -44,7 +43,7 @@ private:
     std::deque<Job> queue_;
     bool busy_ = false;
     bool stop_ = false;
-    WorkerThread worker_;  // explicit stack size: kernel recursion on macOS (base/thread.h)
+    WorkerThread worker_;
 };
 
-}  // namespace construe::api
+}

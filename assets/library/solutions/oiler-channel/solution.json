@@ -1,0 +1,410 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "oiler-channel",
+  "title": "Маслёнка в смазочный канал",
+  "description": "Пресс-маслёнка ГОСТ 19853 в резьбовое отверстие корпуса и смазочный канал от него до поверхности трения (цилиндра) через корпус и втулку (solutions.md §12.14).",
+  "section": [
+    "Смазочные устройства"
+  ],
+  "standards": [
+    "ГОСТ 19853-74",
+    "ГОСТ 6111-52",
+    "ГОСТ 19257-73"
+  ],
+  "inputs": [
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Поверхность корпуса"
+    },
+    {
+      "id": "point",
+      "type": "point",
+      "title": "Точка на грани",
+      "face": "face"
+    },
+    {
+      "id": "target",
+      "type": "cylinder",
+      "title": "Поверхность трения (цель канала)"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "point": "point"
+  },
+  "tables": [
+    {
+      "id": "oiler1",
+      "title": "Маслёнка прямая ГОСТ 19853, тип 1",
+      "library": "gost-19853-1.oiler"
+    },
+    {
+      "id": "oiler2",
+      "title": "Маслёнка угловая ГОСТ 19853, тип 2",
+      "library": "gost-19853-2.oiler"
+    },
+    {
+      "id": "threadsK",
+      "title": "Резьба коническая дюймовая ГОСТ 6111",
+      "file": "threads-6111.csv"
+    },
+    {
+      "id": "tapDrills",
+      "builtin": "tapDrills"
+    }
+  ],
+  "choices": [
+    {
+      "id": "oiler",
+      "title": "Маслёнка",
+      "type": "table",
+      "options": [
+        "oiler1",
+        "oiler2"
+      ],
+      "default": "oiler1"
+    },
+    {
+      "id": "thread",
+      "title": "Резьба",
+      "type": "value",
+      "from": {
+        "table": "$oiler",
+        "column": "dt"
+      },
+      "label": "{value}",
+      "default": "10 mm"
+    },
+    {
+      "id": "angle",
+      "title": "Угол маслёнки",
+      "type": "list",
+      "options": [
+        "45",
+        "90"
+      ],
+      "labels": [
+        "45°",
+        "90°"
+      ],
+      "default": "90"
+    },
+    {
+      "id": "channel",
+      "title": "Диаметр канала",
+      "type": "length",
+      "default": "3 mm"
+    }
+  ],
+  "rules": [
+    {
+      "select": "o",
+      "table": "$oiler",
+      "where": [
+        [
+          "dt",
+          "=",
+          "thread"
+        ]
+      ],
+      "when": [
+        [
+          "oiler",
+          "=",
+          "oiler1"
+        ]
+      ]
+    },
+    {
+      "select": "o",
+      "table": "$oiler",
+      "where": [
+        [
+          "dt",
+          "=",
+          "thread"
+        ],
+        [
+          "alpha",
+          "=",
+          "45"
+        ]
+      ],
+      "when": [
+        [
+          "oiler",
+          "=",
+          "oiler2"
+        ],
+        [
+          "angle",
+          "=",
+          "45"
+        ]
+      ]
+    },
+    {
+      "select": "o",
+      "table": "$oiler",
+      "where": [
+        [
+          "dt",
+          "=",
+          "thread"
+        ],
+        [
+          "alpha",
+          "=",
+          "90"
+        ]
+      ],
+      "when": [
+        [
+          "oiler",
+          "=",
+          "oiler2"
+        ],
+        [
+          "angle",
+          "=",
+          "90"
+        ]
+      ]
+    },
+    {
+      "let": "Lt",
+      "expr": "o.H - o.h",
+      "when": [
+        [
+          "oiler",
+          "=",
+          "oiler1"
+        ]
+      ]
+    },
+    {
+      "let": "Lt",
+      "expr": "o.l",
+      "when": [
+        [
+          "oiler",
+          "=",
+          "oiler2"
+        ]
+      ]
+    },
+    {
+      "select": "td",
+      "table": "tapDrills",
+      "where": [
+        [
+          "d",
+          "=",
+          "thread"
+        ],
+        [
+          "P",
+          "=",
+          "1 mm"
+        ]
+      ],
+      "when": [
+        [
+          "thread",
+          "!=",
+          "10.272 mm"
+        ],
+        [
+          "thread",
+          "!=",
+          "13.572 mm"
+        ]
+      ]
+    },
+    {
+      "select": "k",
+      "table": "threadsK",
+      "where": [
+        [
+          "d",
+          "=",
+          "thread"
+        ]
+      ],
+      "when": [
+        [
+          "thread",
+          "!=",
+          "6 mm"
+        ],
+        [
+          "thread",
+          "!=",
+          "10 mm"
+        ]
+      ]
+    },
+    {
+      "let": "zHole",
+      "expr": "Lt + 2 mm"
+    },
+    {
+      "let": "zEnd",
+      "expr": "target.offset - target.diameter / 2 + 1 mm"
+    },
+    {
+      "check": "range",
+      "value": "zEnd",
+      "min": "zHole + 0.5 mm",
+      "max": "100000 mm"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "hole",
+      "type": "cut",
+      "title": "Резьбовое отверстие и канал",
+      "parts": "face",
+      "when": [
+        [
+          "thread",
+          "!=",
+          "10.272 mm"
+        ],
+        [
+          "thread",
+          "!=",
+          "13.572 mm"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "td.drill / 2",
+            "-1 mm"
+          ],
+          [
+            "td.drill / 2",
+            "zHole"
+          ],
+          [
+            "channel / 2",
+            "zHole"
+          ],
+          [
+            "channel / 2",
+            "zEnd"
+          ],
+          [
+            "0 mm",
+            "zEnd"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "thread",
+        "pitch": "1 mm",
+        "length": "Lt"
+      }
+    },
+    {
+      "id": "holeConical",
+      "type": "cut",
+      "title": "Резьбовое отверстие и канал",
+      "parts": "face",
+      "when": [
+        [
+          "thread",
+          "!=",
+          "6 mm"
+        ],
+        [
+          "thread",
+          "!=",
+          "10 mm"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "k.d1 / 2 + 1 mm / 32",
+            "-1 mm"
+          ],
+          [
+            "k.d1 / 2 - zHole / 32",
+            "zHole"
+          ],
+          [
+            "channel / 2",
+            "zHole"
+          ],
+          [
+            "channel / 2",
+            "zEnd"
+          ],
+          [
+            "0 mm",
+            "zEnd"
+          ]
+        ]
+      },
+      "thread": {
+        "d": "k.d",
+        "pitch": "k.P",
+        "length": "k.l1"
+      }
+    },
+    {
+      "id": "channel",
+      "type": "cut",
+      "title": "Смазочный канал",
+      "parts": "target",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "channel / 2",
+            "-1 mm"
+          ],
+          [
+            "channel / 2",
+            "zEnd"
+          ],
+          [
+            "0 mm",
+            "zEnd"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "oiler",
+      "type": "part",
+      "title": "Маслёнка",
+      "table": "$oiler",
+      "row": "o",
+      "z": "0 mm",
+      "direction": "out"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 6111-52",
+      "table": "Таблица 1 (P, l1, d, d1) — threads-6111.csv",
+      "note": "маслёнки — только из пакетов библиотеки; свёрла — hole-tables.json (ГОСТ 19257)"
+    }
+  ]
+}

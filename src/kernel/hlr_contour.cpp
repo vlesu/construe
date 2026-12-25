@@ -1,17 +1,19 @@
-// Outer contour of a hidden line projection (spec/kernel-interface.md §3.17 "Outer contour", FX7-DRW-001): pieces of
-// the outer boundary that the projection algorithm classified hidden or smooth are made visible.
-#include "kernel/kernel.h"
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
+#include "kernel/projection.h"
+
+#include "base_geom/constants.h"
 
 #include <algorithm>
 #include <cmath>
 #include <deque>
-#include <numbers>
 
 namespace construe::kernel {
 
 namespace {
 
-// Points along a curve, no farther apart than step.
 std::vector<Point2> samples(const ViewCurve& c, double step) {
     std::vector<Point2> out;
     auto segment = [&](const Point2& a, const Point2& b, bool first) {
@@ -27,7 +29,7 @@ std::vector<Point2> samples(const ViewCurve& c, double step) {
     };
     switch (c.kind) {
         case ViewCurve::Kind::Line: segment(c.p1, c.p2, true); break;
-        case ViewCurve::Kind::Circle: arc(0, 2 * std::numbers::pi); break;
+        case ViewCurve::Kind::Circle: arc(0, TWO_PI); break;
         case ViewCurve::Kind::Arc: arc(c.start, c.end - c.start); break;
         case ViewCurve::Kind::Polyline:
             for (size_t i = 0; i + 1 < c.points.size(); ++i) segment(c.points[i], c.points[i + 1], i == 0);
@@ -37,11 +39,10 @@ std::vector<Point2> samples(const ViewCurve& c, double step) {
     return out;
 }
 
-}  // namespace
+}
 
 void promoteOuterContour(HlrProjection& p) {
     const std::vector<ViewCurve>* all[] = {&p.visible, &p.hidden, &p.visibleSmooth, &p.hiddenSmooth};
-    // Extent of all curves (a coarse sampling is enough for the box).
     double x0 = 1e300, y0 = 1e300, x1 = -1e300, y1 = -1e300;
     for (const auto* list : all)
         for (const auto& c : *list)
@@ -65,7 +66,6 @@ void promoteOuterContour(HlrProjection& p) {
                 any[at(i, j)] = 1;
                 if (list == &p.visible) visible[at(i, j)] = 1;
             }
-    // The background: flooded from the border through pixels without curves (4-connectivity).
     std::deque<std::pair<int, int>> queue;
     auto seed = [&](int i, int j) {
         if (!any[at(i, j)] && !outside[at(i, j)]) outside[at(i, j)] = 1, queue.push_back({i, j});
@@ -80,7 +80,6 @@ void promoteOuterContour(HlrProjection& p) {
         if (j > 0) seed(i, j - 1);
         if (j + 1 < H) seed(i, j + 1);
     }
-    // A sample is uncovered contour: its pixel touches the background and no visible curve is within a pixel.
     auto uncovered = [&](const Point2& q) {
         const auto [i, j] = cell(q);
         bool touches = false;
@@ -107,4 +106,4 @@ void promoteOuterContour(HlrProjection& p) {
     }
 }
 
-}  // namespace construe::kernel
+}

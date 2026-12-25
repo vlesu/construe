@@ -1,0 +1,60 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-r-iso-15981.rivet",
+  "title": "Заклёпка «слепая» с вытяжным сердечником и выступающей головкой, AlA/AlA",
+  "description": "Упрощённая модель: «слепая» заклёпка с сердечником одним телом — стержень d длиной l под плоскостью «Сверху», выступающая головка — сферический сегмент dk × k над ней, сердечник dm выступает над головкой на p; отверстие корпуса (заполнено сердечником), головка сердечника и фаски не моделируются.",
+  "section": [
+    "Крепёж",
+    "Заклёпки"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ Р ИСО 15981",
+      "year": 2017
+    },
+    {
+      "code": "ISO 15981",
+      "year": 2002,
+      "designation": "Blind rivet ISO 15981 - {d} × {L} - AlA/AlA"
+    },
+    {
+      "code": "DIN EN ISO 15981",
+      "designation": "Blindniet ISO 15981 - {d} × {L} - AlA/AlA"
+    },
+    {
+      "code": "BS EN ISO 15981",
+      "designation": "Blind rivet ISO 15981 - {d} × {L} - AlA/AlA"
+    }
+  ],
+  "keyVariables": [
+    "d",
+    "L"
+  ],
+  "defaultSize": "4×12",
+  "designation": "Заклепка «слепая» ГОСТ Р ИСО 15981-2017 — {d} × {L} — AlA/AlA",
+  "kind": "blindRivet",
+  "source": [
+    {
+      "standard": "ГОСТ Р ИСО 15981-2017",
+      "table": "Таблица 1",
+      "note": "dk, k, dm — наибольшие, p — наименьшее значение таблицы 1; сочетания d × l — строки таблицы 1 с рекомендуемой толщиной пакета (столбцы gmin, gmax — диапазон толщины пакета); длины свыше 30 мм (с шагом 5 мм по согласованию) не вводятся; d — номинальный"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

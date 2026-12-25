@@ -1,32 +1,6 @@
-// "Document settings" panel (app-ux §10.4): length and angle units.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
-
-#include <QComboBox>
-#include <QString>
-#include <QWidget>
-
-#include <string>
-
-namespace construe::app {
-
-class SettingsPanel : public QWidget {
-    Q_OBJECT
-public:
-    explicit SettingsPanel(QWidget* parent = nullptr);
-    void load(const std::string& lengthUnit, const std::string& angleUnit);
-    std::string lengthUnit() const;
-    std::string angleUnit() const;
-
-signals:
-    void accepted();
-    void cancelled();
-
-private:
-    QComboBox* length_ = nullptr;
-    QComboBox* angle_ = nullptr;
-};
-
-// Document units in the status bar (§2.1): «mm, °», «inch, rad».
-QString unitsStatusText(const std::string& lengthUnit, const std::string& angleUnit);
-
-}  // namespace construe::app
+#include "app_service/settings_panel.h"

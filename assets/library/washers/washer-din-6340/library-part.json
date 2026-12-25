@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-6340.washer",
+  "title": "Шайба для зажимных приспособлений",
+  "description": "Модель: плоское кольцо (внутренний диаметр d1, наружный d2, толщина h) на плоскости «Сверху», без фасок. Опорная поверхность — плоскость «Сверху».",
+  "section": [
+    "Крепёж",
+    "Шайбы"
+  ],
+  "standards": [
+    {
+      "code": "DIN 6340",
+      "year": 1987
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M12",
+  "designation": "Scheibe DIN 6340 - {d1}",
+  "kind": "washer",
+  "source": [
+    {
+      "standard": "DIN 6340:1987-04",
+      "table": "Таблица",
+      "note": "d1 — отверстие (d стандарта), d2 — наружный (D), h — толщина (s), номинальные; размеры только у Aspen (M14, M18, M22, M27, M36, M42, M48) не включены; источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

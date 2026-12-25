@@ -1,0 +1,653 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "lube-groove-flat-gb",
+  "title": "Смазочная канавка на плоскости (GB)",
+  "description": "Смазочная канавка на плоской поверхности GB/T 6403.2-2008: рис. 3 а (120°, ширина B), б (прямые стенки, глубина t), в (стенки под углом α, глубина t) — табл. 2; рис. 4 (радиус r, глубина t) — табл. 3; через точку грани вдоль оси X или Y на заданную длину (solutions.md §12.4).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "standards": [
+    "GB/T 6403.2-2008"
+  ],
+  "inputs": [
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Плоскость"
+    },
+    {
+      "id": "point",
+      "type": "point",
+      "title": "Точка",
+      "face": "face"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "point": "point"
+  },
+  "choices": [
+    {
+      "id": "form",
+      "title": "Форма",
+      "type": "list",
+      "options": [
+        "v",
+        "u",
+        "taper",
+        "arc"
+      ],
+      "labels": [
+        "120°, ширина B (рис. 3 а)",
+        "Прямые стенки, глубина t (рис. 3 б)",
+        "Стенки под углом α, глубина t (рис. 3 в)",
+        "Радиус r, глубина t (рис. 4)"
+      ],
+      "default": "v"
+    },
+    {
+      "id": "B",
+      "title": "Ширина B, мм",
+      "type": "value",
+      "from": {
+        "table": "widths",
+        "column": "B"
+      },
+      "label": "{value}",
+      "default": "6 mm"
+    },
+    {
+      "id": "alpha",
+      "title": "Угол α",
+      "type": "value",
+      "from": {
+        "table": "angles",
+        "column": "alpha"
+      },
+      "label": "{value}°",
+      "default": "30"
+    },
+    {
+      "id": "t",
+      "title": "Глубина t, мм",
+      "type": "value",
+      "from": {
+        "table": "depths",
+        "column": "t"
+      },
+      "label": "{value}",
+      "default": "3 mm"
+    },
+    {
+      "id": "tArc",
+      "title": "Глубина t (рис. 4), мм",
+      "type": "value",
+      "from": {
+        "table": "arcs",
+        "column": "t"
+      },
+      "label": "{value}",
+      "default": "1.6 mm"
+    },
+    {
+      "id": "direction",
+      "title": "Направление",
+      "type": "list",
+      "options": [
+        "x",
+        "y"
+      ],
+      "labels": [
+        "Вдоль X",
+        "Вдоль Y"
+      ],
+      "default": "x"
+    },
+    {
+      "id": "length",
+      "title": "Длина канавки",
+      "type": "length",
+      "default": "50 mm"
+    }
+  ],
+  "tables": [
+    {
+      "id": "widths",
+      "title": "GB/T 6403.2, табл. 2: B",
+      "file": "widths-6403-2.csv"
+    },
+    {
+      "id": "angles",
+      "title": "GB/T 6403.2, табл. 2: α",
+      "file": "angles-6403-2.csv"
+    },
+    {
+      "id": "depths",
+      "title": "GB/T 6403.2, табл. 2: t",
+      "file": "depths-6403-2.csv"
+    },
+    {
+      "id": "arcs",
+      "title": "GB/T 6403.2, табл. 3",
+      "file": "arcs-6403-2.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "c",
+      "table": "arcs",
+      "where": [
+        [
+          "t",
+          "=",
+          "tArc"
+        ]
+      ],
+      "when": [
+        [
+          "form",
+          "=",
+          "arc"
+        ]
+      ]
+    },
+    {
+      "let": "re",
+      "expr": "0.5 mm"
+    },
+    {
+      "let": "a2",
+      "expr": "60 deg"
+    },
+    {
+      "let": "rb",
+      "expr": "3 mm"
+    },
+    {
+      "let": "tt",
+      "expr": "(B / 2 - rb * cos(a2)) / tan(a2) + rb - rb * sin(a2)"
+    },
+    {
+      "let": "a2",
+      "expr": "0 deg",
+      "when": [
+        [
+          "form",
+          "=",
+          "u"
+        ]
+      ]
+    },
+    {
+      "let": "a2",
+      "expr": "alpha * 1 deg / 2",
+      "when": [
+        [
+          "form",
+          "=",
+          "taper"
+        ]
+      ]
+    },
+    {
+      "let": "rb",
+      "expr": "2 mm",
+      "when": [
+        [
+          "form",
+          "!=",
+          "v"
+        ]
+      ]
+    },
+    {
+      "let": "tt",
+      "expr": "t",
+      "when": [
+        [
+          "form",
+          "!=",
+          "v"
+        ]
+      ]
+    },
+    {
+      "let": "vs",
+      "expr": "rb * cos(a2) + (tt - rb + rb * sin(a2)) * tan(a2)"
+    },
+    {
+      "let": "dd",
+      "expr": "re * tan((90 deg - a2) / 2)"
+    },
+    {
+      "let": "wSx",
+      "expr": "0 mm"
+    },
+    {
+      "let": "wSy",
+      "expr": "vs + dd"
+    },
+    {
+      "let": "wQx",
+      "expr": "dd * cos(a2)"
+    },
+    {
+      "let": "wQy",
+      "expr": "vs - dd * sin(a2)"
+    },
+    {
+      "let": "wPx",
+      "expr": "tt - rb + rb * sin(a2)"
+    },
+    {
+      "let": "wPy",
+      "expr": "rb * cos(a2)"
+    },
+    {
+      "let": "wMx",
+      "expr": "re + re * ((wSx + wQx) / 2 - re) / hypot(((wSx + wQx) / 2 - re), ((wSy + wQy) / 2 - wSy))"
+    },
+    {
+      "let": "wMy",
+      "expr": "wSy + re * ((wSy + wQy) / 2 - wSy) / hypot(((wSx + wQx) / 2 - re), ((wSy + wQy) / 2 - wSy))"
+    },
+    {
+      "let": "cx",
+      "expr": "c.t - c.r",
+      "when": [
+        [
+          "form",
+          "=",
+          "arc"
+        ]
+      ]
+    },
+    {
+      "let": "ey",
+      "expr": "sqrt((c.r + re) ^ 2 - (re - cx) ^ 2)",
+      "when": [
+        [
+          "form",
+          "=",
+          "arc"
+        ]
+      ]
+    },
+    {
+      "let": "kSx",
+      "expr": "0 mm",
+      "when": [
+        [
+          "form",
+          "=",
+          "arc"
+        ]
+      ]
+    },
+    {
+      "let": "kSy",
+      "expr": "ey",
+      "when": [
+        [
+          "form",
+          "=",
+          "arc"
+        ]
+      ]
+    },
+    {
+      "let": "kQx",
+      "expr": "cx + (re - cx) * c.r / (c.r + re)",
+      "when": [
+        [
+          "form",
+          "=",
+          "arc"
+        ]
+      ]
+    },
+    {
+      "let": "kQy",
+      "expr": "ey * c.r / (c.r + re)",
+      "when": [
+        [
+          "form",
+          "=",
+          "arc"
+        ]
+      ]
+    },
+    {
+      "let": "kMx",
+      "expr": "re + re * ((kSx + kQx) / 2 - re) / hypot(((kSx + kQx) / 2 - re), ((kSy + kQy) / 2 - ey))",
+      "when": [
+        [
+          "form",
+          "=",
+          "arc"
+        ]
+      ]
+    },
+    {
+      "let": "kMy",
+      "expr": "ey + re * ((kSy + kQy) / 2 - ey) / hypot(((kSx + kQx) / 2 - re), ((kSy + kQy) / 2 - ey))",
+      "when": [
+        [
+          "form",
+          "=",
+          "arc"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "grooveX",
+      "type": "cut",
+      "title": "Смазочная канавка",
+      "parts": "face",
+      "when": [
+        [
+          "form",
+          "!=",
+          "arc"
+        ],
+        [
+          "direction",
+          "=",
+          "x"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "-1 mm",
+              "wSy"
+            ],
+            [
+              "wSx",
+              "wSy"
+            ],
+            {
+              "to": [
+                "wQx",
+                "wQy"
+              ],
+              "through": [
+                "wMx",
+                "wMy"
+              ]
+            },
+            [
+              "wPx",
+              "wPy"
+            ],
+            {
+              "to": [
+                "wPx",
+                "-(wPy)"
+              ],
+              "through": [
+                "tt",
+                "0 mm"
+              ]
+            },
+            [
+              "wQx",
+              "-(wQy)"
+            ],
+            {
+              "to": [
+                "wSx",
+                "-(wSy)"
+              ],
+              "through": [
+                "wMx",
+                "-(wMy)"
+              ]
+            },
+            [
+              "-1 mm",
+              "-(wSy)"
+            ]
+          ],
+          "z": [
+            "-length / 2",
+            "length / 2"
+          ],
+          "axis": "x"
+        }
+      }
+    },
+    {
+      "id": "arcX",
+      "type": "cut",
+      "title": "Смазочная канавка",
+      "parts": "face",
+      "when": [
+        [
+          "form",
+          "=",
+          "arc"
+        ],
+        [
+          "direction",
+          "=",
+          "x"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "-1 mm",
+              "kSy"
+            ],
+            [
+              "kSx",
+              "kSy"
+            ],
+            {
+              "to": [
+                "kQx",
+                "kQy"
+              ],
+              "through": [
+                "kMx",
+                "kMy"
+              ]
+            },
+            {
+              "to": [
+                "kQx",
+                "-(kQy)"
+              ],
+              "through": [
+                "c.t",
+                "0 mm"
+              ]
+            },
+            {
+              "to": [
+                "kSx",
+                "-(kSy)"
+              ],
+              "through": [
+                "kMx",
+                "-(kMy)"
+              ]
+            },
+            [
+              "-1 mm",
+              "-(kSy)"
+            ]
+          ],
+          "z": [
+            "-length / 2",
+            "length / 2"
+          ],
+          "axis": "x"
+        }
+      }
+    },
+    {
+      "id": "grooveY",
+      "type": "cut",
+      "title": "Смазочная канавка",
+      "parts": "face",
+      "when": [
+        [
+          "form",
+          "!=",
+          "arc"
+        ],
+        [
+          "direction",
+          "=",
+          "y"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "-1 mm",
+              "wSy"
+            ],
+            [
+              "wSx",
+              "wSy"
+            ],
+            {
+              "to": [
+                "wQx",
+                "wQy"
+              ],
+              "through": [
+                "wMx",
+                "wMy"
+              ]
+            },
+            [
+              "wPx",
+              "wPy"
+            ],
+            {
+              "to": [
+                "wPx",
+                "-(wPy)"
+              ],
+              "through": [
+                "tt",
+                "0 mm"
+              ]
+            },
+            [
+              "wQx",
+              "-(wQy)"
+            ],
+            {
+              "to": [
+                "wSx",
+                "-(wSy)"
+              ],
+              "through": [
+                "wMx",
+                "-(wMy)"
+              ]
+            },
+            [
+              "-1 mm",
+              "-(wSy)"
+            ]
+          ],
+          "z": [
+            "-length / 2",
+            "length / 2"
+          ],
+          "axis": "y"
+        }
+      }
+    },
+    {
+      "id": "arcY",
+      "type": "cut",
+      "title": "Смазочная канавка",
+      "parts": "face",
+      "when": [
+        [
+          "form",
+          "=",
+          "arc"
+        ],
+        [
+          "direction",
+          "=",
+          "y"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "-1 mm",
+              "kSy"
+            ],
+            [
+              "kSx",
+              "kSy"
+            ],
+            {
+              "to": [
+                "kQx",
+                "kQy"
+              ],
+              "through": [
+                "kMx",
+                "kMy"
+              ]
+            },
+            {
+              "to": [
+                "kQx",
+                "-(kQy)"
+              ],
+              "through": [
+                "c.t",
+                "0 mm"
+              ]
+            },
+            {
+              "to": [
+                "kSx",
+                "-(kSy)"
+              ],
+              "through": [
+                "kMx",
+                "-(kMy)"
+              ]
+            },
+            [
+              "-1 mm",
+              "-(kSy)"
+            ]
+          ],
+          "z": [
+            "-length / 2",
+            "length / 2"
+          ],
+          "axis": "y"
+        }
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "GB/T 6403.2-2008",
+      "table": "Таблица 2 (смазочные канавки на плоскости: ширины B — widths-6403-2.csv, глубины t — depths-6403-2.csv, углы α — angles-6403-2.csv); таблица 3 (рисунок 4) — arcs-6403-2.csv",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из своих таблиц"
+    }
+  ]
+}

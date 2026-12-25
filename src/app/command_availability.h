@@ -1,65 +1,79 @@
-// Semantic command availability (spec/app-ux.md §7.5, FX4-UI-002): the single place where the
-// mode, the kind of the active object and the document contents decide whether a ribbon button, menu item or tree
-// command is available. Pure logic without widgets: the main window gathers the state and applies it to all controls.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
 #include "app/mode_layout.h"
+#include "app_features/feature_tree_api.h"
+#include "doc/types.h"
 
 #include <string>
 #include <string_view>
 #include <vector>
 
+namespace construe::regen {
+struct AssemblyState;
+}
+
 namespace construe::app {
 
-// Kind of the document's active object (document.md §2.4): part, body (import), assembly, drawing, bill of materials.
-enum class ElementKind { Part, Body, Assembly, Drawing, Specification };
+using ElementKind = TreeElementKind;
 
-// State that availability depends on (app-ux §7.5, «condition» column).
 struct AvailabilityState {
     Mode mode = Mode::Part;
     ElementKind kind = ElementKind::Part;
-    bool view3d = true;            // 3D view is shown (not a drawing and not a bill of materials)
-    bool hasBody = false;          // the active part or body has a body (final state)
-    bool hasPatternable = false;   // there is an unsuppressed feature with a tool (extrude, revolve, sweep, loft, hole)
-    bool sheetParams = false;      // the active part has sheet parameters (sheetMetal, S5-SHEET-001)
-    bool sheetBody = false;        // the active part has a sheet body (base wall, S5-SHEET-002)
-    bool sheetPart = false;        // the active part is a sheet metal part (document.md §2.4 isSheetPart, FX7-SH-002)
-    int instances = 0;             // instances in the active assembly
-    int shownInstances = 0;        // shown and unsuppressed instances
-    bool hasSheetView = false;     // the current drawing sheet has a view (all views are model views)
-    bool hasPath = false;          // the document has a path (saved to a file)
-    bool hasLinks = false;         // the document has links to other files
-    bool hasLibraryParts = false;  // the document has library part copies (document.md §2.13)
+    bool view3d = true;
+    bool hasBody = false;
+    bool hasPatternable = false;
+    bool hasMold = false;
+    bool moldAssembly = false;
+    bool sheetParams = false;
+    bool sheetBody = false;
+    bool sheetPart = false;
+    int instances = 0;
+    int interferenceMembers = 0;
+    bool hasSheetView = false;
+    bool hasAssemblyView = false;
+    bool partsListPossible = false;
+    bool hasPath = false;
+    bool hasLinks = false;
+    bool hasLibraryParts = false;
     bool canUndo = false, canRedo = false;
-    bool planeSelected = false;    // a plane is selected (in the view or the tree)
-    bool sketchHasEntities = false;  // the open sketch has its own entities (not projections)
-    int sketchWeak = 0;            // weak dimensions and relations in the open sketch (S4-WEAK-004)
-    bool sketchGroupSelected = false; // the sketch selection contains a member of a linked group (S4-SKT-005)
-    bool otherSketch = false;      // there is another sketch above the open sketch in the history
-    bool bodyTopology = false;     // the input state of the open sketch has body edges or vertices
-    bool confirmAcceptable = true; // the panel can be accepted now (like the panel's OK button)
-    bool exportPending = false;    // an export is in progress
-    // Subject of a tree context-menu command (the item the menu was opened on): its kind.
+    bool canUndoAgent = false;
+    bool planeSelected = false;
+    bool normalToTarget = false;
+    bool sketchHasEntities = false;
+    int sketchWeak = 0;
+    bool sketchGroupSelected = false;
+    bool sketchCurveSelected = false;
+    bool otherSketch = false;
+    bool bodyTopology = false;
+    bool confirmAcceptable = true;
+    bool exportPending = false;
+    bool deletable = false;
+    bool copyable = false;
+    bool pasteable = false;
+    bool lastCommandRunnable = false;
     ElementKind subjectKind = ElementKind::Part;
 };
 
 struct CommandRule {
-    std::string_view name;       // element objectName; a trailing «*» means a prefix (items created per document)
-    std::string_view condition;  // condition in words — as in the app-ux §7.5 table
+    std::string_view name;
+    std::string_view condition;
     bool (*available)(const AvailabilityState&);
+    std::string_view whyKey = {};
 };
 
-// Rule table (order as in app-ux §7.5).
+int assemblyInstanceCount(const doc::Element& el, const regen::AssemblyState* published);
+
 const std::vector<CommandRule>& commandRules();
-// Rule for an objectName (an exact match takes precedence over a prefix); nullptr — no rule.
 const CommandRule* commandRule(std::string_view objectName);
-// Command availability; a command without a rule is available (the coverage test requires a rule for each, FX4-UI-002).
 bool commandAvailable(std::string_view objectName, const AvailabilityState& s);
 
-// «Part» tab buttons in order (app-ux §2.3 «Two ribbons», FX8-SH-001): names without «ribbon_», «|» — a
-// separator. A button not in the list of the current ribbon is hidden (it cannot become available in this part kind).
 const std::vector<std::string_view>& partRibbonLayout(bool sheet);
-// The sheet ribbon is shown: the active object is a sheet metal part.
+const std::vector<const char*>& partKindTreeItems(bool sheetPart);
 bool sheetRibbon(const AvailabilityState& s);
+bool sketchOnFlat(const doc::Document& d, const std::string& sketch);
 
-}  // namespace construe::app
+}

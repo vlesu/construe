@@ -1,5 +1,12 @@
-// Sectioning bodies by a plane on OCCT (spec/kernel-interface.md §3.18, §9.9в).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "kernel_occt/occt_hlr.h"
+#include "kernel_occt/occt_convert.h"
+#include "kernel_occt/occt_ops.h"
+#include "base_geom/geom2.h"
+#include "kernel/tolerances.h"
 
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
@@ -30,20 +37,9 @@ namespace construe::kernel::occt {
 
 namespace {
 
-constexpr double ON_PLANE_TOL = 1e-6;  // mm: the face lies in the cutting plane (§9.9в, fallback path)
-constexpr double SAME_POINT = 1e-9;    // mm: coincident adjacent loop points
+constexpr double ON_PLANE_TOL = 1e-6;
+constexpr double SAME_POINT = 1e-9;
 
-double signedArea(const std::vector<Point2>& p) {
-    double a = 0;
-    for (size_t i = 0; i < p.size(); ++i) {
-        const Point2& u = p[i];
-        const Point2& v = p[(i + 1) % p.size()];
-        a += u.x() * v.y() - v.x() * u.y();
-    }
-    return a / 2;
-}
-
-// Face wire → polyline in view coordinates (§3.18).
 std::vector<Point2> wireLoop(const TopoDS_Wire& w, const TopoDS_Face& f, const Vec3& right, const Vec3& up, double chordTol) {
     std::vector<Point2> out;
     auto add = [&](const gp_Pnt& p) {
@@ -64,7 +60,7 @@ std::vector<Point2> wireLoop(const TopoDS_Wire& w, const TopoDS_Face& f, const V
                 for (int i = 1; i <= d.NbPoints(); ++i) pts.push_back(d.Value(i));
             else
                 pts = {c.Value(a), c.Value(b)};
-            pts.front() = c.Value(a);  // loop vertices are the exact edge ends
+            pts.front() = c.Value(a);
             pts.back() = c.Value(b);
         }
         if (e.Orientation() == TopAbs_REVERSED) std::reverse(pts.begin(), pts.end());
@@ -74,20 +70,20 @@ std::vector<Point2> wireLoop(const TopoDS_Wire& w, const TopoDS_Face& f, const V
     return out;
 }
 
-}  // namespace
+}
 
 Result<OcctSectionCut> sectionCutOcct(const std::vector<std::pair<TopoDS_Shape, gp_Trsf>>& items, const ViewDirection& view,
                                       const Point3& origin, double chordTol, const Cancel* cancel) {
     ensureSharedStatics();
     OcctSectionCut out;
     const Vec3 n = view.toViewer, up = view.up, right = up.cross(n);
-    const gp_Dir N(n.x(), n.y(), n.z()), Rt(right.x(), right.y(), right.z());
-    const gp_Pnt O(origin.x(), origin.y(), origin.z());
+    const gp_Dir N = toDir(n);
+    const gp_Pnt O = toPnt(origin);
     auto side = [&](const gp_Pnt& p) { return (p.X() - O.X()) * n.x() + (p.Y() - O.Y()) * n.y() + (p.Z() - O.Z()) * n.z(); };
     for (size_t it = 0; it < items.size(); ++it) {
         if (cancelled(cancel)) return Error("KERNEL_CANCELLED");
         try {
-            const TopoDS_Shape world = BRepBuilderAPI_Transform(items[it].first, items[it].second, /*copy*/ true).Shape();
+            const TopoDS_Shape world = BRepBuilderAPI_Transform(items[it].first, items[it].second,  true).Shape();
             Bnd_Box box;
             BRepBndLib::Add(world, box);
             if (box.IsVoid()) continue;
@@ -99,43 +95,37 @@ Result<OcctSectionCut> sectionCutOcct(const std::vector<std::pair<TopoDS_Shape, 
                 smin = std::min(smin, s);
                 smax = std::max(smax, s);
             }
-            if (smax <= 0) {  // entirely on the remaining side
+            if (smax <= 0) {
                 out.bodies.push_back({int(it), world});
                 continue;
             }
-            if (smin > 0) continue;  // removed entirely
+            if (smin > 0) continue;
             const gp_Pnt mid((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
             const double L = 2 * std::sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)) + 10;
             const double sm = side(mid);
-            const gp_Pnt o(mid.X() - sm * n.x(), mid.Y() - sm * n.y(), mid.Z() - sm * n.z());  // center projected onto the plane
+            const gp_Pnt o(mid.X() - sm * n.x(), mid.Y() - sm * n.y(), mid.Z() - sm * n.z());
             const gp_Pnt corner(o.X() - L * right.x() - L * up.x(), o.Y() - L * right.y() - L * up.y(), o.Z() - L * right.z() - L * up.z());
-            BRepPrimAPI_MakeBox mkBox(gp_Ax2(corner, N, Rt), 2 * L, 2 * L, L);
+            BRepPrimAPI_MakeBox mkBox(viewFrame(view, corner), 2 * L, 2 * L, L);
             const TopoDS_Shape tool = mkBox.Shape();
             const TopoDS_Face bottom = mkBox.BottomFace();
             TopoDS_Shape res;
             std::vector<TopoDS_Face> caps;
             bool done = false;
             for (int attempt = 0; attempt < 2 && !done; ++attempt) {
-                BRepAlgoAPI_Cut op;
                 NCollection_List<TopoDS_Shape> args, tools;
                 args.Append(world);
                 tools.Append(tool);
-                op.SetArguments(args);
-                op.SetTools(tools);
-                op.SetRunParallel(false);
-                op.SetNonDestructive(true);
-                op.SetToFillHistory(true);
-                op.SetFuzzyValue(attempt == 0 ? 0.0 : KERNEL_BOOLEAN_FUZZY);
-                op.Build();
-                if (op.HasErrors() || !op.IsDone()) continue;
-                res = op.Shape();
+                const auto op = makeBoolean(BoolKind::Subtract, args, tools, attempt == 0 ? 0.0 : KERNEL_BOOLEAN_FUZZY);
+                if (!buildCancellable(*op, cancel)) return Error("KERNEL_CANCELLED");
+                if (op->HasErrors() || !op->IsDone()) continue;
+                res = op->Shape();
                 caps.clear();
-                for (const TopoDS_Shape& m : op.Modified(bottom))
+                for (const TopoDS_Shape& m : op->Modified(bottom))
                     if (m.ShapeType() == TopAbs_FACE) caps.push_back(TopoDS::Face(m));
                 done = true;
             }
             if (!done) return Error("KERNEL_SECTION_FAILED").with("detail", std::string("cut"));
-            if (caps.empty()) {  // fallback path: planar result faces in the cutting plane
+            if (caps.empty()) {
                 for (TopExp_Explorer ex(res, TopAbs_FACE); ex.More(); ex.Next()) {
                     const TopoDS_Face& f = TopoDS::Face(ex.Current());
                     BRepAdaptor_Surface s(f);
@@ -162,10 +152,10 @@ Result<OcctSectionCut> sectionCutOcct(const std::vector<std::pair<TopoDS_Shape, 
                 std::erase_if(r.loops, [](const std::vector<Point2>& l) { return l.size() < 3; });
                 if (r.loops.empty()) continue;
                 for (size_t i = 0; i < r.loops.size(); ++i) {
-                    const double a = signedArea(r.loops[i]);
+                    const double a = geom2::signedArea(r.loops[i]);
                     if ((i == 0) != (a > 0)) std::reverse(r.loops[i].begin(), r.loops[i].end());
                 }
-                if (std::abs(signedArea(r.loops[0])) <= 0) continue;
+                if (std::abs(geom2::signedArea(r.loops[0])) <= 0) continue;
                 out.regions.push_back(std::move(r));
             }
         } catch (const Standard_Failure& e) {
@@ -175,4 +165,4 @@ Result<OcctSectionCut> sectionCutOcct(const std::vector<std::pair<TopoDS_Shape, 
     return out;
 }
 
-}  // namespace construe::kernel::occt
+}

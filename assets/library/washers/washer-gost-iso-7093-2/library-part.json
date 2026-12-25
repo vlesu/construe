@@ -1,0 +1,65 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-iso-7093-2.washer",
+  "title": "Шайба плоская, крупная серия, класс точности C",
+  "description": "Модель: кольцо (наружный диаметр d2, внутренний d1, толщина h) без фасок. Опорная поверхность — плоскость «Сверху».",
+  "section": [
+    "Крепёж",
+    "Шайбы"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ ISO 7093-2",
+      "year": 2016
+    },
+    {
+      "code": "ISO 7093-2",
+      "year": 2000,
+      "designation": "Washer ISO 7093-2 - {d} - 100 HV"
+    },
+    {
+      "code": "DIN EN ISO 7093-2",
+      "designation": "Scheibe ISO 7093-2 - {d} - 100 HV"
+    },
+    {
+      "code": "BS EN ISO 7093-2",
+      "designation": "Washer ISO 7093-2 - {d} - 100 HV"
+    }
+  ],
+  "equivalents": [
+    {
+      "code": "ГОСТ 6958",
+      "year": 1978
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M10",
+  "designation": "Шайба {d}-100 HV ГОСТ ISO 7093-2-2016",
+  "kind": "washer",
+  "source": [
+    {
+      "standard": "ГОСТ ISO 7093-2-2016",
+      "table": "Таблица 1",
+      "note": "только таблица 1 (основные размеры предпочтительного применения; таблица 2 не включена); d1 — номинальный (наименьший) диаметр отверстия, d2 — номинальный (наибольший) наружный диаметр, h — номинальная толщина; класс твёрдости в обозначении — по первому примеру стандарта (100 HV)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

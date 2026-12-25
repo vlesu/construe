@@ -1,11 +1,14 @@
-// Our sketch → Sketcher sketch (spec/fcstd.md §12в): placement and attachment, geometry, constraints and dimensions,
-// expressions of dimensions. The FreeCAD sketch placement is our sketch frame, so sketch coordinates are equal.
-#include "fcstd/export_internal.h"
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
 
-#include "base/spline.h"
+#include "fcstd/export_internal.h"
+#include "sketch/hole_points.h"
+
+#include "base_geom/spline.h"
 #include "font/font.h"
 #include "sketch/sketch.h"
-#include "base/geom2.h"
+#include "base_geom/geom2.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,7 +25,6 @@ using sketch::EntityType;
 constexpr int POS_NONE = 0, POS_START = 1, POS_END = 2, POS_MID = 3;
 constexpr int GEO_H = -1, GEO_V = -2;
 
-// FreeCAD constraint type codes (spec/fcstd.md §6.2).
 enum FcType {
     T_COINCIDENT = 1, T_HORIZONTAL = 2, T_VERTICAL = 3, T_PARALLEL = 4, T_TANGENT = 5, T_DISTANCE = 6,
     T_DISTANCE_X = 7, T_DISTANCE_Y = 8, T_ANGLE = 9, T_PERPENDICULAR = 10, T_RADIUS = 11, T_EQUAL = 12,
@@ -53,12 +55,11 @@ const char* fcTypeName(int t) {
     }
 }
 
-// Internal geometry types of the Sketcher extension (internalGeometryType, InternalAlignmentType).
 constexpr int IG_ELLIPSE_MAJOR = 1, IG_ELLIPSE_MINOR = 2, IG_BSPLINE_POLE = 9, IG_BSPLINE_KNOT = 10;
 
 struct Geo {
-    std::string type;  // Part::Geom…
-    std::string body;  // the geometry element (<LineSegment …/> etc.)
+    std::string type;
+    std::string body;
     bool construction = false;
     int internal = 0;
 };
@@ -68,8 +69,8 @@ struct FcCon {
     double value = 0;
     bool driving = true;
     int first = -2000, firstPos = 0, second = -2000, secondPos = 0, third = -2000, thirdPos = 0;
-    int alignType = -1, alignIndex = -1;  // InternalAlignment
-    std::string expression;               // bound FreeCAD expression (empty — none)
+    int alignType = -1, alignIndex = -1;
+    std::string expression;
 };
 
 struct PointRef {
@@ -104,7 +105,6 @@ std::string ellipseArcXml(const Point2& c, double major, double minor, double an
            num(a0) + "\" EndAngle=\"" + num(a1) + "\" />";
 }
 
-// Angle a1 ≥ a0 (a counterclockwise span in (0, 2π]).
 double after(double a0, double a1) {
     while (a1 <= a0 + 1e-12) a1 += 2 * PI;
     while (a1 > a0 + 2 * PI + 1e-12) a1 -= 2 * PI;
@@ -116,17 +116,22 @@ using geom2::cross2;
 struct Builder {
     Ctx& c;
     const doc::Feature& f;
-    sketch::SketchData sd;  // with solved coordinates
+    sketch::SketchData sd;
     const regen::SketchEntry* entry = nullptr;
     bool holeSketch = false;
     std::vector<Geo> geos;
+    struct External {
+        std::string object, name;
+        Geo geo;
+    };
+    std::vector<External> externals;
     std::vector<FcCon> cons;
-    std::map<std::string, int> curve;            // our curve entity → GeoId
-    std::map<std::string, PointRef> point;       // our point → (GeoId, PointPos)
-    std::map<std::string, int> poleCircle;       // our pole point → pole circle GeoId (B-splines)
-    std::set<std::string> weightedPoles;         // pole points with a weight dimension of ours
-    std::set<std::string> consumed;              // our constraints already written (fix pairs, coincident of tangency)
-    std::map<std::string, std::pair<int, int>> ellipseAxis;  // our ellipse → (major line GeoId, minor line GeoId), −1 — none
+    std::map<std::string, int> curve;
+    std::map<std::string, PointRef> point;
+    std::map<std::string, int> poleCircle;
+    std::set<std::string> weightedPoles;
+    std::set<std::string> consumed;
+    std::map<std::string, std::pair<int, int>> ellipseAxis;
 
     Builder(Ctx& cc, const doc::Feature& ff) : c(cc), f(ff) {}
 
@@ -182,7 +187,6 @@ struct Builder {
     }
     bool isEllipse(const std::string& id) const { return sketch::isEllipseType(typeOf(id)); }
     bool isSpline(const std::string& id) const { return sketch::isSplineType(typeOf(id)); }
-    // Direction of a line entity (p1 → p2; sketch axes along +x / +y).
     Vec2 lineDir(const std::string& id) const {
         const Entity* e = ent(id);
         if (!e) return Vec2::UnitX();
@@ -195,8 +199,6 @@ struct Builder {
         }
         return pos(e->p2) - pos(e->p1);
     }
-
-    // ------------------------------------------------------------ geometry (§12в.2)
 
     Geo geo(const std::string& type, const std::string& body, bool construction, int internal = 0) {
         return Geo{type, body, construction, internal};
@@ -245,8 +247,6 @@ struct Builder {
                     if (e.type == EntityType::Ellipse) {
                         g = add(geo("Part::GeomEllipse", ellipseXml(ce, major, minor, angleXU), e.construction));
                     } else {
-                        // Our parameter t: c + rx·cos t·û + ry·sin t·v̂; FreeCAD's u: along the major axis (u = t, or
-                        // t − π/2 when ry is the major semi-axis).
                         const Vec2 u(std::cos(e.angle), std::sin(e.angle)), v(-u.y(), u.x());
                         auto param = [&](const Point2& p) {
                             const Vec2 d = p - ce;
@@ -272,19 +272,45 @@ struct Builder {
                     break;
             }
         }
-        // Hole centers that are ends of construction curves (§12в.5): a point of its own, coincident with the end.
         if (holeSketch) {
-            std::set<std::string> standalone;
+            bool withProjections = false;
+            for (const auto& el : c.d.elements())
+                for (const auto& of : el.features())
+                    if (const auto* pd = of->pattern(); pd && (of->type() == doc::FeatureType::Hole || of->type() == doc::FeatureType::SheetForm) &&
+                                                       pd->def().value("sketch", std::string()) == f.id() && pd->def().value("projections", false))
+                        withProjections = true;
+            std::map<std::string, Point2> own;
             for (const auto& e : sd.entities)
-                if (e.type == EntityType::Point && !owned.count(e.id)) standalone.insert(e.id);
-            for (const auto& id : sketch::holePointCandidates(sd)) {
-                if (standalone.count(id)) continue;
-                auto pr = P(id);
+                if (e.type == EntityType::Point) own[e.id] = Point2(e.x, e.y);
+            for (const auto& [id, at] : sketch::holePointPositions(sd, own, withProjections ? &sd.projections : nullptr)) {
+                std::optional<PointRef> pr = P(id);
+                if (!pr)
+                    if (const auto cv = C(id)) pr = PointRef{*cv, POS_MID};
                 if (!pr) continue;
-                const int g = add(geo("Part::GeomPoint", pointXml(pos(id)), false));
-                con(make(T_COINCIDENT, {g, POS_START}, *pr));
+                const int g = add(geo("Part::GeomCircle", circleXml(at, FCSTD_HOLE_MARK_RADIUS), false));
+                con(make(T_COINCIDENT, {g, POS_MID}, *pr));
+                FcCon r = make(T_RADIUS, {g, POS_NONE});
+                r.value = FCSTD_HOLE_MARK_RADIUS;
+                con(r);
             }
         }
+    }
+
+    static std::string bsplineXml(const std::vector<Point2>& poles, const std::vector<double>& weights, int degree,
+                                  const std::vector<double>& knots, const std::vector<int>& mults, bool periodic) {
+        const size_t n = poles.size();
+        std::string x = "<BSplineCurve PolesCount=\"" + std::to_string(n) + "\" KnotsCount=\"" + std::to_string(knots.size()) +
+                        "\" Degree=\"" + std::to_string(degree) + "\" IsPeriodic=\"" + (periodic ? "1" : "0") + "\">\n";
+        const std::string ind = "                                ";
+        for (size_t i = 0; i < n; ++i) {
+            const Point2& p = poles[i];
+            const double w = weights.empty() ? 1.0 : weights[i];
+            x += ind + "<Pole X=\"" + num(p.x()) + "\" Y=\"" + num(p.y()) + "\" Z=\"" + num(0) + "\" Weight=\"" + num(w) + "\"/>\n";
+        }
+        for (size_t i = 0; i < knots.size(); ++i)
+            x += ind + "<Knot Value=\"" + num(knots[i]) + "\" Mult=\"" + std::to_string(mults[i]) + "\"/>\n";
+        x += "                            </BSplineCurve>";
+        return x;
     }
 
     void spline(const Entity& e) {
@@ -294,21 +320,10 @@ struct Builder {
         std::vector<int> mults = e.mults;
         int degree = e.degree;
         if (bezier) degree = int(n) - 1, knots = {0, 1}, mults = {int(n), int(n)};
-        std::string x = "<BSplineCurve PolesCount=\"" + std::to_string(n) + "\" KnotsCount=\"" + std::to_string(knots.size()) +
-                        "\" Degree=\"" + std::to_string(degree) + "\" IsPeriodic=\"" + (e.periodic ? "1" : "0") + "\">\n";
-        const std::string ind = "                                ";
-        for (size_t i = 0; i < n; ++i) {
-            const Point2 p = pos(e.poles[i]);
-            const double w = e.weights.empty() ? 1.0 : e.weights[i];
-            x += ind + "<Pole X=\"" + num(p.x()) + "\" Y=\"" + num(p.y()) + "\" Z=\"" + num(0) + "\" Weight=\"" + num(w) + "\"/>\n";
-        }
-        for (size_t i = 0; i < knots.size(); ++i)
-            x += ind + "<Knot Value=\"" + num(knots[i]) + "\" Mult=\"" + std::to_string(mults[i]) + "\"/>\n";
-        x += "                            </BSplineCurve>";
-        const int g = add(geo("Part::GeomBSplineCurve", x, e.construction));
+        std::vector<Point2> poles;
+        for (const auto& id : e.poles) poles.push_back(pos(id));
+        const int g = add(geo("Part::GeomBSplineCurve", bsplineXml(poles, e.weights, degree, knots, mults, e.periodic), e.construction));
         curve[e.id] = g;
-        // Poles: construction circles aligned with the control points (FreeCAD's internal geometry); radius — the weight,
-        // fixed by a Weight constraint (our weights are constants of the curve, sketch.md §2.7.8).
         for (size_t i = 0; i < n; ++i) {
             const double w = e.weights.empty() ? 1.0 : e.weights[i];
             const int pc = add(geo("Part::GeomCircle", circleXml(pos(e.poles[i]), w), true, IG_BSPLINE_POLE));
@@ -324,8 +339,6 @@ struct Builder {
             point[e.poles[i]] = {pc, POS_MID};
         }
         if (!e.periodic && n >= 2) point[e.poles.front()] = {g, POS_START}, point[e.poles.back()] = {g, POS_END};
-        // Periodic: knot points too (construction points at the curve, aligned with the knots) — without them FreeCAD 1.1
-        // counts 4 degrees of freedom more for the curve (observation, spec/fcstd.md §12в.2).
         if (e.periodic) {
             spline::Curve cv;
             cv.degree = degree, cv.knots = knots, cv.mults = mults, cv.periodic = true, cv.weights = e.weights;
@@ -341,7 +354,6 @@ struct Builder {
         }
     }
 
-    // Text (§12в.3): the anchor point and the letter outlines, every curve blocked.
     void text(const Entity& e) {
         point[e.center] = {add(geo("Part::GeomPoint", pointXml(pos(e.center)), true)), POS_START};
         auto font = font::loadFont(e.font);
@@ -349,12 +361,15 @@ struct Builder {
             note("textNoFont");
             return;
         }
-        const font::Layout lay = font::layoutText(**font, e.text, e.height, pos(e.center), e.angle, e.styles);
+        const font::Layout lay = sketch::textLayout(sd, e, **font, sketch::stateOf(sd));
         for (const auto& contour : lay.contours)
             for (const auto& cv : contour) {
                 int g;
                 if (cv.kind == font::Curve2::Kind::Line) {
                     g = add(geo("Part::GeomLineSegment", lineXml(cv.a, cv.b), e.construction));
+                } else if (cv.kind == font::Curve2::Kind::Bezier) {
+                    const int n = int(cv.poles.size());
+                    g = add(geo("Part::GeomBSplineCurve", bsplineXml(cv.poles, {}, n - 1, {0, 1}, {n, n}, false), e.construction));
                 } else {
                     const double a0 = std::atan2(cv.a.y() - cv.center.y(), cv.a.x() - cv.center.x());
                     const double a1 = after(a0, std::atan2(cv.b.y() - cv.center.y(), cv.b.x() - cv.center.x()));
@@ -365,7 +380,6 @@ struct Builder {
         note("textAsGeometry");
     }
 
-    // Projection (§12в.4): the sketch axes are FreeCAD's axes; other projections — blocked geometry.
     void projected(const Entity& e) {
         if (e.source == "sketch:x") return void(curve[e.id] = GEO_H);
         if (e.source == "sketch:y") return void(curve[e.id] = GEO_V);
@@ -377,6 +391,25 @@ struct Builder {
         const auto& g = pr->second;
         int id;
         using K = sketch::Projection::Kind;
+        if (g.kind == K::Point && e.source.rfind("V{", 0) == 0)
+            if (auto el = vertexElement(c, e.source)) {
+                externals.push_back({el->first, el->second, geo("Part::GeomPoint", pointXml(Point2(g.px, g.py)), true)});
+                point[e.id] = {-3 - int(externals.size() - 1), POS_START};
+                return;
+            }
+        if ((g.kind == K::Line || g.kind == K::Circle || g.kind == K::Arc) && e.source.rfind("E{", 0) == 0)
+            if (auto el = edgeElement(c, e.source)) {
+                Geo eg;
+                if (g.kind == K::Line) eg = geo("Part::GeomLineSegment", lineXml(Point2(g.x1, g.y1), Point2(g.x2, g.y2)), true);
+                else if (g.kind == K::Circle) eg = geo("Part::GeomCircle", circleXml(Point2(g.cx, g.cy), g.r), true);
+                else {
+                    const double a0 = std::atan2(g.sy - g.cy, g.sx - g.cx), a1 = after(a0, std::atan2(g.ey - g.cy, g.ex - g.cx));
+                    eg = geo("Part::GeomArcOfCircle", arcXml(Point2(g.cx, g.cy), g.r, a0, a1), true);
+                }
+                externals.push_back({el->first, el->second, eg});
+                curve[e.id] = -3 - int(externals.size() - 1);
+                return;
+            }
         switch (g.kind) {
             case K::Point:
                 id = add(geo("Part::GeomPoint", pointXml(Point2(g.px, g.py)), true));
@@ -397,13 +430,13 @@ struct Builder {
                 break;
             }
             default:
+                note("projectionSkipped");
                 return;
         }
         block(id);
         note("projectionFixed");
     }
 
-    // Internal axis line of an ellipse for its semi-axis dimensions (§12в.2): FreeCAD dimensions an ellipse by them.
     int ellipseLine(const std::string& id, bool rxAxis) {
         auto& slot = ellipseAxis.try_emplace(id, std::make_pair(-1, -1)).first->second;
         const Entity* e = ent(id);
@@ -415,7 +448,6 @@ struct Builder {
         const double a = rxAxis ? e->rx : e->ry;
         const double ang = rxAxis ? e->angle : e->angle + PI / 2;
         const Vec2 d(std::cos(ang), std::sin(ang));
-        // Major line: from the negative to the positive end of the major axis; minor — likewise along FreeCAD's minor axis.
         Vec2 dir = d;
         if (!major) {
             const double majorAng = rxMajor ? e->angle : e->angle + PI / 2;
@@ -427,8 +459,6 @@ struct Builder {
         con(k);
         return g;
     }
-
-    // ------------------------------------------------------------ constraints (§12в.3)
 
     std::optional<double> dimValue(const Constraint& k) {
         const bool angle = sketch::isAngleDimension(k.type);
@@ -442,8 +472,6 @@ struct Builder {
         if (!m) return std::nullopt;
         return *m;
     }
-    // Writes a dimension: value (internal units, as FreeCAD stores it), driving flag and the bound expression with a
-    // transformation of ours: `fmt` gets the FreeCAD expression of our value.
     void dim(FcCon k, const Constraint& ours, double fcValue, const std::function<std::string(const std::string&)>& fmt = {}) {
         k.value = fcValue;
         k.driving = ours.driving.value_or(true);
@@ -457,7 +485,6 @@ struct Builder {
     }
     void skip(const Constraint& k) { note("constraintSkipped:" + k.type); }
 
-    // Fixations (§12в.3): a blocked point, line or circle; other points — DistanceX and DistanceY from the origin (Lock).
     void fixes() {
         std::map<std::string, const Constraint*> fixOf;
         for (const auto& k : sd.constraints)
@@ -467,7 +494,7 @@ struct Builder {
             const std::string& r = k.refs[0];
             const Entity* e = ent(r);
             if (!e) continue;
-            if (e->type == EntityType::Circle) {
+            if (e->type == EntityType::Circle || e->type == EntityType::Arc) {
                 if (auto g = C(r)) block(*g), consumed.insert(k.id);
                 continue;
             }
@@ -479,7 +506,6 @@ struct Builder {
                 consumed.insert(k.id);
                 continue;
             }
-            // Both ends of a line fixed: the line is blocked.
             const Entity* line = nullptr;
             for (const auto& x : sd.entities)
                 if (x.type == EntityType::Line && (x.p1 == r || x.p2 == r)) line = &x;
@@ -498,7 +524,6 @@ struct Builder {
         }
     }
 
-    // DistanceX/DistanceY between two points with a signed value: written with a non-negative value (points swapped).
     void signedDistance(int type, PointRef a, PointRef b, double v, const Constraint* ours) {
         FcCon k = make(type, a, b);
         bool neg = v < 0;
@@ -508,7 +533,6 @@ struct Builder {
         else k.value = v, con(k);
     }
 
-    // Point pairs of a copy relation: the source and its copy (translate, rotate; §12в.3).
     std::vector<std::pair<std::string, std::string>> pairs(const std::string& a, const std::string& b, bool* arc, bool* circle) {
         const Entity* ea = ent(a);
         const Entity* eb = ent(b);
@@ -530,7 +554,6 @@ struct Builder {
         if (ps.empty()) return skip(k);
         Vec2 v((*k.vector)[0], (*k.vector)[1]);
         if (k.refs.size() == 3) {
-            // Offset in the frame of an axis line: fixed at its current direction.
             Vec2 u = lineDir(k.refs[2]);
             if (u.norm() < 1e-12) return skip(k);
             u.normalize();
@@ -541,7 +564,6 @@ struct Builder {
             auto a = P(ps[i].first), b = P(ps[i].second);
             if (!a || !b) return skip(k);
             if (arc && i == 2) {
-                // The end of an arc copy: one coordinate — the rest follows from the center, start and radius.
                 const Vec2 d = pos(ps[i].second) - pos(ps[1].second);
                 (void)d;
                 const Vec2 ce = pos(ps[i].first) - pos(ps[0].first);
@@ -559,18 +581,20 @@ struct Builder {
         note("translateAsDistances");
     }
 
-    // Rotation of point a into b about c by φ: two construction lines c→a, c→b of equal length at angle φ.
     void rotatePoint(const std::string& a, const std::string& b, const std::string& center, double phi) {
         auto pa = P(a), pb = P(b), pc = P(center);
         if (!pa || !pb || !pc) return;
         const Point2 ca = pos(center), xa = pos(a), xb = pos(b);
         const double turn = std::remainder(phi, 2 * PI);
-        if ((xa - ca).norm() < 1e-9 || std::abs(turn) < 1e-12) {
+        if ((xa - ca).norm() < 1e-9) {
             con(make(T_COINCIDENT, *pb, *pc));
             return;
         }
+        if (std::abs(turn) < 1e-12) {
+            con(make(T_COINCIDENT, *pb, *pa));
+            return;
+        }
         if (std::abs(std::abs(turn) - PI) < 1e-12) {
-            // A half turn: b is symmetric to a about the center (an angle of 180° between the helper lines is degenerate).
             con(make(T_SYMMETRIC, *pa, *pb, *pc));
             return;
         }
@@ -600,7 +624,6 @@ struct Builder {
             if (ga && gb) con(make(T_EQUAL, {*ga, POS_NONE}, {*gb, POS_NONE}));
         }
         if (arc) {
-            // The span of the arc copy is fixed at its current value.
             auto gb = C(k.refs[1]);
             const Entity* eb = ent(k.refs[1]);
             if (gb && eb) {
@@ -616,7 +639,6 @@ struct Builder {
         note("rotateAsAngles");
     }
 
-    // Ends of a curve for an endpoint tangency: segment, arc, arc of ellipse, open spline; none — closed curves.
     std::vector<std::string> ends(const std::string& id) const {
         const Entity* e = ent(id);
         if (!e) return {};
@@ -626,9 +648,6 @@ struct Builder {
         return {};
     }
 
-    // Tangency at a joint (§12в.3): two curves whose ends are coincident get FreeCAD's endpoint-to-endpoint tangency,
-    // which includes the coincidence (an edge tangency plus the coincidence is rank-deficient in FreeCAD's solver);
-    // splines are tangent only at their ends. false — no joint (an edge tangency is written by the caller).
     bool endTangent(const Constraint& k) {
         const std::string& a = k.refs[0];
         const std::string& b = k.refs[1];
@@ -653,7 +672,7 @@ struct Builder {
         if (consumed.count(k.id)) return;
         const auto& r = k.refs;
         const std::string& t = k.type;
-        if (t == "coincident") {
+        if (t == "coincident" || t == "carrierJoint") {
             auto a = P(r[0]), b = P(r[1]);
             if (!a || !b) return skip(k);
             con(make(T_COINCIDENT, *a, *b));
@@ -665,7 +684,7 @@ struct Builder {
                 con(make(type, {*l, POS_NONE}));
             } else {
                 auto a = P(r[0]), b = P(r[1]);
-                if (!a || !b) return skip(k);  // a point aligned with the middle of a line has no counterpart
+                if (!a || !b) return skip(k);
                 con(make(type, *a, *b));
             }
         } else if (t == "parallel" || t == "perpendicular" || t == "equal" || t == "collinear") {
@@ -674,7 +693,7 @@ struct Builder {
             const int type = t == "parallel" ? T_PARALLEL : t == "perpendicular" ? T_PERPENDICULAR : t == "equal" ? T_EQUAL : T_TANGENT;
             con(make(type, {*a, POS_NONE}, {*b, POS_NONE}));
         } else if (t == "tangent") {
-            if (isSpline(r[0]) || isSpline(r[1])) return skip(k);  // not at a joint (endTangent above)
+            if (isSpline(r[0]) || isSpline(r[1])) return skip(k);
             if (isEllipse(r[0]) && isEllipse(r[1])) return skip(k);
             auto a = C(r[0]), b = C(r[1]);
             if (!a || !b) return skip(k);
@@ -702,7 +721,7 @@ struct Builder {
             if (!a || !b || !l) return skip(k);
             con(make(T_SYMMETRIC, *a, *b, {*l, POS_NONE}));
         } else if (t == "fix") {
-            skip(k);  // a fixation not handled by fixes()
+            skip(k);
         } else if (t == "translate") {
             translate(k);
         } else if (t == "rotate") {
@@ -738,7 +757,7 @@ struct Builder {
         } else if (t == "distance") {
             const bool pa = typeOf(r[0]) == EntityType::Point || r[0] == "origin";
             const bool pb = typeOf(r[1]) == EntityType::Point || r[1] == "origin";
-            if (k.arc && *k.arc == "far") return skip(k);
+            if (k.arc && *k.arc != "near") return skip(k);
             if (pa && pb) {
                 auto a = P(r[0]), b = P(r[1]);
                 if (!a || !b) return skip(k);
@@ -754,7 +773,6 @@ struct Builder {
                     dim(make(T_DISTANCE, *a, {*b, POS_NONE}), k, *v);
                 }
             } else {
-                // Curve–curve only: FreeCAD 1.1 reports a line–circle distance as malformed (§12в.3).
                 auto a = C(r[0]), b = C(r[1]);
                 if (!a || !b || !isCircular(r[0]) || !isCircular(r[1])) return skip(k);
                 dim(make(T_DISTANCE, {*a, POS_NONE}, {*b, POS_NONE}), k, *v);
@@ -771,8 +789,6 @@ struct Builder {
                 if (supplementary) return neg ? "(" + e + ") - 180 deg" : "180 deg - (" + e + ")";
                 return neg ? "-(" + e + ")" : e;
             };
-            // With the horizontal axis of the sketch — the angle of the line itself (FreeCAD's one-line form, measured
-            // from +x); the axis second — the opposite orientation.
             if (*a == GEO_H) dim(make(T_ANGLE, {*b, POS_NONE}), k, fcValue, fmt);
             else if (*b == GEO_H)
                 dim(make(T_ANGLE, {*a, POS_NONE}), k, -fcValue, [fmt](const std::string& e) { return "-(" + fmt(e) + ")"; });
@@ -786,11 +802,9 @@ struct Builder {
             if (it == poleCircle.end() || !k.driving.value_or(true)) return skip(k);
             dim(make(T_WEIGHT, {it->second, POS_NONE}), k, *v);
         } else {
-            skip(k);  // arcLength, pathLength, ellipseAngle
+            skip(k);
         }
     }
-
-    // ------------------------------------------------------------ XML
 
     std::string geometryXml(const std::string& listName) const {
         (void)listName;
@@ -810,6 +824,35 @@ struct Builder {
             x += ind + "        <Construction value=\"" + (g.construction ? "1" : "0") + "\"/>\n";
             x += ind + "    </Geometry>\n";
         }
+        x += ind + "</GeometryList>\n";
+        return x;
+    }
+
+    std::vector<write::LinkSubItem> externalLinks() const {
+        std::vector<write::LinkSubItem> out;
+        for (const auto& x : externals) out.push_back({x.object, ";" + x.name + ".", ";" + x.name + "."});
+        return out;
+    }
+    std::string externalXml() const {
+        const std::string ind = "                    ";
+        std::string x = ind + "<GeometryList count=\"" + std::to_string(externals.size() + 2) + "\">\n";
+        const std::string flags = std::string(30, '0') + "10";
+        auto one = [&](const Geo& g, const std::string& id, const std::string& ref) {
+            x += ind + "    <Geometry type=\"" + g.type + "\" id=\"" + id + "\"" + (ref.empty() ? "" : " ref=\"" + write::attr(ref) + "\"") +
+                 " migrated=\"1\">\n";
+            x += ind + "        <GeoExtensions count=\"2\">\n";
+            x += ind + "            <GeoExtension type=\"Sketcher::SketchGeometryExtension\" id=\"" + id +
+                 "\" internalGeometryType=\"0\" geometryModeFlags=\"" + flags + "\" geometryLayer=\"0\"/>\n";
+            x += ind + "            <GeoExtension type=\"Sketcher::ExternalGeometryExtension\" Ref=\"" + write::attr(ref) + "\" Flags=\"0\"/>\n";
+            x += ind + "        </GeoExtensions>\n";
+            x += ind + "        " + g.body + "\n";
+            x += ind + "        <Construction value=\"1\"/>\n";
+            x += ind + "    </Geometry>\n";
+        };
+        one(Geo{"Part::GeomLineSegment", lineXml(Point2(0, 0), Point2(1, 0)), true, 0}, "-1", "");
+        one(Geo{"Part::GeomLineSegment", lineXml(Point2(0, 0), Point2(0, 1)), true, 0}, "-2", "");
+        for (size_t i = 0; i < externals.size(); ++i)
+            one(externals[i].geo, std::to_string(i + 1), externals[i].object + ".;" + externals[i].name);
         x += ind + "</GeometryList>\n";
         return x;
     }
@@ -834,16 +877,16 @@ struct Builder {
     }
 };
 
-}  // namespace
+}
 
-write::Object exportSketch(Ctx& c, const doc::Feature& f, const std::string& name, bool holeSketch) {
+write::Object exportSketch(Ctx& c, const doc::Feature& f, const std::string& name, bool holeSketch, bool toolCopy) {
     Builder b(c, f);
     b.sd = *f.sketchData();
     b.holeSketch = holeSketch;
     Plane frame;
     std::optional<int> dof;
-    if (auto st = c.stateAfter(f.id)) {
-        auto it = st->sketches.find(f.id);
+    if (auto st = c.stateAfter(f.id())) {
+        auto it = st->sketches.find(f.id());
         if (it != st->sketches.end()) {
             b.entry = &it->second;
             frame = it->second.frame;
@@ -853,13 +896,16 @@ write::Object exportSketch(Ctx& c, const doc::Feature& f, const std::string& nam
         }
     }
     b.geometry();
-    // FreeCAD names the construction lines of a sketch "Axis0", "Axis1", … in geometry order (revolve axes, §12г.2).
     {
         std::map<int, std::string> lineOfGeo;
         for (const auto& [id, g] : b.curve)
             if (g >= 0 && b.ent(id) && b.ent(id)->type == EntityType::Line) lineOfGeo[g] = id;
+        auto& geo = c.sketchGeo[f.id()];
+        geo.clear();
+        for (const auto& [id, g] : b.curve)
+            if (g >= 0) geo[id] = g + 1;
         int axis = 0;
-        auto& axes = c.sketchAxes[f.id];
+        auto& axes = c.sketchAxes[f.id()];
         for (size_t g = 0; g < b.geos.size(); ++g) {
             if (b.geos[g].type != "Part::GeomLineSegment" || !b.geos[g].construction) continue;
             if (auto it = lineOfGeo.find(int(g)); it != lineOfGeo.end()) axes[it->second] = axis;
@@ -867,7 +913,6 @@ write::Object exportSketch(Ctx& c, const doc::Feature& f, const std::string& nam
         }
     }
     b.fixes();
-    // Tangency at joints first: it takes over the coincidence of the joint (§12в.3).
     for (const auto& k : b.sd.constraints)
         if (k.type == "tangent" && k.refs.size() == 2 && b.endTangent(k)) b.consumed.insert(k.id);
     for (const auto& k : b.sd.constraints) b.constraint(k);
@@ -878,15 +923,39 @@ write::Object exportSketch(Ctx& c, const doc::Feature& f, const std::string& nam
     o.type = "Sketcher::SketchObject";
     o.extensions = {"Part::AttachExtension"};
     const write::Placement P = write::frame(frame.origin, frame.x, frame.y);
-    // Attachment (§12в.1): FlatFace on a plane of the body origin with the offset that gives our frame — the built-in
-    // plane of ours; any other plane (a face, a datum plane, a given frame) — on XY_Plane with the full offset (its
-    // placement is fixed; FreeCAD 1.1 does not keep the placement of a deactivated sketch on load).
     std::string datum = b.sd.plane.datum;
-    if (datum.empty() || !c.originOf.count(datum)) {
+    std::optional<FaceElement> fel;
+    if (b.sd.plane.onFace() && !toolCopy) fel = faceElement(c, b.sd.plane.face);
+    const write::Placement* datumPl = nullptr;
+    std::string datumObj;
+    if (b.sd.plane.onFeature() && !toolCopy)
+        if (auto it = c.objectOf.find(b.sd.plane.feature); it != c.objectOf.end())
+            if (auto dp = c.datumPlacement.find(it->second); dp != c.datumPlacement.end()) datumPl = &dp->second, datumObj = it->second;
+    if (datumPl) {
+        const write::Placement& S = *datumPl;
+        write::Placement off;
+        off.rotation = (S.rotation.conjugate() * P.rotation).normalized();
+        off.base = S.rotation.conjugate() * (P.base - S.base);
+        const Eigen::Matrix3d R = off.rotation.toRotationMatrix();
+        off = write::frame(Point3(off.base), R.col(0), R.col(1));
+        o.props.push_back(write::linkSubList("AttachmentSupport", {{datumObj, ""}}));
+        o.props.push_back(write::enumeration("MapMode", 5));
+        o.props.push_back(write::placement("AttachmentOffset", off));
+    } else if (fel) {
+        const write::Placement S = flatFacePlacement(fel->point, fel->normal, fel->support);
+        write::Placement off;
+        off.rotation = (S.rotation.conjugate() * P.rotation).normalized();
+        off.base = S.rotation.conjugate() * (P.base - S.base);
+        const Eigen::Matrix3d R = off.rotation.toRotationMatrix();
+        off = write::frame(Point3(off.base), R.col(0), R.col(1));
+        o.props.push_back(write::linkSubItems("AttachmentSupport", {fel->link}));
+        o.props.push_back(write::enumeration("MapMode", 5));
+        o.props.push_back(write::placement("AttachmentOffset", off));
+    } else if (datum.empty() || !c.originOf.count(datum)) {
         datum = "plane:front";
         c.note("sketchPlacementFixed");
     }
-    {
+    if (!fel && !datumPl) {
         const write::Placement S = originPlacement(datumPlaneRole(datum));
         write::Placement off;
         off.rotation = (S.rotation.conjugate() * P.rotation).normalized();
@@ -894,7 +963,7 @@ write::Object exportSketch(Ctx& c, const doc::Feature& f, const std::string& nam
         const Eigen::Matrix3d R = off.rotation.toRotationMatrix();
         off = write::frame(Point3(off.base), R.col(0), R.col(1));
         o.props.push_back(write::linkSubList("AttachmentSupport", {{c.originOf.at(datum), ""}}));
-        o.props.push_back(write::enumeration("MapMode", 5));  // FlatFace
+        o.props.push_back(write::enumeration("MapMode", 5));
         o.props.push_back(write::placement("AttachmentOffset", off));
     }
     o.props.push_back(write::raw("Constraints", "Sketcher::PropertyConstraintList", b.constraintsXml()));
@@ -903,11 +972,15 @@ write::Object exportSketch(Ctx& c, const doc::Feature& f, const std::string& nam
         if (!b.cons[i].expression.empty()) exprs.push_back({".Constraints[" + std::to_string(i) + "]", b.cons[i].expression});
     if (!exprs.empty()) o.props.push_back(write::expressions(exprs));
     o.props.push_back(write::raw("Geometry", "Part::PropertyGeometryList", b.geometryXml("Geometry")));
-    o.props.push_back(write::string("Label", f.name));
+    if (!b.externals.empty()) {
+        o.props.push_back(write::linkSubItems("ExternalGeometry", b.externalLinks()));
+        o.props.push_back(write::raw("ExternalGeo", "Part::PropertyGeometryList", b.externalXml()));
+    }
+    o.props.push_back(write::string("Label", f.name()));
     o.props.push_back(write::placement("Placement", P));
 
     ExportedSketch es;
-    es.feature = f.id;
+    es.feature = f.id();
     es.object = name;
     es.dof = dof.value_or(-1);
     for (const auto& k : b.cons) es.constraints[fcTypeName(k.type)]++;
@@ -915,4 +988,4 @@ write::Object exportSketch(Ctx& c, const doc::Feature& f, const std::string& nam
     return o;
 }
 
-}  // namespace construe::fcstd::xp
+}

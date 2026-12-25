@@ -1,0 +1,82 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 9,
+    "constraint": 9,
+    "variable": 11
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "020-025-30", "comment": "Обозначение типоразмера кольца (диаметр штока — диаметр цилиндра — сечение × 10)"},
+    {"id": "v2", "name": "d", "expr": "20 mm", "comment": "Диаметр штока"},
+    {"id": "v3", "name": "D", "expr": "25 mm", "comment": "Диаметр цилиндра"},
+    {"id": "v4", "name": "d1", "expr": "19.5 mm", "comment": "Внутренний диаметр кольца"},
+    {"id": "v5", "name": "d2", "expr": "3 mm", "comment": "Диаметр сечения кольца"},
+    {"id": "v6", "name": "d3", "expr": "20.3 mm", "comment": "Диаметр дна канавки на поршне (неподвижное соединение)"},
+    {"id": "v7", "name": "D1", "expr": "24.7 mm", "comment": "Наружный диаметр канавки в корпусе (неподвижное соединение)"},
+    {"id": "v8", "name": "b", "expr": "4 mm", "comment": "Ширина канавки (неподвижное соединение)"},
+    {"id": "v9", "name": "acc", "type": "string", "expr": "2", "comment": "Группа точности (для обозначения)"},
+    {"id": "v10", "name": "grp", "type": "string", "expr": "1", "comment": "Группа резины (для обозначения)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Кольцо",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 9.75, "y": 1.5},
+            {"id": "e2", "type": "point", "x": 12.75, "y": 1.5},
+            {"id": "e3", "type": "point", "x": 11.25, "y": 1.5},
+            {"id": "e4", "type": "arc", "center": "e3", "start": "e1", "end": "e2"},
+            {"id": "e5", "type": "point", "x": 12.75, "y": 1.5},
+            {"id": "e6", "type": "point", "x": 9.75, "y": 1.5},
+            {"id": "e7", "type": "point", "x": 11.25, "y": 1.5},
+            {"id": "e8", "type": "arc", "center": "e7", "start": "e5", "end": "e6"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "d1/2", "driving": true},
+            {"id": "c2", "type": "distanceY", "refs": ["origin", "e1"], "value": "d2/2", "driving": true},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e5"], "value": "d1/2 + d2", "driving": true},
+            {"id": "c4", "type": "distanceY", "refs": ["origin", "e5"], "value": "d2/2", "driving": true},
+            {"id": "c5", "type": "coincident", "refs": ["e2", "e5"]},
+            {"id": "c6", "type": "coincident", "refs": ["e6", "e1"]},
+            {"id": "c7", "type": "distanceY", "refs": ["origin", "e3"], "value": "d2/2", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e7"], "value": "d2/2", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-1587.nut",
+  "title": "Гайка колпачковая высокая",
+  "description": "Модель: шестигранная призма s × k (m стандарта) на плоскости «Сверху», над ней цилиндр dk до полной высоты h (купол не моделируется), глухое гладкое отверстие d глубиной t; резьба не моделируется.",
+  "section": [
+    "Крепёж",
+    "Гайки"
+  ],
+  "standards": [
+    {
+      "code": "DIN 1587",
+      "year": 2014
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M10",
+  "designation": "Hutmutter DIN 1587 - M{d}",
+  "source": [
+    {
+      "standard": "DIN 1587:2014-07",
+      "table": "Таблица (крупная резьба)",
+      "note": "крупная резьба, размеры в скобках (M14, M18, M22) и M27, M30 (Reyher «nicht genormt») не включены; s — номинальный (первое значение), dk, m — наибольшие, h — номинальная, t — наименьшая; m, t таблицы крупной резьбы fasten.it 2014 расходятся с Aspen и Reyher (и с её же таблицей мелкой резьбы) — взяты по Aspen и Reyher; источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или шпилька",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

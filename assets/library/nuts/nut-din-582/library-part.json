@@ -1,0 +1,45 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "din-582.nut",
+  "title": "Гайка-рым",
+  "description": "Модель: основание диаметром d4 высотой k с гладким отверстием d и кольцо (рым) d2 … d3 шириной e в плоскости «Справа» с центром на высоте h − d3/2 + 0,05 мм (нижняя образующая кольца — внутри основания); переход основания в кольцо и резьба не моделируются.",
+  "section": [
+    "Крепёж",
+    "Гайки"
+  ],
+  "standards": [
+    {
+      "code": "DIN 582",
+      "year": 2018
+    }
+  ],
+  "keyVariables": [
+    "d"
+  ],
+  "defaultSize": "M12",
+  "designation": "Ringmutter DIN 582 - M{d}",
+  "source": [
+    {
+      "standard": "DIN 582:2018-04",
+      "table": "Таблица",
+      "note": "все размеры номинальные; размеры M39, M45, M52, M60 — только у fasten.it (один пересказ), не включены; M72, M80, M100 — с шагом 6; источники — fasten.it (воспроизведение с разрешения DIN), Aspen Fasteners, F. Reyher «Technische Informationen» 2019; уровень «сверенные пересказы» (../standards/din/README.md)"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Болт или шпилька",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность"
+    }
+  ]
+}

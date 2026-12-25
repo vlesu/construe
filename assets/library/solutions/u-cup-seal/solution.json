@@ -1,0 +1,915 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 1,
+  "id": "u-cup-seal",
+  "title": "Гидравлическая манжета",
+  "description": "Канавка и резиновая манжета ГОСТ 14896-84 (тип 1 или 3) по диаметру штока (канавка в корпусе) или поршня (канавка на нём), с защитным кольцом по приложению 6 (фторопластовым или полиамидным) или без него (solutions.md §12.7).",
+  "section": [
+    "Уплотнения"
+  ],
+  "inputs": [
+    {
+      "id": "cyl",
+      "type": "cylinder",
+      "title": "Шток (отверстие корпуса под шток) или поршень"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Стенка канавки"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "cyl"
+  },
+  "choices": [
+    {
+      "id": "type",
+      "title": "Манжета",
+      "type": "table",
+      "options": [
+        "type1",
+        "type3"
+      ],
+      "labels": [
+        "Тип 1",
+        "Тип 3"
+      ],
+      "default": "type1"
+    },
+    {
+      "id": "side",
+      "title": "Уплотнение",
+      "type": "list",
+      "options": [
+        "rod",
+        "piston"
+      ],
+      "labels": [
+        "Шток (канавка в корпусе)",
+        "Поршень (канавка на нём)"
+      ],
+      "default": "rod"
+    },
+    {
+      "id": "guard",
+      "title": "Защитное кольцо",
+      "type": "list",
+      "options": [
+        "none",
+        "f",
+        "p"
+      ],
+      "labels": [
+        "Без защитного кольца",
+        "Фторопластовое",
+        "Полиамидное"
+      ],
+      "default": "none"
+    }
+  ],
+  "tables": [
+    {
+      "id": "type1",
+      "title": "Манжета ГОСТ 14896, тип 1",
+      "library": "gost-14896-1.seal"
+    },
+    {
+      "id": "type3",
+      "title": "Манжета ГОСТ 14896, тип 3",
+      "library": "gost-14896-3.seal"
+    },
+    {
+      "id": "g1pf",
+      "title": "Кольцо защитное ГОСТ 14896, табл. 2",
+      "library": "gost-14896-1-piston-f.guard"
+    },
+    {
+      "id": "g1bf",
+      "title": "Кольцо защитное ГОСТ 14896, табл. 3",
+      "library": "gost-14896-1-bore-f.guard"
+    },
+    {
+      "id": "g1pp",
+      "title": "Кольцо защитное ГОСТ 14896, табл. 6",
+      "library": "gost-14896-1-piston-p.guard"
+    },
+    {
+      "id": "g1bp",
+      "title": "Кольцо защитное ГОСТ 14896, табл. 7",
+      "library": "gost-14896-1-bore-p.guard"
+    },
+    {
+      "id": "g3pf",
+      "title": "Кольцо защитное ГОСТ 14896, табл. 5 (цилиндр)",
+      "library": "gost-14896-3-piston-f.guard"
+    },
+    {
+      "id": "g3bf",
+      "title": "Кольцо защитное ГОСТ 14896, табл. 5 (шток)",
+      "library": "gost-14896-3-bore-f.guard"
+    },
+    {
+      "id": "g3pp",
+      "title": "Кольцо защитное ГОСТ 14896, табл. 8",
+      "library": "gost-14896-3-piston-p.guard"
+    },
+    {
+      "id": "g3bp",
+      "title": "Кольцо защитное ГОСТ 14896, табл. 9",
+      "library": "gost-14896-3-bore-p.guard"
+    }
+  ],
+  "rules": [
+    {
+      "select": "s",
+      "table": "$type",
+      "where": [
+        [
+          "d",
+          "=",
+          "cyl.diameter"
+        ],
+        [
+          "use",
+          "contains",
+          "шток"
+        ]
+      ],
+      "when": [
+        [
+          "side",
+          "=",
+          "rod"
+        ]
+      ]
+    },
+    {
+      "select": "s",
+      "table": "$type",
+      "where": [
+        [
+          "D",
+          "=",
+          "cyl.diameter"
+        ],
+        [
+          "use",
+          "contains",
+          "поршень"
+        ]
+      ],
+      "when": [
+        [
+          "side",
+          "=",
+          "piston"
+        ]
+      ]
+    },
+    {
+      "let": "L",
+      "expr": "s.h"
+    },
+    {
+      "let": "L",
+      "expr": "s.h1",
+      "when": [
+        [
+          "guard",
+          "!=",
+          "none"
+        ]
+      ]
+    },
+    {
+      "let": "t",
+      "expr": "0 mm"
+    },
+    {
+      "select": "g",
+      "table": "g1pf",
+      "where": [
+        [
+          "Dm",
+          "=",
+          "s.D"
+        ],
+        [
+          "dm",
+          "=",
+          "s.d"
+        ]
+      ],
+      "when": [
+        [
+          "type",
+          "=",
+          "type1"
+        ],
+        [
+          "side",
+          "=",
+          "piston"
+        ],
+        [
+          "guard",
+          "=",
+          "f"
+        ]
+      ]
+    },
+    {
+      "let": "t",
+      "expr": "g.H",
+      "when": [
+        [
+          "type",
+          "=",
+          "type1"
+        ],
+        [
+          "side",
+          "=",
+          "piston"
+        ],
+        [
+          "guard",
+          "=",
+          "f"
+        ]
+      ]
+    },
+    {
+      "select": "g",
+      "table": "g1bf",
+      "where": [
+        [
+          "Dm",
+          "=",
+          "s.D"
+        ],
+        [
+          "dm",
+          "=",
+          "s.d"
+        ]
+      ],
+      "when": [
+        [
+          "type",
+          "=",
+          "type1"
+        ],
+        [
+          "side",
+          "=",
+          "rod"
+        ],
+        [
+          "guard",
+          "=",
+          "f"
+        ]
+      ]
+    },
+    {
+      "let": "t",
+      "expr": "g.H",
+      "when": [
+        [
+          "type",
+          "=",
+          "type1"
+        ],
+        [
+          "side",
+          "=",
+          "rod"
+        ],
+        [
+          "guard",
+          "=",
+          "f"
+        ]
+      ]
+    },
+    {
+      "select": "g",
+      "table": "g1pp",
+      "where": [
+        [
+          "Dm",
+          "=",
+          "s.D"
+        ],
+        [
+          "dm",
+          "=",
+          "s.d"
+        ]
+      ],
+      "when": [
+        [
+          "type",
+          "=",
+          "type1"
+        ],
+        [
+          "side",
+          "=",
+          "piston"
+        ],
+        [
+          "guard",
+          "=",
+          "p"
+        ]
+      ]
+    },
+    {
+      "let": "t",
+      "expr": "g.H1",
+      "when": [
+        [
+          "type",
+          "=",
+          "type1"
+        ],
+        [
+          "side",
+          "=",
+          "piston"
+        ],
+        [
+          "guard",
+          "=",
+          "p"
+        ]
+      ]
+    },
+    {
+      "select": "g",
+      "table": "g1bp",
+      "where": [
+        [
+          "Dm",
+          "=",
+          "s.D"
+        ],
+        [
+          "dm",
+          "=",
+          "s.d"
+        ]
+      ],
+      "when": [
+        [
+          "type",
+          "=",
+          "type1"
+        ],
+        [
+          "side",
+          "=",
+          "rod"
+        ],
+        [
+          "guard",
+          "=",
+          "p"
+        ]
+      ]
+    },
+    {
+      "let": "t",
+      "expr": "g.H1",
+      "when": [
+        [
+          "type",
+          "=",
+          "type1"
+        ],
+        [
+          "side",
+          "=",
+          "rod"
+        ],
+        [
+          "guard",
+          "=",
+          "p"
+        ]
+      ]
+    },
+    {
+      "select": "g",
+      "table": "g3pf",
+      "where": [
+        [
+          "Dm",
+          "=",
+          "s.D"
+        ],
+        [
+          "dm",
+          "=",
+          "s.d"
+        ]
+      ],
+      "when": [
+        [
+          "type",
+          "=",
+          "type3"
+        ],
+        [
+          "side",
+          "=",
+          "piston"
+        ],
+        [
+          "guard",
+          "=",
+          "f"
+        ]
+      ]
+    },
+    {
+      "let": "t",
+      "expr": "g.H",
+      "when": [
+        [
+          "type",
+          "=",
+          "type3"
+        ],
+        [
+          "side",
+          "=",
+          "piston"
+        ],
+        [
+          "guard",
+          "=",
+          "f"
+        ]
+      ]
+    },
+    {
+      "select": "g",
+      "table": "g3bf",
+      "where": [
+        [
+          "Dm",
+          "=",
+          "s.D"
+        ],
+        [
+          "dm",
+          "=",
+          "s.d"
+        ]
+      ],
+      "when": [
+        [
+          "type",
+          "=",
+          "type3"
+        ],
+        [
+          "side",
+          "=",
+          "rod"
+        ],
+        [
+          "guard",
+          "=",
+          "f"
+        ]
+      ]
+    },
+    {
+      "let": "t",
+      "expr": "g.H",
+      "when": [
+        [
+          "type",
+          "=",
+          "type3"
+        ],
+        [
+          "side",
+          "=",
+          "rod"
+        ],
+        [
+          "guard",
+          "=",
+          "f"
+        ]
+      ]
+    },
+    {
+      "select": "g",
+      "table": "g3pp",
+      "where": [
+        [
+          "Dm",
+          "=",
+          "s.D"
+        ],
+        [
+          "dm",
+          "=",
+          "s.d"
+        ]
+      ],
+      "when": [
+        [
+          "type",
+          "=",
+          "type3"
+        ],
+        [
+          "side",
+          "=",
+          "piston"
+        ],
+        [
+          "guard",
+          "=",
+          "p"
+        ]
+      ]
+    },
+    {
+      "let": "t",
+      "expr": "g.H1",
+      "when": [
+        [
+          "type",
+          "=",
+          "type3"
+        ],
+        [
+          "side",
+          "=",
+          "piston"
+        ],
+        [
+          "guard",
+          "=",
+          "p"
+        ]
+      ]
+    },
+    {
+      "select": "g",
+      "table": "g3bp",
+      "where": [
+        [
+          "Dm",
+          "=",
+          "s.D"
+        ],
+        [
+          "dm",
+          "=",
+          "s.d"
+        ]
+      ],
+      "when": [
+        [
+          "type",
+          "=",
+          "type3"
+        ],
+        [
+          "side",
+          "=",
+          "rod"
+        ],
+        [
+          "guard",
+          "=",
+          "p"
+        ]
+      ]
+    },
+    {
+      "let": "t",
+      "expr": "g.h1",
+      "when": [
+        [
+          "type",
+          "=",
+          "type3"
+        ],
+        [
+          "side",
+          "=",
+          "rod"
+        ],
+        [
+          "guard",
+          "=",
+          "p"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "groove",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "face",
+      "when": [
+        [
+          "side",
+          "=",
+          "rod"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "cyl.diameter / 2 - 1 mm",
+            "0 mm"
+          ],
+          [
+            "s.D / 2",
+            "0 mm"
+          ],
+          [
+            "s.D / 2",
+            "L"
+          ],
+          [
+            "cyl.diameter / 2 - 1 mm",
+            "L"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "groovePiston",
+      "type": "cut",
+      "title": "Канавка",
+      "parts": "cyl",
+      "when": [
+        [
+          "side",
+          "=",
+          "piston"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "s.d / 2",
+            "0 mm"
+          ],
+          [
+            "cyl.diameter / 2 + 1 mm",
+            "0 mm"
+          ],
+          [
+            "cyl.diameter / 2 + 1 mm",
+            "L"
+          ],
+          [
+            "s.d / 2",
+            "L"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "seal",
+      "type": "part",
+      "title": "Манжета",
+      "table": "$type",
+      "row": "s",
+      "z": "t",
+      "direction": "in"
+    },
+    {
+      "id": "guard1pf",
+      "type": "part",
+      "title": "Кольцо защитное",
+      "table": "g1pf",
+      "row": "g",
+      "z": "0 mm",
+      "direction": "in",
+      "when": [
+        [
+          "type",
+          "=",
+          "type1"
+        ],
+        [
+          "side",
+          "=",
+          "piston"
+        ],
+        [
+          "guard",
+          "=",
+          "f"
+        ]
+      ]
+    },
+    {
+      "id": "guard1bf",
+      "type": "part",
+      "title": "Кольцо защитное",
+      "table": "g1bf",
+      "row": "g",
+      "z": "0 mm",
+      "direction": "in",
+      "when": [
+        [
+          "type",
+          "=",
+          "type1"
+        ],
+        [
+          "side",
+          "=",
+          "rod"
+        ],
+        [
+          "guard",
+          "=",
+          "f"
+        ]
+      ]
+    },
+    {
+      "id": "guard1pp",
+      "type": "part",
+      "title": "Кольцо защитное",
+      "table": "g1pp",
+      "row": "g",
+      "z": "0 mm",
+      "direction": "in",
+      "when": [
+        [
+          "type",
+          "=",
+          "type1"
+        ],
+        [
+          "side",
+          "=",
+          "piston"
+        ],
+        [
+          "guard",
+          "=",
+          "p"
+        ]
+      ]
+    },
+    {
+      "id": "guard1bp",
+      "type": "part",
+      "title": "Кольцо защитное",
+      "table": "g1bp",
+      "row": "g",
+      "z": "0 mm",
+      "direction": "in",
+      "when": [
+        [
+          "type",
+          "=",
+          "type1"
+        ],
+        [
+          "side",
+          "=",
+          "rod"
+        ],
+        [
+          "guard",
+          "=",
+          "p"
+        ]
+      ]
+    },
+    {
+      "id": "guard3pf",
+      "type": "part",
+      "title": "Кольцо защитное",
+      "table": "g3pf",
+      "row": "g",
+      "z": "0 mm",
+      "direction": "in",
+      "when": [
+        [
+          "type",
+          "=",
+          "type3"
+        ],
+        [
+          "side",
+          "=",
+          "piston"
+        ],
+        [
+          "guard",
+          "=",
+          "f"
+        ]
+      ]
+    },
+    {
+      "id": "guard3bf",
+      "type": "part",
+      "title": "Кольцо защитное",
+      "table": "g3bf",
+      "row": "g",
+      "z": "0 mm",
+      "direction": "in",
+      "when": [
+        [
+          "type",
+          "=",
+          "type3"
+        ],
+        [
+          "side",
+          "=",
+          "rod"
+        ],
+        [
+          "guard",
+          "=",
+          "f"
+        ]
+      ]
+    },
+    {
+      "id": "guard3pp",
+      "type": "part",
+      "title": "Кольцо защитное",
+      "table": "g3pp",
+      "row": "g",
+      "z": "0 mm",
+      "direction": "in",
+      "when": [
+        [
+          "type",
+          "=",
+          "type3"
+        ],
+        [
+          "side",
+          "=",
+          "piston"
+        ],
+        [
+          "guard",
+          "=",
+          "p"
+        ]
+      ]
+    },
+    {
+      "id": "guard3bp",
+      "type": "part",
+      "title": "Кольцо защитное",
+      "table": "g3bp",
+      "row": "g",
+      "z": "0 mm",
+      "direction": "in",
+      "when": [
+        [
+          "type",
+          "=",
+          "type3"
+        ],
+        [
+          "side",
+          "=",
+          "rod"
+        ],
+        [
+          "guard",
+          "=",
+          "p"
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 14896-84",
+      "table": "Приложение 6 (защитные кольца)",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из пакетов библиотеки"
+    }
+  ]
+}

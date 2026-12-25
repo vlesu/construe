@@ -1,0 +1,436 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "tab-washer-lock",
+  "title": "Стопорение шайбой с лапкой или носком",
+  "description": "Шайба стопорная с лапкой ГОСТ 13463, 13464 или с носком ГОСТ 13465, 13466 и гайка ГОСТ ISO 4032 на ней; лапка отгибается к выбранной грани детали, носок идёт к ней или от неё в гнездо d3 × h на расстоянии A от оси (приложение 1 ГОСТ 13465, 13466; solutions.md §12.8).",
+  "section": [
+    "Крепёж"
+  ],
+  "standards": [
+    "ГОСТ 13463-77",
+    "ГОСТ 13464-77",
+    "ГОСТ 13465-77",
+    "ГОСТ 13466-77"
+  ],
+  "inputs": [
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Грань под шайбу"
+    },
+    {
+      "id": "hole",
+      "type": "cylinder",
+      "title": "Ось отверстия",
+      "optional": true
+    },
+    {
+      "id": "point",
+      "type": "point",
+      "title": "Точка",
+      "optional": true,
+      "face": "face"
+    },
+    {
+      "id": "side",
+      "type": "face",
+      "title": "Грань для лапки или стороны носка",
+      "optional": true
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "hole",
+    "point": "point",
+    "toward": "side"
+  },
+  "choices": [
+    {
+      "id": "washer",
+      "title": "Шайба",
+      "type": "table",
+      "options": [
+        "nose13465",
+        "nose13465x2",
+        "nose13466",
+        "nose13466x2",
+        "tab13463",
+        "tab13463x2",
+        "tab13464",
+        "tab13464x2"
+      ],
+      "labels": [
+        "С носком ГОСТ 13465",
+        "С носком ГОСТ 13465, исполнение 2",
+        "С носком уменьшенная ГОСТ 13466",
+        "С носком уменьшенная ГОСТ 13466, исполнение 2",
+        "С лапкой ГОСТ 13463",
+        "С лапкой ГОСТ 13463, исполнение 2",
+        "С лапкой уменьшенная ГОСТ 13464",
+        "С лапкой уменьшенная ГОСТ 13464, исполнение 2"
+      ],
+      "default": "nose13465"
+    },
+    {
+      "id": "d",
+      "title": "Резьба",
+      "type": "value",
+      "from": {
+        "table": "$washer",
+        "column": "d"
+      },
+      "label": "M{value}",
+      "default": "12 mm"
+    },
+    {
+      "id": "noseDir",
+      "title": "Носок",
+      "type": "list",
+      "options": [
+        "toward",
+        "away"
+      ],
+      "labels": [
+        "К выбранной грани",
+        "От выбранной грани"
+      ],
+      "default": "toward"
+    },
+    {
+      "id": "nutOn",
+      "title": "Гайка",
+      "type": "bool",
+      "default": true
+    }
+  ],
+  "tables": [
+    {
+      "id": "nose13465",
+      "title": "Шайба ГОСТ 13465",
+      "library": "gost-13465.tab-washer"
+    },
+    {
+      "id": "nose13465x2",
+      "title": "Шайба ГОСТ 13465, исполнение 2",
+      "library": "gost-13465-2.tab-washer"
+    },
+    {
+      "id": "nose13466",
+      "title": "Шайба ГОСТ 13466",
+      "library": "gost-13466.tab-washer"
+    },
+    {
+      "id": "nose13466x2",
+      "title": "Шайба ГОСТ 13466, исполнение 2",
+      "library": "gost-13466-2.tab-washer"
+    },
+    {
+      "id": "tab13463",
+      "title": "Шайба ГОСТ 13463",
+      "library": "gost-13463.tab-washer"
+    },
+    {
+      "id": "tab13463x2",
+      "title": "Шайба ГОСТ 13463, исполнение 2",
+      "library": "gost-13463-2.tab-washer"
+    },
+    {
+      "id": "tab13464",
+      "title": "Шайба ГОСТ 13464",
+      "library": "gost-13464.tab-washer"
+    },
+    {
+      "id": "tab13464x2",
+      "title": "Шайба ГОСТ 13464, исполнение 2",
+      "library": "gost-13464-2.tab-washer"
+    },
+    {
+      "id": "nut4032",
+      "title": "Гайка ГОСТ ISO 4032",
+      "library": "gost-iso-4032.nut"
+    }
+  ],
+  "rules": [
+    {
+      "select": "w",
+      "table": "$washer",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ]
+    },
+    {
+      "select": "n",
+      "table": "nut4032",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ],
+      "when": [
+        [
+          "nutOn",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "a",
+      "expr": "0 deg"
+    },
+    {
+      "let": "a",
+      "expr": "180 deg",
+      "when": [
+        [
+          "noseDir",
+          "=",
+          "away"
+        ]
+      ]
+    },
+    {
+      "let": "bendOn",
+      "expr": "min(1, max(0, ceil((side.distance - w.d2 / 2) / (1 mm)))) * min(1, max(0, ceil((w.L - w.s - side.distance) / (1 mm))))",
+      "when": [
+        [
+          "washer",
+          "!=",
+          "nose13465"
+        ],
+        [
+          "washer",
+          "!=",
+          "nose13465x2"
+        ],
+        [
+          "washer",
+          "!=",
+          "nose13466"
+        ],
+        [
+          "washer",
+          "!=",
+          "nose13466x2"
+        ]
+      ]
+    },
+    {
+      "let": "bendE",
+      "expr": "bendOn * side.distance + (1 - bendOn) * (w.d2 / 2 + w.L) / 2",
+      "when": [
+        [
+          "washer",
+          "!=",
+          "nose13465"
+        ],
+        [
+          "washer",
+          "!=",
+          "nose13465x2"
+        ],
+        [
+          "washer",
+          "!=",
+          "nose13466"
+        ],
+        [
+          "washer",
+          "!=",
+          "nose13466x2"
+        ]
+      ]
+    },
+    {
+      "let": "bendA",
+      "expr": "bendOn * 90 deg",
+      "when": [
+        [
+          "washer",
+          "!=",
+          "nose13465"
+        ],
+        [
+          "washer",
+          "!=",
+          "nose13465x2"
+        ],
+        [
+          "washer",
+          "!=",
+          "nose13466"
+        ],
+        [
+          "washer",
+          "!=",
+          "nose13466x2"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "noseSocket",
+      "type": "cut",
+      "title": "Гнездо для носка",
+      "parts": "face",
+      "when": [
+        [
+          "washer",
+          "!=",
+          "tab13463"
+        ],
+        [
+          "washer",
+          "!=",
+          "tab13463x2"
+        ],
+        [
+          "washer",
+          "!=",
+          "tab13464"
+        ],
+        [
+          "washer",
+          "!=",
+          "tab13464x2"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "(w.A) + (w.d3 / 2)",
+              "0 mm"
+            ],
+            {
+              "to": [
+                "(w.A) - (w.d3 / 2)",
+                "0 mm"
+              ],
+              "through": [
+                "(w.A)",
+                "(w.d3 / 2)"
+              ]
+            },
+            {
+              "to": [
+                "(w.A) + (w.d3 / 2) * cos(359 deg)",
+                "(w.d3 / 2) * sin(359 deg)"
+              ],
+              "through": [
+                "(w.A) + (w.d3 / 2) * cos(269.5 deg)",
+                "(w.d3 / 2) * sin(269.5 deg)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "w.hn"
+          ]
+        }
+      },
+      "angle": "a"
+    },
+    {
+      "id": "washer",
+      "type": "part",
+      "title": "Шайба",
+      "table": "$washer",
+      "row": "w",
+      "z": "0 mm",
+      "direction": "out",
+      "when": [
+        [
+          "washer",
+          "!=",
+          "tab13463"
+        ],
+        [
+          "washer",
+          "!=",
+          "tab13463x2"
+        ],
+        [
+          "washer",
+          "!=",
+          "tab13464"
+        ],
+        [
+          "washer",
+          "!=",
+          "tab13464x2"
+        ]
+      ],
+      "angle": "a"
+    },
+    {
+      "id": "washerTab",
+      "type": "part",
+      "title": "Шайба",
+      "table": "$washer",
+      "row": "w",
+      "z": "0 mm",
+      "direction": "out",
+      "when": [
+        [
+          "washer",
+          "!=",
+          "nose13465"
+        ],
+        [
+          "washer",
+          "!=",
+          "nose13465x2"
+        ],
+        [
+          "washer",
+          "!=",
+          "nose13466"
+        ],
+        [
+          "washer",
+          "!=",
+          "nose13466x2"
+        ]
+      ],
+      "vars": {
+        "e": "bendE",
+        "bend": "bendA"
+      }
+    },
+    {
+      "id": "nut",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut4032",
+      "row": "n",
+      "z": "-(w.s)",
+      "direction": "out",
+      "when": [
+        [
+          "nutOn",
+          "=",
+          true
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 13465-77, ГОСТ 13466-77",
+      "table": "Приложение 1 «Гнездо для носка» — столбцы A, d3, hn пакетов шайб"
+    },
+    {
+      "standard": "ГОСТ 13463-77, ГОСТ 13464-77, ГОСТ ISO 4032-2014",
+      "note": "размеры — из пакетов библиотеки"
+    }
+  ]
+}

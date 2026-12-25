@@ -1,0 +1,953 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "wedge-key",
+  "title": "Клиновое и тангенциальное шпоночное соединение",
+  "description": "Клиновая шпонка ГОСТ 24068 (исполнения 1–4) — пазы вала и ступицы по таблице 2 стандарта, дно паза ступицы с уклоном 1:100, толстый конец шпонки у торца ступицы; или тангенциальные шпонки ГОСТ 24069 (нормальные) и ГОСТ 24070 (усиленные) — два комплекта под 120°, пазы по таблице шпонки; размеры — по диаметру вала, длина клиновой шпонки — наибольшая стандартная, не длиннее ступицы (solutions.md §12.10).",
+  "section": [
+    "Детали соединений"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец ступицы"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "kind",
+      "title": "Шпонка",
+      "type": "list",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "24069",
+        "24070"
+      ],
+      "labels": [
+        "Клиновая с головкой ГОСТ 24068, исполнение 1",
+        "Клиновая ГОСТ 24068, исполнение 2",
+        "Клиновая ГОСТ 24068, исполнение 3",
+        "Клиновая ГОСТ 24068, исполнение 4",
+        "Тангенциальная нормальная ГОСТ 24069",
+        "Тангенциальная усиленная ГОСТ 24070"
+      ],
+      "default": "2"
+    },
+    {
+      "id": "angle",
+      "title": "Угол вокруг оси вала, °",
+      "type": "number",
+      "default": "0"
+    }
+  ],
+  "tables": [
+    {
+      "id": "keyways",
+      "title": "Пазы ГОСТ 24068",
+      "file": "keyways-24068.csv"
+    },
+    {
+      "id": "key1",
+      "title": "Шпонка ГОСТ 24068, исполнение 1",
+      "library": "gost-24068-1.key"
+    },
+    {
+      "id": "key2",
+      "title": "Шпонка ГОСТ 24068, исполнение 2",
+      "library": "gost-24068-2.key"
+    },
+    {
+      "id": "key3",
+      "title": "Шпонка ГОСТ 24068, исполнение 3",
+      "library": "gost-24068-3.key"
+    },
+    {
+      "id": "key4",
+      "title": "Шпонка ГОСТ 24068, исполнение 4",
+      "library": "gost-24068-4.key"
+    },
+    {
+      "id": "key24069",
+      "title": "Шпонка ГОСТ 24069",
+      "library": "gost-24069.key"
+    },
+    {
+      "id": "key24070",
+      "title": "Шпонка ГОСТ 24070",
+      "library": "gost-24070.key"
+    }
+  ],
+  "rules": [
+    {
+      "select": "k",
+      "table": "keyways",
+      "where": [
+        [
+          "Dmin",
+          "<",
+          "shaft.diameter"
+        ],
+        [
+          "Dmax",
+          ">=",
+          "shaft.diameter"
+        ]
+      ],
+      "when": [
+        [
+          "kind",
+          "!=",
+          "24069"
+        ],
+        [
+          "kind",
+          "!=",
+          "24070"
+        ]
+      ]
+    },
+    {
+      "select": "key",
+      "table": "key1",
+      "where": [
+        [
+          "b",
+          "=",
+          "k.b"
+        ],
+        [
+          "h",
+          "=",
+          "k.h"
+        ],
+        [
+          "l",
+          "<=",
+          "face.depth"
+        ]
+      ],
+      "order": [
+        "l",
+        "desc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "1"
+        ]
+      ]
+    },
+    {
+      "select": "key",
+      "table": "key2",
+      "where": [
+        [
+          "b",
+          "=",
+          "k.b"
+        ],
+        [
+          "h",
+          "=",
+          "k.h"
+        ],
+        [
+          "l",
+          "<=",
+          "face.depth"
+        ]
+      ],
+      "order": [
+        "l",
+        "desc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "2"
+        ]
+      ]
+    },
+    {
+      "select": "key",
+      "table": "key3",
+      "where": [
+        [
+          "b",
+          "=",
+          "k.b"
+        ],
+        [
+          "h",
+          "=",
+          "k.h"
+        ],
+        [
+          "l",
+          "<=",
+          "face.depth"
+        ]
+      ],
+      "order": [
+        "l",
+        "desc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "3"
+        ]
+      ]
+    },
+    {
+      "select": "key",
+      "table": "key4",
+      "where": [
+        [
+          "b",
+          "=",
+          "k.b"
+        ],
+        [
+          "h",
+          "=",
+          "k.h"
+        ],
+        [
+          "l",
+          "<=",
+          "face.depth"
+        ]
+      ],
+      "order": [
+        "l",
+        "desc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "4"
+        ]
+      ]
+    },
+    {
+      "select": "t",
+      "table": "key24069",
+      "where": [
+        [
+          "d",
+          "<=",
+          "shaft.diameter"
+        ]
+      ],
+      "order": [
+        "d",
+        "desc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "24069"
+        ]
+      ]
+    },
+    {
+      "select": "t",
+      "table": "key24070",
+      "where": [
+        [
+          "d",
+          "<=",
+          "shaft.diameter"
+        ]
+      ],
+      "order": [
+        "d",
+        "desc"
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "kind",
+          "=",
+          "24070"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "shaftSlot1",
+      "type": "cut",
+      "title": "Паз вала",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "box": {
+          "x": [
+            "shaft.diameter / 2 - k.t1",
+            "shaft.diameter / 2 + 1 mm"
+          ],
+          "y": [
+            "-k.b / 2",
+            "k.b / 2"
+          ],
+          "z": [
+            "-k.b",
+            "key.l"
+          ]
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "1"
+        ]
+      ]
+    },
+    {
+      "id": "shaftSlot2",
+      "type": "cut",
+      "title": "Паз вала",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "box": {
+          "x": [
+            "shaft.diameter / 2 - k.t1",
+            "shaft.diameter / 2 + 1 mm"
+          ],
+          "y": [
+            "-k.b / 2",
+            "k.b / 2"
+          ],
+          "z": [
+            "k.b / 2",
+            "key.l - k.b / 2"
+          ]
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "2"
+        ]
+      ]
+    },
+    {
+      "id": "shaftSlot3",
+      "type": "cut",
+      "title": "Паз вала",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "box": {
+          "x": [
+            "shaft.diameter / 2 - k.t1",
+            "shaft.diameter / 2 + 1 mm"
+          ],
+          "y": [
+            "-k.b / 2",
+            "k.b / 2"
+          ],
+          "z": [
+            "0 mm",
+            "key.l"
+          ]
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "3"
+        ]
+      ]
+    },
+    {
+      "id": "shaftSlot4",
+      "type": "cut",
+      "title": "Паз вала",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "tool": {
+        "box": {
+          "x": [
+            "shaft.diameter / 2 - k.t1",
+            "shaft.diameter / 2 + 1 mm"
+          ],
+          "y": [
+            "-k.b / 2",
+            "k.b / 2"
+          ],
+          "z": [
+            "0 mm",
+            "key.l - k.b / 2"
+          ]
+        }
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "shaftSlotEnd1",
+      "type": "cut",
+      "title": "Паз вала",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "2"
+        ]
+      ],
+      "tool": {
+        "disc": {
+          "center": [
+            "shaft.diameter / 2 + (1 mm - k.t1) / 2",
+            "0 mm",
+            "k.b / 2"
+          ],
+          "radius": "k.b / 2",
+          "width": "k.t1 + 1 mm",
+          "axis": "x"
+        }
+      }
+    },
+    {
+      "id": "shaftSlotEnd2",
+      "type": "cut",
+      "title": "Паз вала",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "!=",
+          "1"
+        ],
+        [
+          "kind",
+          "!=",
+          "3"
+        ],
+        [
+          "kind",
+          "!=",
+          "24069"
+        ],
+        [
+          "kind",
+          "!=",
+          "24070"
+        ]
+      ],
+      "tool": {
+        "disc": {
+          "center": [
+            "shaft.diameter / 2 + (1 mm - k.t1) / 2",
+            "0 mm",
+            "key.l - k.b / 2"
+          ],
+          "radius": "k.b / 2",
+          "width": "k.t1 + 1 mm",
+          "axis": "x"
+        }
+      }
+    },
+    {
+      "id": "hubSlot",
+      "type": "cut",
+      "title": "Паз ступицы с уклоном 1:100",
+      "parts": "face",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "!=",
+          "24069"
+        ],
+        [
+          "kind",
+          "!=",
+          "24070"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "-1 mm",
+              "shaft.diameter / 2 - 1 mm"
+            ],
+            [
+              "face.depth + 1 mm",
+              "shaft.diameter / 2 - 1 mm"
+            ],
+            [
+              "face.depth + 1 mm",
+              "shaft.diameter / 2 + k.t2 - (face.depth + 1 mm) / 100"
+            ],
+            [
+              "-1 mm",
+              "shaft.diameter / 2 + k.t2 + 1 mm / 100"
+            ]
+          ],
+          "z": [
+            "-k.b / 2",
+            "k.b / 2"
+          ],
+          "axis": "y"
+        }
+      }
+    },
+    {
+      "id": "key1",
+      "type": "part",
+      "title": "Шпонка клиновая",
+      "table": "key1",
+      "row": "key",
+      "x": "shaft.diameter / 2 - k.t1",
+      "y": "-k.b / 2",
+      "z": "-k.b",
+      "direction": "in",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "1"
+        ]
+      ]
+    },
+    {
+      "id": "key2",
+      "type": "part",
+      "title": "Шпонка клиновая",
+      "table": "key2",
+      "row": "key",
+      "x": "shaft.diameter / 2 - k.t1",
+      "y": "-k.b / 2",
+      "z": "0 mm",
+      "direction": "in",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "2"
+        ]
+      ]
+    },
+    {
+      "id": "key3",
+      "type": "part",
+      "title": "Шпонка клиновая",
+      "table": "key3",
+      "row": "key",
+      "x": "shaft.diameter / 2 - k.t1",
+      "y": "-k.b / 2",
+      "z": "0 mm",
+      "direction": "in",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "3"
+        ]
+      ]
+    },
+    {
+      "id": "key4",
+      "type": "part",
+      "title": "Шпонка клиновая",
+      "table": "key4",
+      "row": "key",
+      "x": "shaft.diameter / 2 - k.t1",
+      "y": "-k.b / 2",
+      "z": "0 mm",
+      "direction": "in",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "tangShaft24069",
+      "type": "cut",
+      "title": "Паз вала",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "24069"
+        ]
+      ],
+      "tool": {
+        "box": {
+          "x": [
+            "shaft.diameter / 2 - t.t2",
+            "shaft.diameter / 2 + 1 mm"
+          ],
+          "y": [
+            "0 mm",
+            "t.b2"
+          ],
+          "z": [
+            "-0.1 * face.depth - 1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tangHub24069",
+      "type": "cut",
+      "title": "Паз ступицы",
+      "parts": "face",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "24069"
+        ]
+      ],
+      "tool": {
+        "box": {
+          "x": [
+            "shaft.diameter / 2 - t.t2",
+            "shaft.diameter / 2"
+          ],
+          "y": [
+            "0 mm",
+            "t.b1"
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tangKey24069",
+      "type": "part",
+      "title": "Шпонка тангенциальная",
+      "table": "key24069",
+      "row": "t",
+      "x": "shaft.diameter / 2 - t.t2",
+      "y": "0 mm",
+      "z": "-0.1 * face.depth",
+      "direction": "in",
+      "angle": "angle * 1 deg",
+      "vars": {
+        "l": "1.1 * face.depth"
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "24069"
+        ]
+      ]
+    },
+    {
+      "id": "tangShaft24070",
+      "type": "cut",
+      "title": "Паз вала",
+      "parts": "shaft",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "24070"
+        ]
+      ],
+      "tool": {
+        "box": {
+          "x": [
+            "shaft.diameter / 2 - t.t2",
+            "shaft.diameter / 2 + 1 mm"
+          ],
+          "y": [
+            "0 mm",
+            "t.b2"
+          ],
+          "z": [
+            "-0.1 * face.depth - 1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tangHub24070",
+      "type": "cut",
+      "title": "Паз ступицы",
+      "parts": "face",
+      "angle": "angle * 1 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "24070"
+        ]
+      ],
+      "tool": {
+        "box": {
+          "x": [
+            "shaft.diameter / 2 - t.t2",
+            "shaft.diameter / 2"
+          ],
+          "y": [
+            "0 mm",
+            "t.b1"
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tangKey24070",
+      "type": "part",
+      "title": "Шпонка тангенциальная",
+      "table": "key24070",
+      "row": "t",
+      "x": "shaft.diameter / 2 - t.t2",
+      "y": "0 mm",
+      "z": "-0.1 * face.depth",
+      "direction": "in",
+      "angle": "angle * 1 deg",
+      "vars": {
+        "l": "1.1 * face.depth"
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "24070"
+        ]
+      ]
+    },
+    {
+      "id": "tangShaft240692",
+      "type": "cut",
+      "title": "Паз вала",
+      "parts": "shaft",
+      "angle": "angle * 1 deg + 120 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "24069"
+        ]
+      ],
+      "tool": {
+        "box": {
+          "x": [
+            "shaft.diameter / 2 - t.t2",
+            "shaft.diameter / 2 + 1 mm"
+          ],
+          "y": [
+            "0 mm",
+            "t.b2"
+          ],
+          "z": [
+            "-0.1 * face.depth - 1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tangHub240692",
+      "type": "cut",
+      "title": "Паз ступицы",
+      "parts": "face",
+      "angle": "angle * 1 deg + 120 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "24069"
+        ]
+      ],
+      "tool": {
+        "box": {
+          "x": [
+            "shaft.diameter / 2 - t.t2",
+            "shaft.diameter / 2"
+          ],
+          "y": [
+            "0 mm",
+            "t.b1"
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tangKey240692",
+      "type": "part",
+      "title": "Шпонка тангенциальная",
+      "table": "key24069",
+      "row": "t",
+      "x": "shaft.diameter / 2 - t.t2",
+      "y": "0 mm",
+      "z": "-0.1 * face.depth",
+      "direction": "in",
+      "angle": "angle * 1 deg + 120 deg",
+      "vars": {
+        "l": "1.1 * face.depth"
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "24069"
+        ]
+      ]
+    },
+    {
+      "id": "tangShaft240702",
+      "type": "cut",
+      "title": "Паз вала",
+      "parts": "shaft",
+      "angle": "angle * 1 deg + 120 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "24070"
+        ]
+      ],
+      "tool": {
+        "box": {
+          "x": [
+            "shaft.diameter / 2 - t.t2",
+            "shaft.diameter / 2 + 1 mm"
+          ],
+          "y": [
+            "0 mm",
+            "t.b2"
+          ],
+          "z": [
+            "-0.1 * face.depth - 1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tangHub240702",
+      "type": "cut",
+      "title": "Паз ступицы",
+      "parts": "face",
+      "angle": "angle * 1 deg + 120 deg",
+      "when": [
+        [
+          "kind",
+          "=",
+          "24070"
+        ]
+      ],
+      "tool": {
+        "box": {
+          "x": [
+            "shaft.diameter / 2 - t.t2",
+            "shaft.diameter / 2"
+          ],
+          "y": [
+            "0 mm",
+            "t.b1"
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tangKey240702",
+      "type": "part",
+      "title": "Шпонка тангенциальная",
+      "table": "key24070",
+      "row": "t",
+      "x": "shaft.diameter / 2 - t.t2",
+      "y": "0 mm",
+      "z": "-0.1 * face.depth",
+      "direction": "in",
+      "angle": "angle * 1 deg + 120 deg",
+      "vars": {
+        "l": "1.1 * face.depth"
+      },
+      "when": [
+        [
+          "kind",
+          "=",
+          "24070"
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 24068-80",
+      "table": "Таблица 2 (пазы клиновых шпонок) — keyways-24068.csv",
+      "note": "обозначения стандартов в названиях таблиц и вариантов; размеры — только из своей таблицы и пакетов библиотеки"
+    },
+    {
+      "standard": "ГОСТ 24069-97"
+    },
+    {
+      "standard": "ГОСТ 24070-80"
+    }
+  ]
+}

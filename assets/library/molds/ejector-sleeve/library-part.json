@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "mold.ejector-sleeve",
+  "title": "Толкатель трубчатый",
+  "description": "Модель: головка D × k над плоскостью «Сверху», труба d до полной длины L, сквозное отверстие d0 под стержень.",
+  "section": [
+    "Пресс-формы",
+    "Толкатели"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 22080",
+      "year": 1976
+    }
+  ],
+  "keyVariables": [
+    "d",
+    "L"
+  ],
+  "defaultSize": "8×100",
+  "designation": "Толкатель трубчатый {d}×{L}",
+  "source": [
+    {
+      "standard": "текста нет",
+      "table": "структура ГОСТ 22080-76 (стержень с буртом); ряды ГОСТ 6636-69",
+      "note": "d — Ra10 от 4 до 20; d0 — наибольший Ra10 не больше 0,6·d; L — Ra10 от 80 до 200, не больше 40·d; D, k — как у цилиндрического толкателя"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность головки"
+    }
+  ]
+}

@@ -1,8 +1,14 @@
-// Undo/redo snapshot stack (spec/document.md §6).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
-#include "doc/document.h"
+#include "doc/doc_export.h"
+#include "doc/types.h"
 
+#include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -11,43 +17,53 @@ namespace construe::doc {
 
 inline constexpr size_t UNDO_DEPTH = 200;
 
-struct Snapshot {
-    Document document;
-    std::string label;               // key undo.<command>
-    std::optional<std::string> editSketch;  // editing context
-    std::string labelName;           // params.name of the step title: name of the affected feature/variable or empty
+struct CONSTRUE_DOC_API Snapshot {
+    DocumentPtr document;
+    std::string label;
+    std::optional<std::string> editSketch;
+    std::string labelName;
+    std::string editElement;
+
+    Snapshot(Document d, std::string label, std::optional<std::string> editSketch, std::string labelName = {});
+    Snapshot(DocumentPtr d, std::string label, std::optional<std::string> editSketch, std::string labelName = {});
 };
 
-class UndoStack {
+class CONSTRUE_DOC_API UndoStack {
 public:
     explicit UndoStack(Snapshot initial);
+    UndoStack(const UndoStack& o);
+    UndoStack(UndoStack&& o) noexcept;
+    UndoStack& operator=(const UndoStack& o);
+    UndoStack& operator=(UndoStack&& o) noexcept;
+    ~UndoStack();
 
-    const Snapshot& current() const { return snapshots_[index_]; }
-    // New snapshot: the redo branch is discarded; on overflow — the oldest one.
+    const Snapshot& current() const;
+    const DocumentPtr& currentDocument() const;
     void push(Snapshot s);
-    // Replace the content of the current snapshot (within a command group).
     void replaceCurrent(Snapshot s);
-    // Active element of the current snapshot (document.md §6): changing the element does not create a snapshot.
-    void setCurrentActiveElement(const std::string& id) { snapshots_[index_].document.activeElement = id; }
-    bool canUndo() const { return index_ > 0; }
-    bool canRedo() const { return index_ + 1 < snapshots_.size(); }
+    void replaceCurrentService(Document d);
+    void rewriteAll(const std::function<bool(Document&)>& f);
+    bool dropCurrent();
+    bool mergeLast(const std::string& label, const std::string& labelName);
+    void setCurrentActiveElement(const std::string& id);
+    bool canUndo() const;
+    bool canRedo() const;
     bool undo();
     bool redo();
-    std::string undoLabel() const { return canUndo() ? snapshots_[index_].label : std::string(); }
-    std::string undoLabelName() const { return canUndo() ? snapshots_[index_].labelName : std::string(); }
-    std::string redoLabel() const { return canRedo() ? snapshots_[index_ + 1].label : std::string(); }
-    std::string redoLabelName() const { return canRedo() ? snapshots_[index_ + 1].labelName : std::string(); }
+    std::string undoLabel() const;
+    std::string undoLabelName() const;
+    std::string redoLabel() const;
+    std::string redoLabelName() const;
 
-    void markSaved() { saved_ = index_; }
-    void markUnsaved() { saved_.reset(); }
-    bool modified() const { return !saved_ || *saved_ != index_; }
-    size_t size() const { return snapshots_.size(); }
-    size_t index() const { return index_; }  // steps that can be undone
+    void markSaved();
+    void markUnsaved();
+    bool modified() const;
+    size_t size() const;
+    size_t index() const;
 
 private:
-    std::vector<Snapshot> snapshots_;
-    size_t index_ = 0;
-    std::optional<size_t> saved_;
+    struct Impl;
+    std::unique_ptr<Impl> p_;
 };
 
-}  // namespace construe::doc
+}

@@ -1,6 +1,6 @@
 {
   "format": "construe-document",
-  "schemaVersion": 3,
+  "schemaVersion": 6,
   "units": {
     "length": "mm",
     "angle": "deg"
@@ -155,7 +155,7 @@
         {
           "id": "f4",
           "type": "revolve",
-          "name": "Вращение1",
+          "name": "Вырез вращением1",
           "suppressed": false,
           "sketch": "f3",
           "profiles": "all",
@@ -204,6 +204,29 @@
           "type": "thread",
           "name": "Резьба1",
           "suppressed": false,
+          "refHints": {
+            "f6.side(e42)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                4.2,
+                0
+              ],
+              "measure": 221.042772922,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 4.188101184000001
+            }
+          },
           "face": "f6.side(e42)",
           "diameter": "d"
         }

@@ -1,0 +1,46 @@
+{
+  "format": "construe-library-part",
+  "formatVersion": 1,
+  "id": "gost-22074.mold-bush",
+  "title": "Втулка направляющая укороченная пресс-формы",
+  "description": "Модель: бурт D толщиной 8 мм на плоскости «Сверху», корпус d до длины L, сквозное отверстие d1 (канавка и фаски не моделируются).",
+  "section": [
+    "Пресс-формы",
+    "Направляющие"
+  ],
+  "standards": [
+    {
+      "code": "ГОСТ 22074",
+      "year": 1976
+    }
+  ],
+  "keyVariables": [
+    "code",
+    "d"
+  ],
+  "defaultSize": "0602-0401",
+  "designation": "Втулка {code} ГОСТ 22074-76",
+  "source": [
+    {
+      "standard": "ГОСТ 22074-76",
+      "table": "Таблица (п. 1)",
+      "note": "L, D, d, d1, l — по таблице (с. 2); бурт 8h12 — по чертежу"
+    }
+  ],
+  "attachments": [
+    {
+      "name": "axis",
+      "kind": "axis",
+      "ref": "axis:y",
+      "label": "Отверстие",
+      "diameterKey": "d"
+    },
+    {
+      "name": "face",
+      "kind": "plane",
+      "ref": "plane:top",
+      "flip": true,
+      "label": "Опорная поверхность бурта"
+    }
+  ]
+}

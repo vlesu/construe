@@ -1,10 +1,22 @@
-// UI ↔ CoreApi bridge (docs/dev/client.md §3).
-#include "app/app_model.h"
-#include "app/sheet_print.h"
-#include "app/ui_clock.h"
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
 
-#include "app/messages.h"
-#include "api/local_session.h"
+#include "app/app_model.h"
+#include "app_drawing/sheet_output.h"
+#include "app_widgets/ui_clock.h"
+
+#include "app_widgets/messages.h"
+#include "api/core.h"
+#include "api/document_save.h"
+#include "api_drawing/presentation.h"
+#include "api_features/features.h"
+#include "api_local/local_session.h"
+#include "api_sheet/sheet_metal.h"
+#include "api_sketch/sketch.h"
+#include "doc/model.h"
+#include "doc/naming.h"
+#include "sketch/data.h"
 
 #include <QMetaObject>
 #include <QPointer>
@@ -16,16 +28,15 @@ namespace construe::app {
 
 void applyNameBases() {
     std::map<std::string, std::string> table;
-    for (const std::string& key : api::nameBaseKeys()) table[key] = text("name." + key).toStdString();
-    api::setNameBases(std::move(table));
+    for (const auto& [key, base] : doc::builtinNameBases()) table[key] = text("name." + key).toStdString();
+    doc::setNameBases(std::move(table));
 }
 
 AppModel::AppModel(QObject* parent) : QObject(parent) {
-    applyNameBases();  // before the session: its first document has a part named in the interface language (FX14-UI-004)
+    applyNameBases();
     QPointer<AppModel> self(this);
     api::Callbacks cb;
     cb.onDocumentChanged = [self](uint64_t) {
-        // A new revision cancels the preview in the session (core-api §4.5): there is no longer any event to wait for.
         QMetaObject::invokeMethod(self, [self] {
             if (!self) return;
             self->pendingPreview_.clear();
@@ -37,13 +48,11 @@ AppModel::AppModel(QObject* parent) : QObject(parent) {
             if (!self) return;
             auto apply = [self, r] {
                 if (!self) return;
-                if (r->revision != self->session_->revision()) return;  // stale result
+                if (r->revision != api::core(*self->session_).revision()) return;
                 self->applied_ = r;
                 self->recomputePending_ = false;
                 emit self->regenerated();
             };
-            // Test mode (app-ux §9.4): a regeneration that "takes" longer (by the test clock, §12.1), or as long as the
-            // test holds it.
             if (self->holdResults_) self->heldApply_ = apply;
             else if (self->resultDelayMs_ > 0) UiClock::singleShot(self->resultDelayMs_, self, apply);
             else apply();
@@ -64,16 +73,28 @@ AppModel::AppModel(QObject* parent) : QObject(parent) {
         QMetaObject::invokeMethod(self, [self, qid, ok, err] {
             if (!self) return;
             self->exportRunning_ = false;
-            emit self->exportFinished(qid, ok, ok ? QString() : errorText(err));
+            if (!ok && err.code == "API_CANCELLED") emit self->exportCancelled(qid);
+            else emit self->exportFinished(qid, ok, ok ? QString() : errorText(err));
         }, Qt::QueuedConnection);
     };
-    session_ = api::createLocalSession(std::move(cb));
-    session_->setDrawingNameTemplate(text("ui.drawing.autoName", {{"name", QStringLiteral("{name}")}}).toStdString());  // drawing.md §2.6, FX9-DRW-003
-    applyCutLabelFormat(*session_);  // cut plan labels (drawing.md §2.7)
+    session_ = api_local::createSession(std::move(cb));
+    api_drawing::of(*session_).setDrawingNameTemplate(text("ui.drawing.autoName", {{"name", QStringLiteral("{name}")}}).toStdString());
+    api_drawing::of(*session_).setCutPlanNameTemplate(text("ui.drawing.cutPlanName", {{"name", QStringLiteral("{name}")}}).toStdString());
+    app_drawing::applyCutLabelFormat(*session_);
+    applyFlatLabelFormat(*session_);
+}
+
+void applyFlatLabelFormat(api::Session& s) {
+    api_sheet::of(s).setFlatLabelFormat(text("ui.flatDxf.count", {{"count", QStringLiteral("{count}")}}).toStdString(),
+                                              text("ui.flatDxf.up").toStdString(), text("ui.flatDxf.down").toStdString());
 }
 
 AppModel::~AppModel() {
-    session_.reset();  // stop the worker thread before the model is destroyed
+    session_.reset();
+}
+
+std::shared_ptr<const doc::Document> AppModel::doc() const {
+    return api::core(*session_).document().document;
 }
 
 void AppModel::setResultHoldForTest(bool on) {
@@ -82,6 +103,47 @@ void AppModel::setResultHoldForTest(bool on) {
     QTimer::singleShot(0, this, std::exchange(heldApply_, nullptr));
 }
 
-bool AppModel::regenPending() const { return recomputePending_ || !applied_ || applied_->revision != session_->revision(); }
+Status AppModel::startSave(const std::optional<std::string>& path, std::function<void(const Status&)> onDone) {
+    QPointer<AppModel> self(this);
+    ++savesPending_;
+    const Status st = api::saveDocumentInBackground(*session_, path, [self, onDone = std::move(onDone)](const Status& written) {
+        QMetaObject::invokeMethod(self, [self, onDone, written] {
+            if (!self) return;
+            --self->savesPending_;
+            if (onDone) onDone(written);
+        }, Qt::QueuedConnection);
+    });
+    if (!st) --savesPending_;
+    return st;
+}
 
-}  // namespace construe::app
+bool AppModel::regenPending() const { return recomputePending_ || !applied_ || applied_->revision != api::core(*session_).revision(); }
+
+std::optional<std::string> AppModel::freeSketchAboveMarker(SketchUse use) {
+    const auto d = doc();
+    const auto& el = d->active();
+    int pos = int(el.features().size());
+    if (el.rollback().kind == doc::Rollback::Kind::Start) pos = 0;
+    else if (el.rollback().kind == doc::Rollback::Kind::After) pos = el.indexOf(el.rollback().feature) + 1;
+    if (pos <= 0 || !el.features()[size_t(pos - 1)]->sketchData()) return std::nullopt;
+    const std::string id = el.features()[size_t(pos - 1)]->id();
+    if (api_features::of(*session_).featureReferenced(id)) return std::nullopt;
+    if (use == SketchUse::HolePoints) {
+        const auto pts = api_features::of(*session_).holePoints(id);
+        return pts && !pts->empty() ? std::optional<std::string>(id) : std::nullopt;
+    }
+    auto st = api_sketch::of(*session_).sketchState(id);
+    if (!st) return std::nullopt;
+    for (const auto& r : st->result.profiles.regions)
+        if (r.depth % 2 == 0) return id;
+    if (use == SketchUse::Curves)
+        for (const auto& e : el.features()[size_t(pos - 1)]->sketchData()->entities)
+            if (!e.construction && e.type != sketch::EntityType::Point && e.type != sketch::EntityType::Projected && e.type != sketch::EntityType::Text) return id;
+    return std::nullopt;
+}
+
+QMetaObject::Connection AppModel::onRegenerated(QObject* receiver, std::function<void()> slot) {
+    return connect(this, &AppModel::regenerated, receiver, std::move(slot));
+}
+
+}

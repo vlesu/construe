@@ -1,4 +1,7 @@
-// Program clipboard of document objects (app-ux §8а, assembly.md §5б.2).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "app/element_clipboard.h"
 
 #include <QClipboard>
@@ -8,13 +11,13 @@
 namespace construe::app {
 
 namespace {
-std::optional<doc::Json>& stored() {
-    static std::optional<doc::Json> data;
+std::optional<Json>& stored() {
+    static std::optional<Json> data;
     return data;
 }
-}  // namespace
+}
 
-void ElementClipboard::put(const doc::Json& data) {
+void ElementClipboard::put(const Json& data) {
     stored() = data;
     if (QClipboard* cb = QGuiApplication::clipboard()) {
         auto* mime = new QMimeData;
@@ -24,18 +27,18 @@ void ElementClipboard::put(const doc::Json& data) {
     }
 }
 
-std::optional<doc::Json> ElementClipboard::get() {
+std::optional<Json> ElementClipboard::get() {
     if (QClipboard* cb = QGuiApplication::clipboard())
         if (const QMimeData* m = cb->mimeData(); m && m->hasFormat(ELEMENT_MIME_TYPE)) {
             const QByteArray raw = m->data(ELEMENT_MIME_TYPE);
-            auto j = doc::Json::parse(raw.toStdString(), nullptr, false);
+            auto j = Json::parse(raw.toStdString(), nullptr, false);
             if (j.is_object() && j.value("format", std::string()) == "construe-element") return j;
         }
     return stored();
 }
 
-const std::optional<doc::Json>& ElementClipboard::internal() { return stored(); }
+const std::optional<Json>& ElementClipboard::internal() { return stored(); }
 
 void ElementClipboard::clear() { stored().reset(); }
 
-}  // namespace construe::app
+}

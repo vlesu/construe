@@ -1,0 +1,216 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 1,
+  "id": "oring-thread",
+  "title": "Кольцо круглого сечения у резьбового отверстия",
+  "description": "Коническая фаска у отверстия, выточка в торце гнезда или шейка штуцера у буртика по посадочным местам приложения ГОСТ 9833-73 (табл. 20, 21) и резиновое кольцо ГОСТ 9833-73 (обозначение по ГОСТ 18829-73) по диаметру резьбы (solutions.md §12.12).",
+  "section": [
+    "Уплотнения"
+  ],
+  "inputs": [
+    {
+      "id": "thread",
+      "type": "cylinder",
+      "title": "Резьбовое отверстие гнезда или резьба штуцера"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец гнезда или буртика штуцера"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "thread"
+  },
+  "choices": [
+    {
+      "id": "place",
+      "title": "Место кольца",
+      "type": "table",
+      "options": [
+        "cone",
+        "socket",
+        "fitting"
+      ],
+      "labels": [
+        "Коническая фаска у отверстия",
+        "Гнездо (выточка в торце)",
+        "Штуцер (шейка у буртика)"
+      ],
+      "default": "cone"
+    }
+  ],
+  "tables": [
+    {
+      "id": "cone",
+      "title": "Кольцо ГОСТ 9833 по конической фаске",
+      "library": "gost-9833-cone.oring"
+    },
+    {
+      "id": "socket",
+      "title": "Кольцо ГОСТ 9833, резьбовое соединение, гнездо",
+      "library": "gost-9833-socket.oring"
+    },
+    {
+      "id": "fitting",
+      "title": "Кольцо ГОСТ 9833, резьбовое соединение, штуцер",
+      "library": "gost-9833-fitting.oring"
+    }
+  ],
+  "rules": [
+    {
+      "select": "r",
+      "table": "$place",
+      "where": [
+        [
+          "d",
+          "=",
+          "thread.diameter"
+        ]
+      ],
+      "when": [
+        [
+          "place",
+          "=",
+          "cone"
+        ]
+      ]
+    },
+    {
+      "select": "r",
+      "table": "$place",
+      "where": [
+        [
+          "dn",
+          "=",
+          "thread.diameter"
+        ]
+      ],
+      "when": [
+        [
+          "place",
+          "!=",
+          "cone"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "cone",
+      "type": "cut",
+      "title": "Фаска",
+      "parts": "thread",
+      "when": [
+        [
+          "place",
+          "=",
+          "cone"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "thread.diameter / 2 - 1 mm",
+            "-1 mm"
+          ],
+          [
+            "r.d / 2 + r.M + 1 mm",
+            "-1 mm"
+          ],
+          [
+            "(r.d + r.G) / 2",
+            "r.M - r.G / 2"
+          ],
+          [
+            "thread.diameter / 2 - 1 mm",
+            "r.M - r.G / 2"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "counterbore",
+      "type": "cut",
+      "title": "Выточка",
+      "parts": "thread",
+      "when": [
+        [
+          "place",
+          "=",
+          "socket"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "thread.diameter / 2 - 1 mm",
+            "-1 mm"
+          ],
+          [
+            "r.d5 / 2",
+            "-1 mm"
+          ],
+          [
+            "r.d5 / 2",
+            "r.h"
+          ],
+          [
+            "thread.diameter / 2 - 1 mm",
+            "r.h"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "neck",
+      "type": "cut",
+      "title": "Шейка",
+      "parts": "thread",
+      "when": [
+        [
+          "place",
+          "=",
+          "fitting"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "r.d7 / 2",
+            "-r.b"
+          ],
+          [
+            "r.dn / 2 + 1 mm",
+            "-r.b"
+          ],
+          [
+            "r.dn / 2 + 1 mm",
+            "0 mm"
+          ],
+          [
+            "r.d7 / 2",
+            "0 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ring",
+      "type": "part",
+      "title": "Кольцо",
+      "table": "$place",
+      "row": "r",
+      "z": "0 mm",
+      "direction": "out"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 9833-73, ГОСТ 18829-73",
+      "table": "Приложение, табл. 20, 21 (коническая фаска, резьбовые соединения)",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из пакетов библиотеки"
+    }
+  ]
+}

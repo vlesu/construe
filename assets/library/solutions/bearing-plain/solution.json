@@ -1,0 +1,379 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "bearing-plain",
+  "title": "Подшипник скольжения",
+  "description": "Подшипник скольжения: втулка ГОСТ 1978-81 (тип А или В) по диаметру вала в отверстии корпуса под запрессовку (H7), при смазке — пресс-маслёнка ГОСТ 19853-74 радиально на наружной поверхности корпуса, резьбовое и смазочное отверстия в корпусе и смазочное отверстие во втулке (solutions.md §12.11).",
+  "section": [
+    "Подшипниковые узлы"
+  ],
+  "standards": [
+    "ГОСТ 1978-81",
+    "ГОСТ 19853-74",
+    "ГОСТ 19257-73"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец корпуса"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "type",
+      "title": "Втулка",
+      "type": "table",
+      "options": [
+        "bushA",
+        "bushB"
+      ],
+      "labels": [
+        "Тип А — гладкая",
+        "Тип В — с буртиком"
+      ],
+      "default": "bushA"
+    },
+    {
+      "id": "lube",
+      "title": "Смазка через маслёнку",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "oiler",
+      "title": "Маслёнка",
+      "type": "list",
+      "options": [
+        "1",
+        "2"
+      ],
+      "labels": [
+        "Маслёнка 1 (M6×1)",
+        "Маслёнка 2 (M10×1)"
+      ],
+      "default": "1"
+    }
+  ],
+  "tables": [
+    {
+      "id": "bushA",
+      "title": "Втулка ГОСТ 1978, тип А",
+      "library": "gost-1978.bush-a"
+    },
+    {
+      "id": "bushB",
+      "title": "Втулка ГОСТ 1978, тип В",
+      "library": "gost-1978.bush-b"
+    },
+    {
+      "id": "oilers",
+      "title": "Маслёнка ГОСТ 19853, тип 1",
+      "library": "gost-19853-1.oiler"
+    },
+    {
+      "id": "drills",
+      "builtin": "tapDrills"
+    }
+  ],
+  "rules": [
+    {
+      "select": "c",
+      "table": "$type",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ],
+        [
+          "L",
+          "<=",
+          "face.depth"
+        ]
+      ],
+      "order": [
+        "L",
+        "desc"
+      ]
+    },
+    {
+      "let": "Lin",
+      "expr": "c.L"
+    },
+    {
+      "let": "Lin",
+      "expr": "c.L - c.b",
+      "when": [
+        [
+          "type",
+          "=",
+          "bushB"
+        ]
+      ]
+    },
+    {
+      "select": "o",
+      "table": "oilers",
+      "where": [
+        [
+          "pos",
+          "contains",
+          "1"
+        ]
+      ],
+      "when": [
+        [
+          "lube",
+          "=",
+          true
+        ],
+        [
+          "oiler",
+          "=",
+          "1"
+        ]
+      ]
+    },
+    {
+      "select": "o",
+      "table": "oilers",
+      "where": [
+        [
+          "pos",
+          "contains",
+          "2"
+        ]
+      ],
+      "when": [
+        [
+          "lube",
+          "=",
+          true
+        ],
+        [
+          "oiler",
+          "=",
+          "2"
+        ]
+      ]
+    },
+    {
+      "select": "t",
+      "table": "drills",
+      "where": [
+        [
+          "d",
+          "=",
+          "o.dt"
+        ],
+        [
+          "P",
+          "=",
+          "1 mm"
+        ]
+      ],
+      "when": [
+        [
+          "lube",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "R",
+      "expr": "face.outer",
+      "when": [
+        [
+          "lube",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "Lt",
+      "expr": "o.H - o.h + 2 mm",
+      "when": [
+        [
+          "lube",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "dh",
+      "expr": "0.5 * o.dt",
+      "when": [
+        [
+          "lube",
+          "=",
+          true
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "bore",
+      "type": "cut",
+      "title": "Отверстие под втулку",
+      "parts": "face",
+      "fit": "H7",
+      "tool": {
+        "revolve": [
+          [
+            "0 mm",
+            "-1 mm"
+          ],
+          [
+            "c.D / 2",
+            "-1 mm"
+          ],
+          [
+            "c.D / 2",
+            "Lin"
+          ],
+          [
+            "0 mm",
+            "Lin"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "oilThread",
+      "type": "cut",
+      "title": "Резьбовое отверстие под маслёнку",
+      "parts": "face",
+      "when": [
+        [
+          "lube",
+          "=",
+          true
+        ]
+      ],
+      "thread": {
+        "d": "o.dt",
+        "pitch": "1 mm",
+        "length": "Lt"
+      },
+      "tool": {
+        "disc": {
+          "center": [
+            "R - Lt / 2 + 0.5 mm",
+            "0 mm",
+            "Lin / 2"
+          ],
+          "radius": "t.drill / 2",
+          "width": "Lt + 1 mm",
+          "axis": "x"
+        }
+      }
+    },
+    {
+      "id": "oilHole",
+      "type": "cut",
+      "title": "Смазочное отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "lube",
+          "=",
+          true
+        ]
+      ],
+      "tool": {
+        "disc": {
+          "center": [
+            "(R - Lt + c.D / 2) / 2",
+            "0 mm",
+            "Lin / 2"
+          ],
+          "radius": "dh / 2",
+          "width": "R - Lt - c.D / 2 + 2 mm",
+          "axis": "x"
+        }
+      }
+    },
+    {
+      "id": "bush",
+      "type": "part",
+      "title": "Втулка",
+      "table": "$type",
+      "row": "c",
+      "z": "0 mm",
+      "direction": "in"
+    },
+    {
+      "id": "bushHole",
+      "type": "cut",
+      "title": "Смазочное отверстие втулки",
+      "parts": "output:bush",
+      "when": [
+        [
+          "lube",
+          "=",
+          true
+        ]
+      ],
+      "tool": {
+        "disc": {
+          "center": [
+            "(c.D + c.d) / 4",
+            "0 mm",
+            "Lin / 2"
+          ],
+          "radius": "dh / 2",
+          "width": "(c.D - c.d) / 2 + 2 mm",
+          "axis": "x"
+        }
+      }
+    },
+    {
+      "id": "oiler",
+      "type": "part",
+      "title": "Маслёнка",
+      "table": "oilers",
+      "row": "o",
+      "x": "R",
+      "z": "Lin / 2",
+      "direction": "x",
+      "when": [
+        [
+          "lube",
+          "=",
+          true
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 1978-81, ГОСТ 19853-74",
+      "table": "Таблицы втулок и маслёнок (пакеты библиотеки)",
+      "note": "d, D, L, b — из пакетов втулок; dt, H, h — маслёнки"
+    },
+    {
+      "standard": "Справочник Анурьева, т. II (2006)",
+      "table": "Глава 2, табл. 4 «Втулки подшипников скольжения металлические (по ГОСТ 1978-81)»",
+      "note": "наружный диаметр втулки D — r6, отверстие корпуса — H7 (система отверстия); смазочное отверстие 0,5·dt и глубина резьбового отверстия (хвостовик маслёнки + 2·P) — правило решения"
+    },
+    {
+      "standard": "ГОСТ 19257-73",
+      "table": "Свёрла под метрическую резьбу (hole-tables.json, tapDrills)",
+      "note": "сверло резьбы маслёнки с шагом 1"
+    }
+  ]
+}

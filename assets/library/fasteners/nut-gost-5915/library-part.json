@@ -29,6 +29,7 @@
   ],
   "defaultSize": "M10",
   "designation": "Гайка M{d}-6H.{pc} ГОСТ 5915-70",
+  "kind": "nut",
   "source": [
     {
       "standard": "ГОСТ 5915-70",

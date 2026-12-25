@@ -1,25 +1,39 @@
-// Main window: command ribbon (spec/app-ux.md §3).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "app/main_window.h"
+#include "app_view/selection_filter.h"
+#include "app_assembly/motion_panel_api.h"
 
 #include "app/document_hub.h"
 
 #include "app/part_tool.h"
-#include "api/sketch_ops.h"
-#include "app/scene_builder.h"
+#include "api_cam/cam.h"
+#include "api_sketch/sketch_ops.h"
+#include "app_view/scene.h"
 
-#include "app/constraint_commands.h"
-#include "app/hotkeys_table.h"
-#include "app/icons.h"
-#include "app/keys.h"
-#include "app/messages.h"
-#include "app/theme.h"
+#include "app_widgets/command_registry.h"
+#include "app_service/constraint_commands.h"
+#include "app_widgets/hotkeys_table.h"
+#include "app_widgets/icons.h"
+#include "app_widgets/keys.h"
+#include "app_widgets/messages.h"
+#include "app_widgets/theme.h"
 
+#include <QDockWidget>
 #include <QApplication>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
 
 #include "app/app_data.h"
+#include "api/core.h"
+#include "api_drawing/drawings.h"
+#include "api_elements/elements.h"
+#include "api_geometry/geometry.h"
+#include "api_sketch/sketch.h"
+#include "kernel/queries.h"
 #include <QActionGroup>
 #include <QCloseEvent>
 #include <QFileDialog>
@@ -50,8 +64,6 @@
 
 namespace construe::app {
 
-// Lays out the «Part» tab as the plain or the sheet ribbon (app-ux §2.3 «Two ribbons», FX8-SH-001): buttons in
-// the order of partRibbonLayout, separators between groups, the rest hidden.
 void MainWindow::arrangePartRibbon(bool sheet) {
     if (!partRibbon_) return;
     partRibbonSheet_ = sheet;
@@ -82,256 +94,325 @@ void MainWindow::arrangePartRibbon(bool sheet) {
         if (!shown.count(b)) b->hide();
 }
 
-void MainWindow::buildRibbon() {
-    // Ribbon buttons show an icon; the name and the hotkey are in the tooltip (app-ux §2.1).
-    static const std::map<QString, QString> keys = {
-        {"sketch", "Shift+S"}, {"extrude", "Shift+E"}, {"revolve", "Shift+W"}, {"fillet", "Shift+F"}, {"chamfer", "Shift+C"},
-        {"point", "P"}, {"line", "L"}, {"rectangle", "R"}, {"centerRectangle", "Shift+R"}, {"circle", "C"},
-        {"arc3", "A"}, {"arcCenter", "Shift+A"}, {"tangentArc", "T"}, {"trim", "M"}, {"project", "U"},
-        {"construction", "Q"}, {"dimension", "D"}, {"exitSketch", "Ctrl+Enter"}, {"showConstraints", "Shift+C"}, {"normalTo", "Ctrl+8"},
-        {"new", "Ctrl+N"}, {"open", "Ctrl+O"}, {"save", "Ctrl+S"}, {"undo", "Ctrl+Z"}, {"redo", "Ctrl+Y"}, {"rebuild", "Ctrl+Q"},
-        {"fit", "F"}, {"select", "Esc"}, {"selectAll", "Ctrl+A"}};
-    auto mk = [this](QWidget* page, QHBoxLayout* l, const QString& name, const QString& label, auto fn) {
-        auto* b = new QToolButton(page);
-        b->setObjectName("ribbon_" + name);
-        b->setText(label);
-        b->setIcon(commandIcon(name));
-        b->setIconSize(QSize(RIBBON_ICON_PX, RIBBON_ICON_PX));
-        b->setToolButtonStyle(b->icon().isNull() ? Qt::ToolButtonTextOnly : Qt::ToolButtonIconOnly);
-        const auto k = keys.find(name);
-        b->setToolTip(k == keys.end() ? label : label + " (" + k->second + ")");
-        b->setAutoRaise(true);
-        b->setMinimumSize(RIBBON_ICON_PX + 12, RIBBON_ICON_PX + 12);
-        connect(b, &QToolButton::clicked, this, fn);
-        l->addWidget(b);
-        buttons_[name] = b;
-        return b;
-    };
-    // An item of a ribbon button's arrow menu (FX12-DRW-006, FX12-DRW-008): the menu is created on the first item, the
-    // button gets the arrow (MenuButtonPopup: the main part keeps its own command).
-    auto addMenuItem = [this](QToolButton* b, const QString& menuName, const QString& name, const QString& label, auto fn) {
-        QMenu* m = b->menu();
-        if (!m) {
-            m = new QMenu(b);
-            m->setObjectName(menuName);
-            b->setMenu(m);
-            b->setPopupMode(QToolButton::MenuButtonPopup);
-            b->setMinimumSize(RIBBON_ICON_PX + 24, RIBBON_ICON_PX + 12);
+void MainWindow::setViewAnalysis(ViewAnalysis a) {
+    QVector3D pull(0, 1, 0);
+    std::set<std::string> bodies;
+    const bool assembly = api::core(model_->session()).document().document->active().isAssembly();
+    for (const PickTarget& t : view_->selection()) {
+        if (a == ViewAnalysis::Draft && (t.kind == PickTarget::Kind::Face || t.kind == PickTarget::Kind::Plane)) {
+            if (t.kind == PickTarget::Kind::Face) {
+                if (const auto ti = api_geometry::of(model_->session()).topologyInfo(t.name, api::StateRef::final());
+                    ti && ti->surface && ti->surface->kind == kernel::SurfaceInfo::Kind::Plane)
+                    pull = QVector3D(float(ti->surface->dir.x()), float(ti->surface->dir.y()), float(ti->surface->dir.z()));
+            } else {
+                for (const DrawPlane& pl : view_->planes())
+                    if (pl.id == t.name) pull = QVector3D(float(pl.frame.normal.x()), float(pl.frame.normal.y()), float(pl.frame.normal.z()));
+            }
         }
-        QAction* a = m->addAction(commandIcon(name), label);
-        a->setObjectName("tool_" + name);
-        connect(a, &QAction::triggered, this, fn);
-        toolVariants_[name] = a;
-        return a;
-    };
-    // Separator between button groups (app-ux §2.3, S1-UX-007).
-    auto sep = [](QWidget* page, QHBoxLayout* l) {
-        auto* f = new QFrame(page);
-        f->setObjectName("ribbonSeparator");
-        f->setFrameShape(QFrame::VLine);
-        f->setFrameShadow(QFrame::Sunken);
-        l->addSpacing(2);
-        l->addWidget(f);
-        l->addSpacing(2);
-    };
-    // Group buttons with variants (app-ux §2.3, S1-SK-020): the main part is the last chosen variant, the arrow is a menu.
-    struct Variant {
-        QString name, label;
-        std::function<void()> fn;
-    };
-    auto group = [&](QWidget* page, QHBoxLayout* lay, const QString& gname, const QString& glabel, const std::vector<Variant>& vs) {
-        auto* b = new QToolButton(page);
-        b->setObjectName("ribbon_" + gname);
-        b->setText(glabel);  // not shown (icon only); the command name for the help (§2.1б)
-        b->setToolButtonStyle(Qt::ToolButtonIconOnly);
-        b->setIconSize(QSize(RIBBON_ICON_PX, RIBBON_ICON_PX));
-        b->setAutoRaise(true);
-        b->setMinimumSize(RIBBON_ICON_PX + 24, RIBBON_ICON_PX + 12);
+        if (assembly && t.body.find('/') != std::string::npos) {
+            const std::string inst = t.body.substr(0, t.body.rfind('/'));
+            for (const DrawBody& b : view_->bodies())
+                if (b.mesh.bodyId.rfind(inst + "/", 0) == 0) bodies.insert(b.mesh.bodyId);
+        }
+    }
+    view_->setAnalysis(a, pull, std::move(bodies));
+    if (analysisActions_)
+        for (QAction* x : analysisActions_->actions()) {
+            const QSignalBlocker block(x);
+            x->setChecked(a != ViewAnalysis::None && x->objectName().endsWith(QString(analysisName(a)), Qt::CaseInsensitive));
+        }
+}
+
+namespace {
+
+const CommandSpec* ribbonSpec(const QString& object) { return commandSpec(object.toStdString()); }
+
+QAction* ribbonRegistryAction(QMenu* m, const QString& object, const QString& iconName) {
+    const CommandSpec* c = ribbonSpec(object);
+    QAction* a = m->addAction(commandIcon(iconName), c ? commandMenuText(*c) : object);
+    a->setObjectName(object);
+    if (c && *c->tip) {
+        a->setToolTip(commandTooltip(*c));
+        m->setToolTipsVisible(true);
+    }
+    return a;
+}
+
+void ribbonSeparator(QWidget* page, QHBoxLayout* l) {
+    auto* f = new QFrame(page);
+    f->setObjectName("ribbonSeparator");
+    f->setFrameShape(QFrame::VLine);
+    f->setFrameShadow(QFrame::Sunken);
+    l->addSpacing(2);
+    l->addWidget(f);
+    l->addSpacing(2);
+}
+
+}
+
+QToolButton* MainWindow::addRibbonButton(QWidget* page, QHBoxLayout* l, const QString& name, std::function<void()> fn) {
+    auto* b = new QToolButton(page);
+    b->setObjectName("ribbon_" + name);
+    const CommandSpec* c = ribbonSpec(b->objectName());
+    b->setText(c ? commandTitle(*c) : name);
+    b->setIcon(commandIcon(name));
+    b->setIconSize(QSize(RIBBON_ICON_PX, RIBBON_ICON_PX));
+    b->setToolButtonStyle(b->icon().isNull() ? Qt::ToolButtonTextOnly : Qt::ToolButtonIconOnly);
+    b->setToolTip(c ? commandTooltip(*c) : name);
+    b->setAutoRaise(true);
+    b->setMinimumSize(RIBBON_ICON_PX + 12, RIBBON_ICON_PX + 12);
+    connect(b, &QToolButton::clicked, this, std::move(fn));
+    l->addWidget(b);
+    buttons_[name] = b;
+    return b;
+}
+
+QAction* MainWindow::addRibbonMenuItem(QToolButton* b, const QString& menuName, const QString& name, std::function<void()> fn) {
+    QMenu* m = b->menu();
+    if (!m) {
+        m = new QMenu(b);
+        m->setObjectName(menuName);
+        b->setMenu(m);
         b->setPopupMode(QToolButton::MenuButtonPopup);
-        auto* menu = new QMenu(b);
-        menu->setObjectName(gname + "Menu");
-        auto show = [this, b, glabel](const Variant& v) {
-            b->setIcon(commandIcon(v.name));
-            const auto k = keys.find(v.name);
-            b->setToolTip(glabel + ": " + v.label + (k == keys.end() ? QString() : " (" + k->second + ")"));
-            b->setProperty("variant", v.name);
-        };
-        for (const Variant& v : vs) {
-            const auto k = keys.find(v.name);
-            QAction* a = menu->addAction(commandIcon(v.name), k == keys.end() ? v.label : v.label + " (" + k->second + ")");
-            a->setObjectName("tool_" + v.name);
-            connect(a, &QAction::triggered, this, [v, show] {
-                show(v);
-                v.fn();
-            });
-            toolVariants_[v.name] = a;
-        }
-        b->setMenu(menu);
-        show(vs.front());
-        groupDefaults_.push_back([show, first = vs.front()] { show(first); });
-        connect(b, &QToolButton::clicked, this, [this, b] {
-            if (QAction* a = toolVariant(b->property("variant").toString())) a->trigger();
-        });
-        lay->addWidget(b);
-        buttons_[gname] = b;
+        b->setMinimumSize(RIBBON_ICON_PX + 24, RIBBON_ICON_PX + 12);
+    }
+    QAction* a = ribbonRegistryAction(m, "tool_" + name, name);
+    connect(a, &QAction::triggered, this, std::move(fn));
+    toolVariants_[name] = a;
+    return a;
+}
+
+void MainWindow::addRibbonGroup(QWidget* page, QHBoxLayout* lay, const QString& gname, const std::vector<RibbonVariant>& vs) {
+    using Variant = RibbonVariant;
+    auto* b = new QToolButton(page);
+    b->setObjectName("ribbon_" + gname);
+    const CommandSpec* gc = ribbonSpec(b->objectName());
+    b->setText(gc ? commandTitle(*gc) : gname);
+    b->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    b->setIconSize(QSize(RIBBON_ICON_PX, RIBBON_ICON_PX));
+    b->setAutoRaise(true);
+    b->setMinimumSize(RIBBON_ICON_PX + 24, RIBBON_ICON_PX + 12);
+    b->setPopupMode(QToolButton::MenuButtonPopup);
+    auto* menu = new QMenu(b);
+    menu->setObjectName(gname + "Menu");
+    auto show = [b](const Variant& v) {
+        b->setIcon(commandIcon(v.name));
+        const CommandSpec* c = ribbonSpec("tool_" + v.name);
+        b->setToolTip(c ? (!commandEffectiveKey(*c).isEmpty() ? commandFullTitle(*c) + " (" + commandKeyLabel(*c) + ")" : commandFullTitle(*c)) : v.name);
+        b->setProperty("baseToolTip", b->toolTip());
+        b->setProperty("variant", v.name);
     };
-    // «Part» tab: all buttons are created once; arrangePartRibbon() lays out the plain or the sheet ribbon
-    // (app-ux §2.3 «Two ribbons», FX8-SH-001) — the buttons of the other ribbon are hidden.
+    for (const Variant& v : vs) {
+        QAction* a = ribbonRegistryAction(menu, "tool_" + v.name, v.name);
+        connect(a, &QAction::triggered, this, [v, show] {
+            show(v);
+            v.fn();
+        });
+        toolVariants_[v.name] = a;
+    }
+    b->setMenu(menu);
+    show(vs.front());
+    groupDefaults_.push_back([show, first = vs.front()] { show(first); });
+    connect(b, &QToolButton::clicked, this, [this, b] {
+        if (QAction* a = toolVariant(b->property("variant").toString())) a->trigger();
+    });
+    lay->addWidget(b);
+    buttons_[gname] = b;
+}
+
+QWidget* MainWindow::buildPartRibbon() {
     auto* part = new QWidget;
     part->setObjectName("partRibbonPage");
     auto* pl = new QHBoxLayout(part);
     pl->setContentsMargins(4, 2, 4, 2);
     partRibbon_ = pl;
-    mk(part, pl, "sketch", txt("ui.common.sketch"), [this] { cmdSketch(); });
-    // Reference geometry (§5.3а): group buttons «Plane ▾» and «Axis ▾».
-    group(part, pl, "refPlaneGroup", txt("ui.common.plane"),
-             {{"planeOffset", txt("ui.common.offset2"), [this] { cmdRefGeom(true, "offset"); }},
-              {"planeAngle", txt("ui.common.atAngle"), [this] { cmdRefGeom(true, "angle"); }},
-              {"planeThreePoints", txt("ui.common.throughThreePoints"), [this] { cmdRefGeom(true, "threePoints"); }},
-              {"planeMid", txt("ui.common.midplane"), [this] { cmdRefGeom(true, "mid"); }}});
-    group(part, pl, "refAxisGroup", txt("ui.common.axis"),
-             {{"axisTwoPoints", txt("ui.common.throughTwoPoints"), [this] { cmdRefGeom(false, "twoPoints"); }},
-              {"axisEdge", txt("ui.common.alongEdge"), [this] { cmdRefGeom(false, "edge"); }},
-              {"axisFace", txt("ui.common.faceAxis"), [this] { cmdRefGeom(false, "face"); }},
-              {"axisPlanes", txt("ui.common.intersectionOfPlanes"), [this] { cmdRefGeom(false, "planes"); }}});
-    mk(part, pl, "extrude", txt("ui.common.extrude"), [this] { cmdExtrude(); });
-    mk(part, pl, "revolve", txt("ui.common.revolve"), [this] { cmdRevolve(); });
-    // Rarer tools — in the menus of the group buttons (FX8-RB-001).
-    group(part, pl, "sweepGroup", txt("ui.common.sweep"),
-          {{"sweep", txt("ui.common.sweep"), [this] { startFeature(sweep_); }},
-           {"coil", txt("ui.ribbon.coilCustomThread"), [this] { cmdCoil(); }}});  // FX7-PT-004
-    group(part, pl, "loftGroup", txt("ui.common.loft"),
-          {{"loft", txt("ui.common.loft"), [this] { cmdLoft(); }}, {"draft", txt("ui.common.draft"), [this] { cmdDraft(); }}});
-    group(part, pl, "threadGroup", txt("ui.common.thread"),
-          {{"thread", txt("ui.common.thread"), [this] { cmdThread(); }}, {"hole", txt("ui.common.hole"), [this] { cmdHole(); }}});
-    mk(part, pl, "gear", txt("ui.common.gearRim"), [this] { cmdGear(); })  // S6-GEAR-002
-        ->setToolTip(txt("ui.ribbon.gearRimSpurInvoluteRim"));
-    mk(part, pl, "fillet", txt("ui.common.fillet"), [this] { cmdEdgeFeature(true); });
-    mk(part, pl, "chamfer", txt("ui.common.chamfer"), [this] { cmdEdgeFeature(false); });
-    mk(part, pl, "shell", txt("ui.common.shell"), [this] { cmdShell(); });
-    group(part, pl, "patternGroup", txt("ui.common.pattern"),
-          {{"patternLinear", txt("ui.common.linear"), [this] { cmdPattern(pattern_, "linear"); }},
-           {"patternCircular", txt("ui.common.circular"), [this] { cmdPattern(pattern_, "circular"); }}});
-    mk(part, pl, "mirrorFeature", txt("ui.common.mirror"), [this] { cmdPattern(mirror_, "linear"); });
-    // Sheet metal (§2.3, §5.3к, S5-SHEET-*, S5-FLAT-001): on the sheet ribbon — separate buttons (FX8-SH-002).
-    mk(part, pl, "sheetMetal", txt("ui.common.sheetMetalPart"), [this] { cmdSheetMetal(); })
-        ->setToolTip(txt("ui.ribbon.sheetMetalPartSheetParameters"));
-    mk(part, pl, "sheetWall", txt("ui.common.baseWall"), [this] { startFeature(sheetWall_); });
-    mk(part, pl, "sheetFlange", txt("ui.common.flange"), [this] { cmdSheetFlange(); });
-    mk(part, pl, "sheetBend", txt("ui.common.bendOnLine"), [this] { startFeature(sheetBend_); });
-    mk(part, pl, "sheetCut", txt("ui.common.sheetCut"), [this] { startFeature(sheetCut_); });
-    mk(part, pl, "sheetUnfold", txt("ui.common.unfold"), [this] { cmdSheetUnfold(); })->setCheckable(true);
-    mk(part, pl, "section", txt("ui.common.section"), [this] { cmdSection(); });
-    mk(part, pl, "measure", txt("ui.ribbon.measure"), [this] { cmdMeasure(); })->setToolTip(txt("ui.ribbon.measureTip"));  // FX10-MEAS-001
-    // Technical requirements / PMI (§2.3, §5.12, S3-PMI-001…003); «Roughness of other surfaces» — in «Roughness ▾»
-    // (FX8-RB-001, FX5-PMI-001).
-    group(part, pl, "roughnessGroup", txt("ui.common.roughness"),
-          {{"pmiRoughness", txt("ui.common.roughness"), [this] { cmdAnnotation("roughness"); }},
-           {"pmiRest", txt("ui.ribbon.roughnessOfOtherSurfaces"), [this] { cmdRestRoughness(); }}});
-    // «Size tolerance» is gone — a tolerance is part of the dimension (FX12-PMI-004); «Datum» is a variant of «Geometric
-    // tolerance ▾» (FX12-PMI-005).
-    group(part, pl, "geometricGroup", txt("ui.ribbon.geometricTolerance"),
-          {{"pmiGeometric", txt("ui.ribbon.geometricTolerance"), [this] { cmdAnnotation("geometric"); }},
-           {"pmiDatum", txt("ui.common.datum"), [this] { cmdAnnotation("datum"); }}});
+    addRibbonButton(part, pl, "sketch", [this] { cmdSketch(); });
+    addRibbonButton(part, pl, "sketch3d", [this] { cmdSketch3d(); });
+    addRibbonButton(part, pl, "importVectors", [this] { cmdImportVectors(); });
+    addRibbonGroup(part, pl, "refPlaneGroup",
+             {{"planeAuto", [this] { cmdRefGeom(true, "auto"); }},
+              {"planeOffset", [this] { cmdRefGeom(true, "offset"); }},
+              {"planeAngle", [this] { cmdRefGeom(true, "angle"); }},
+              {"planeThreePoints", [this] { cmdRefGeom(true, "threePoints"); }},
+              {"planeMid", [this] { cmdRefGeom(true, "mid"); }},
+              {"planeNormalToCurve", [this] { cmdRefGeom(true, "normalToCurve"); }}});
+    addRibbonGroup(part, pl, "refAxisGroup",
+             {{"axisAuto", [this] { cmdRefGeom(false, "auto"); }},
+              {"axisTwoPoints", [this] { cmdRefGeom(false, "twoPoints"); }},
+              {"axisEdge", [this] { cmdRefGeom(false, "edge"); }},
+              {"axisFace", [this] { cmdRefGeom(false, "face"); }},
+              {"axisPlanes", [this] { cmdRefGeom(false, "planes"); }},
+              {"csys", [this] { cmdCsys(); }},
+              {"refPoint", [this] { cmdPoint(); }},
+              {"paramCurve", [this] { cmdParam(false); }},
+              {"paramSurface", [this] { cmdParam(true); }}});
+    addRibbonButton(part, pl, "extrude", [this] { cmdExtrude(); });
+    addRibbonButton(part, pl, "revolve", [this] { cmdRevolve(); });
+    addRibbonButton(part, pl, "sweep", [this] { startFeature(sweep_); });
+    addRibbonGroup(part, pl, "loftGroup",
+          {{"loft", [this] { cmdLoft(); }}, {"draft", [this] { cmdDraft(); }}});
+    addRibbonGroup(part, pl, "threadGroup",
+          {{"thread", [this] { cmdThread(); }}, {"hole", [this] { cmdHole(); }}});
+    addRibbonButton(part, pl, "gear", [this] { cmdGear(); });
+    addRibbonButton(part, pl, "pulleyGroove", [this] { cmdPulleyGroove(); });
+    addRibbonButton(part, pl, "freeform", [this] { cmdFreeform(); });
+    addRibbonButton(part, pl, "fillet", [this] { cmdEdgeFeature(true); });
+    addRibbonButton(part, pl, "chamfer", [this] { cmdEdgeFeature(false); });
+    addRibbonButton(part, pl, "sheetRoundAll", [this] { cmdSheetRoundAll(); });
+    addRibbonButton(part, pl, "shell", [this] { cmdShell(); });
+    addRibbonButton(part, pl, "rib", [this] { startFeature(rib_); });
+    addRibbonButton(part, pl, "thicken", [this] { cmdSheetOp(thicken_); });
+    addRibbonButton(part, pl, "surfaceTrim", [this] { cmdSheetOp(surfaceTrim_); });
+    addRibbonGroup(part, pl, "patternGroup",
+          {{"patternLinear", [this] { cmdPattern(pattern_, "linear"); }},
+           {"patternCircular", [this] { cmdPattern(pattern_, "circular"); }}});
+    addRibbonButton(part, pl, "mirrorFeature", [this] { cmdPattern(mirror_, "linear"); });
+    addRibbonButton(part, pl, "sheetMetal", [this] { cmdSheetMetal(); });
+    auto* wall = addRibbonButton(part, pl, "sheetWall", [this] { startFeature(sheetWall_); });
+    addRibbonMenuItem(wall, "sheetWallMenu", "sheetLoft", [this] { cmdSheetLoft(); });
+    auto* flange = addRibbonButton(part, pl, "sheetFlange", [this] { cmdSheetFlange(false); });
+    addRibbonMenuItem(flange, "sheetFlangeMenu", "sheetHem", [this] { cmdSheetFlange(true); });
+    addRibbonMenuItem(flange, "sheetFlangeMenu", "sheetCorner", [this] { cmdSheetCorner(); });
+    auto* bend = addRibbonButton(part, pl, "sheetBend", [this] {
+        sheetBend_->setJogMode(false);
+        startFeature(sheetBend_);
+    });
+    addRibbonMenuItem(bend, "sheetBendMenu", "sheetJog", [this] { cmdSheetJog(); });
+    auto* cut = addRibbonButton(part, pl, "sheetCut", [this] { startFeature(sheetCut_); });
+    addRibbonMenuItem(cut, "sheetCutMenu", "sheetForm", [this] { startFeature(sheetForm_); });
+    addRibbonMenuItem(cut, "sheetCutMenu", "sheetFlatCut", [this] { cmdSheetFlatCut(); });
+    addRibbonButton(part, pl, "sheetUnfold", [this] { cmdSheetUnfold(); })->setCheckable(true);
+    addRibbonButton(part, pl, "section", [this] { cmdSection(); });
+    addRibbonButton(part, pl, "measure", [this] { cmdMeasure(); });
+    addRibbonGroup(part, pl, "roughnessGroup",
+          {{"pmiRoughness", [this] { cmdAnnotation("roughness"); }},
+           {"pmiRest", [this] { cmdRestRoughness(); }}});
+    addRibbonGroup(part, pl, "geometricGroup",
+          {{"pmiGeometric", [this] { cmdAnnotation("geometric"); }},
+           {"pmiDatum", [this] { cmdAnnotation("datum"); }}});
     arrangePartRibbon(false);
+    return part;
+}
+
+QWidget* MainWindow::buildSketchRibbon() {
     auto* sk = new QWidget;
     auto* sl = new QHBoxLayout(sk);
     sl->setContentsMargins(4, 2, 4, 2);
-    // «Sketch» tab (§2.3): there is no «Sketch» button (FX1-UI-002); the first is «Select ▾», the
-    // default mode, with «Select all» in its menu), next to «Construction
-    // geometry» and «Trim» (FX1-UI-005).
-    auto* sel = mk(sk, sl, "select", txt("ui.ribbon.select"), [this] { sketch_->setTool(SketchEditor::Tool::Select); });
+    auto* sel = addRibbonButton(sk, sl, "select", [this] { sketch_->setTool(SketchEditor::Tool::Select); });
     {
         auto* selMenu = new QMenu(sel);
         selMenu->setObjectName("selectMenu");
-        QAction* all = selMenu->addAction(commandIcon("selectAll"), txt("ui.ribbon.selectAllCtrlA"));
-        all->setObjectName("tool_selectAll");
+        QAction* all = ribbonRegistryAction(selMenu, "tool_selectAll", "selectAll");
         connect(all, &QAction::triggered, this, [this] { sketch_->selectAll(); });
         toolVariants_["selectAll"] = all;
         sel->setMenu(selMenu);
         sel->setPopupMode(QToolButton::MenuButtonPopup);
         sel->setMinimumSize(RIBBON_ICON_PX + 24, RIBBON_ICON_PX + 12);
     }
-    // «Construction geometry» (§2.3, §6.3, FX7-SK-001) — the single construction toggle:
-    // new elements are construction ones, a click toggles an element, duplicates merge.
-    mk(sk, sl, "construction", txt("ui.ribbon.constructionGeometry"), [this] { sketch_->toggleConstruction(); });
-    mk(sk, sl, "trim", txt("ui.ribbon.trim"), [this] { sketch_->setTool(SketchEditor::Tool::Trim); });
-    sep(sk, sl);
-    mk(sk, sl, "point", txt("ui.common.point2"), [this] { sketch_->setTool(SketchEditor::Tool::Point); });
-    mk(sk, sl, "line", txt("ui.common.line2"), [this] { sketch_->setTool(SketchEditor::Tool::Line); });
-    mk(sk, sl, "centerline", txt("ui.ribbon.centerline"), [this] { sketch_->setCenterlineTool(); });
-    group(sk, sl, "rectangleGroup", txt("ui.ribbon.rectangle"),
-          {{"rectangle", txt("ui.ribbon.byCorners"), [this] { sketch_->setTool(SketchEditor::Tool::Rectangle); }},
-           {"centerRectangle", txt("ui.ribbon.fromCenter"), [this] { sketch_->setTool(SketchEditor::Tool::CenterRectangle); }}});
-    group(sk, sl, "polygonGroup", txt("ui.ribbon.primitives"),  // S4-SKT-003: linked groups polygon, star
-          {{"polygonInscribed", txt("ui.ribbon.inscribedNGonByVertex"), [this] { sketch_->setPolygonTool(true); }},
-           {"polygonCircumscribed", txt("ui.ribbon.circumscribedNGonBySide"), [this] { sketch_->setPolygonTool(false); }},
-           {"star", txt("ui.common.star"), [this] { sketch_->setTool(SketchEditor::Tool::Star); }}});
-    group(sk, sl, "circleGroup", txt("ui.common.circle2"),
-          {{"circle", txt("ui.ribbon.byCenter"), [this] { sketch_->setTool(SketchEditor::Tool::Circle); }},
-           {"circle3", txt("ui.ribbon.by3Points"), [this] { sketch_->setTool(SketchEditor::Tool::Circle3); }},
-           {"ellipse", txt("ui.common.ellipse"), [this] { sketch_->setTool(SketchEditor::Tool::Ellipse); }}});  // S4-SKT-004
-    // «Arc ▾»: the tangent arc is the first variant and the default (FX10-SK-006).
-    group(sk, sl, "arcGroup", txt("ui.common.arc"),
-          {{"tangentArc", txt("ui.ribbon.tangent"), [this] { sketch_->startTangentArc(); }},
-           {"arc3", txt("ui.ribbon.by3Points"), [this] { sketch_->setTool(SketchEditor::Tool::Arc3); }},
-           {"arcCenter", txt("ui.ribbon.fromCenter"), [this] { sketch_->setTool(SketchEditor::Tool::ArcCenter); }}});
-    group(sk, sl, "splineGroup", txt("ui.common.spline"),  // S4A-SPL-001
-          {{"splineControl", txt("ui.ribbon.byControlPoints"), [this] { sketch_->setTool(SketchEditor::Tool::SplineControl); }},
-           {"splineThrough", txt("ui.ribbon.throughPoints"), [this] { sketch_->setTool(SketchEditor::Tool::SplineThrough); }}});
-    mk(sk, sl, "text", txt("ui.ribbon.text"), [this] { sketch_->setTool(SketchEditor::Tool::Text); });  // S2-SK-013, §6.11в
-    group(sk, sl, "sketchFilletGroup", txt("ui.common.fillet"),
-          {{"sketchFillet", txt("ui.common.fillet"), [this] { sketch_->setTool(SketchEditor::Tool::SketchFillet); }},
-           {"sketchChamfer", txt("ui.common.chamfer"), [this] { sketch_->setTool(SketchEditor::Tool::SketchChamfer); }}});
-    mk(sk, sl, "offset", txt("ui.common.offset"), [this] { sketch_->startOffset(); });
-    // Sketch pattern and «Unlink» (§2.3, §6.3; S4-SKT-001, -002, -005).
-    group(sk, sl, "sketchPatternGroup", txt("ui.common.pattern"),
-          {{"sketchPatternLinear", txt("ui.common.linearPattern"), [this] { sketch_->startPattern(false); }},
-           {"sketchPatternCircular", txt("ui.common.circularPattern"), [this] { sketch_->startPattern(true); }}});
-    // «Unlink pattern/primitive» (FX7-SK-015, FX8-SK-008): an item of the «Pattern ▾» menu
-    // after a separator (not a variant: the main part of the button stays), with an explaining tooltip; available only
-    // with a pattern / primitive element selected (§7.5).
+    addRibbonButton(sk, sl, "construction", [this] { sketch_->toggleConstruction(); });
+    {
+        auto* trim = addRibbonButton(sk, sl, "trim", [this] { sketch_->setTool(SketchEditor::Tool::Trim); });
+        auto* trimMenu = new QMenu(trim);
+        trimMenu->setObjectName("trimMenu");
+        const std::pair<const char*, std::function<void()>> items[] = {
+            {"extend", [this] { sketch_->startExtend(); }},
+            {"split", [this] { sketch_->setTool(SketchEditor::Tool::Split); }},
+            {"splitAll", [this] { sketch_->splitSelectionAtIntersections(); }},
+            {"corner", [this] { sketch_->startCorner(); }}};
+        for (const auto& [name, fn] : items) {
+            QAction* a = ribbonRegistryAction(trimMenu, QString("tool_") + name, name);
+            connect(a, &QAction::triggered, this, fn);
+            toolVariants_[name] = a;
+        }
+        trim->setMenu(trimMenu);
+        trim->setPopupMode(QToolButton::MenuButtonPopup);
+        trim->setMinimumSize(RIBBON_ICON_PX + 24, RIBBON_ICON_PX + 12);
+    }
+    ribbonSeparator(sk, sl);
+    addRibbonButton(sk, sl, "point", [this] { sketch_->setTool(SketchEditor::Tool::Point); });
+    addRibbonButton(sk, sl, "line", [this] { sketch_->setTool(SketchEditor::Tool::Line); });
+    addRibbonButton(sk, sl, "centerline", [this] { sketch_->setCenterlineTool(); });
+    addRibbonGroup(sk, sl, "arcGroup",
+          {{"tangentArc", [this] { sketch_->startTangentArc(); }},
+           {"arc3", [this] { sketch_->setTool(SketchEditor::Tool::Arc3); }},
+           {"arcCenter", [this] { sketch_->setTool(SketchEditor::Tool::ArcCenter); }}});
+    addRibbonGroup(sk, sl, "circleGroup",
+          {{"circle", [this] { sketch_->setTool(SketchEditor::Tool::Circle); }},
+           {"circle3", [this] { sketch_->setTool(SketchEditor::Tool::Circle3); }},
+           {"ellipse", [this] { sketch_->setTool(SketchEditor::Tool::Ellipse); }},
+           {"ellipseArc", [this] { sketch_->setTool(SketchEditor::Tool::EllipseArc); }}});
+    addRibbonGroup(sk, sl, "rectangleGroup",
+          {{"rectangle", [this] { sketch_->setTool(SketchEditor::Tool::Rectangle); }},
+           {"centerRectangle", [this] { sketch_->setTool(SketchEditor::Tool::CenterRectangle); }}});
+    addRibbonGroup(sk, sl, "polygonGroup",
+          {{"polygonInscribed", [this] { sketch_->setPolygonTool(true); }},
+           {"polygonCircumscribed", [this] { sketch_->setPolygonTool(false); }},
+           {"star", [this] { sketch_->setTool(SketchEditor::Tool::Star); }},
+           {"slotCenters", [this] { sketch_->setSlotTool(SketchEditor::SlotMode::Centers); }},
+           {"slotCenter", [this] { sketch_->setSlotTool(SketchEditor::SlotMode::Center); }},
+           {"slotArc", [this] { sketch_->setSlotTool(SketchEditor::SlotMode::Arc); }}});
+    addRibbonGroup(sk, sl, "splineGroup",
+          {{"splineControl", [this] { sketch_->setTool(SketchEditor::Tool::SplineControl); }},
+           {"splineThrough", [this] { sketch_->setTool(SketchEditor::Tool::SplineThrough); }},
+           {"formulaCurve", [this] { sketch_->startFormulaCurve(); }}});
+    addRibbonButton(sk, sl, "text", [this] { sketch_->setTool(SketchEditor::Tool::Text); });
+    addRibbonGroup(sk, sl, "sketchFilletGroup",
+          {{"sketchFillet", [this] { sketch_->startCornerTool(SketchEditor::Tool::SketchFillet); }},
+           {"sketchChamfer", [this] { sketch_->startCornerTool(SketchEditor::Tool::SketchChamfer); }}});
+    addRibbonButton(sk, sl, "offset", [this] { sketch_->startOffset(); });
+    addRibbonGroup(sk, sl, "sketchPatternGroup",
+          {{"sketchPatternLinear", [this] { sketch_->startPattern(false); }},
+           {"sketchPatternCircular", [this] { sketch_->startPattern(true); }}});
     if (QToolButton* pg = buttons_["sketchPatternGroup"]) {
         pg->menu()->addSeparator();
-        QAction* unlink = pg->menu()->addAction(commandIcon("sketchUnlink"), txt("ui.ribbon.unlinkPatternPrimitive"));
-        unlink->setObjectName("tool_sketchUnlink");
-        unlink->setToolTip(text("ui.sketchUnlink.tooltip"));
-        pg->menu()->setToolTipsVisible(true);
+        QAction* unlink = ribbonRegistryAction(pg->menu(), "tool_sketchUnlink", "sketchUnlink");
         connect(unlink, &QAction::triggered, this, [this] { sketch_->unlinkSelection(); });
         toolVariants_["sketchUnlink"] = unlink;
     }
-    // «Mirror» — next to «Pattern ▾» (§2.3, FX8-SK-009).
-    mk(sk, sl, "mirror", txt("ui.common.mirror"), [this] { sketch_->startMirror(); });
-    mk(sk, sl, "project", txt("ui.common.project"), [this] { sketch_->setTool(SketchEditor::Tool::Project); });
-    // No «Pierce» button (FX9-SK-008): the point tool snaps to the piercing point itself.
-    sep(sk, sl);
-    // «Dimension ▾» (§2.3, FX7-SK-013): the main part is the tool, the menu — «Dimension main geometry» and
-    // «Dimension all, including splines» (S2-SK-011, S4-WEAK-004, §6.9а).
+    addRibbonButton(sk, sl, "mirror", [this] { sketch_->startMirror(); });
+    addRibbonGroup(sk, sl, "sketchTransformGroup",
+          {{"sketchMove", [this] { sketch_->setTool(SketchEditor::Tool::Move); }},
+           {"sketchRotate", [this] { sketch_->setTool(SketchEditor::Tool::Rotate); }},
+           {"sketchCopy", [this] { sketch_->setTool(SketchEditor::Tool::Copy); }},
+           {"sketchScale", [this] { sketch_->setTool(SketchEditor::Tool::Scale); }}});
+    addRibbonButton(sk, sl, "project", [this] { sketch_->setTool(SketchEditor::Tool::Project); });
+    ribbonSeparator(sk, sl);
     {
-        auto* dim = mk(sk, sl, "dimension", txt("ui.common.dimension"), [this] { sketch_->setTool(SketchEditor::Tool::Dimension); });
+        auto* dim = addRibbonButton(sk, sl, "dimension", [this] { sketch_->startDimensionFromSelection(); });
         auto* dimMenu = new QMenu(dim);
         dimMenu->setObjectName("dimensionToolMenu");
         auto fullyDefine = [this](bool splines) {
-            auto r = model_->session().sketchFullyDefine(sketch_->dimensionLabelLayout(), splines);  // label layout — FX4-SK-001
-            if (!r) showToast(errorText(r.error()), true);
+            auto r = api_sketch::of(model_->session()).sketchFullyDefine(sketch_->dimensionLabelLayout(), splines);
+            if (!r) feedback_->fail(r.error());
             else if (r->empty()) showToast(text("ui.fullyDefine.none"));
             else showToast(text("ui.fullyDefine.done", {{"count", QString::number(r->size())}}));
             sketch_->refresh();
-            sketch_->setTool(SketchEditor::Tool::Select);  // after the command — «Select» (FX1-SKI-007)
+            sketch_->setTool(SketchEditor::Tool::Select);
         };
-        for (const auto& [name, label, splines] : {std::tuple<const char*, const char*, bool>{"fullyDefine", txt("ui.ribbon.dimensionMainGeometry"), false},
-                                                   {"fullyDefineAll", txt("ui.ribbon.dimensionAllIncludingSplines"), true}}) {
-            QAction* a = dimMenu->addAction(commandIcon("fullyDefine"), label);
-            a->setObjectName(QString("tool_") + name);
+        for (const auto& [name, splines] : {std::pair<const char*, bool>{"fullyDefine", false}, {"fullyDefineAll", true}}) {
+            QAction* a = ribbonRegistryAction(dimMenu, QString("tool_") + name, "fullyDefine");
             connect(a, &QAction::triggered, this, [fullyDefine, splines = splines] { fullyDefine(splines); });
             toolVariants_[name] = a;
         }
+        dimMenu->addSeparator();
+        QAction* under = ribbonRegistryAction(dimMenu, "tool_sketchUnderlay", "sketchUnderlay");
+        connect(under, &QAction::triggered, this, &MainWindow::openUnderlayPanel);
+        toolVariants_["sketchUnderlay"] = under;
+        QAction* vec = ribbonRegistryAction(dimMenu, "tool_sketchImportVectors", "importVectors");
+        connect(vec, &QAction::triggered, this, &MainWindow::openVectorImportPanel);
+        toolVariants_["sketchImportVectors"] = vec;
+        dimMenu->addSeparator();
+        QAction* grid = ribbonRegistryAction(dimMenu, "tool_sketchGrid", "sketchGrid");
+        grid->setCheckable(true);
+        grid->setToolTip(grid->text() + QString::fromUtf8(" — ") + txt("ui.ribbon.sketchGridTip"));
+        dimMenu->setToolTipsVisible(true);
+        connect(grid, &QAction::triggered, this, [this] { sketch_->setGridOn(!sketch_->gridOn()); });
+        toolVariants_["sketchGrid"] = grid;
         dim->setMenu(dimMenu);
         dim->setPopupMode(QToolButton::MenuButtonPopup);
         dim->setMinimumSize(RIBBON_ICON_PX + 24, RIBBON_ICON_PX + 12);
     }
-    // Constraints ▾ (§2.3): all geometric constraints of §6.8 — applied to the selection or "command → pick".
-    auto* consBtn = mk(sk, sl, "constraints", txt("ui.ribbon.constraints"), [this] {
+    auto* consBtn = addRibbonButton(sk, sl, "constraints", [this] {
         if (auto* b = buttons_["constraints"]; b && b->menu()) b->showMenu();
     });
     auto* consMenu = new QMenu(consBtn);
@@ -341,260 +422,338 @@ void MainWindow::buildRibbon() {
         a->setObjectName("actionConstraint_" + c.type);
         connect(a, &QAction::triggered, this, [this, t = c.type.toStdString()] { sketch_->applyConstraint(t); });
     }
-    // «Show constraints» (Shift+C) — the last item, after a separator (FX7-SK-014).
     consMenu->addSeparator();
-    QAction* show = consMenu->addAction(commandIcon("showConstraints"), txt("ui.ribbon.showConstraintsShiftC"));
-    show->setObjectName("tool_showConstraints");
+    QAction* show = ribbonRegistryAction(consMenu, "tool_showConstraints", "showConstraints");
     show->setCheckable(true);
     show->setChecked(true);
     connect(show, &QAction::triggered, this, [this] { sketch_->setConstraintsShown(!sketch_->constraintsShown()); });
     toolVariants_["showConstraints"] = show;
     consBtn->setMenu(consMenu);
     consBtn->setPopupMode(QToolButton::InstantPopup);
-    // Tool buttons have a pressed state (§2.3, FX1-UI-003): a click would toggle it by itself, so after the
-    // command the state is synced with the sketch editor.
     for (const QString& n : sketchToolButtonNames()) {
         buttons_[n]->setCheckable(true);
         connect(buttons_[n], &QToolButton::clicked, this, [this] { syncSketchToolButtons(); });
     }
     sl->addStretch(1);
-    auto* exit = mk(sk, sl, "exitSketch", txt("ui.ribbon.exitSketch"), [this] { cmdExitSketch(); });
+    auto* exit = addRibbonButton(sk, sl, "exitSketch", [this] { cmdExitSketch(); });
     QFont f = exit->font();
     f.setBold(true);
     exit->setFont(f);
-    ribbon_->addTab(part, txt("ui.common.part"));
-    ribbon_->addTab(sk, txt("ui.common.sketch"));
-    // «Assembly» tab (§8а): «Insert ▾» lists document objects that can be inserted into the
-    // active assembly.
+    return sk;
+}
+
+void MainWindow::buildAssemblyRibbon() {
     auto* asmTab = new QWidget;
     auto* al = new QHBoxLayout(asmTab);
     al->setContentsMargins(4, 2, 4, 2);
-    auto* insertBtn = mk(asmTab, al, "insert", txt("ui.common.insert"), [this] {
+    auto* insertBtn = addRibbonButton(asmTab, al, "insert", [this] {
         if (auto* b = buttons_["insert"]; b && b->menu()) b->showMenu();
     });
     insertMenu_ = new QMenu(insertBtn);
     insertMenu_->setObjectName("insertMenu");
     insertBtn->setMenu(insertMenu_);
     insertBtn->setPopupMode(QToolButton::InstantPopup);
-    mk(asmTab, al, "mate", txt("ui.common.mate"), [this] { cmdMate(); });  // M16; right after «Insert» (FX9-ASM-004)
-    sep(asmTab, al);
-    // Assembly reference geometry and sketches (S2-ASM-012): the plane and axis mode is chosen in the panel.
-    mk(asmTab, al, "asmSketch", txt("ui.common.sketch"), [this] { cmdSketch(); });
-    mk(asmTab, al, "asmPlane", txt("ui.common.plane"), [this] { cmdRefGeom(true, "offset"); });
-    mk(asmTab, al, "asmAxis", txt("ui.common.axis"), [this] { cmdRefGeom(false, "twoPoints"); });
-    // Assembly cut and hole (S5-AFEAT-001, S5-AFEAT-002): the extrude and hole panels in the assembly mode.
-    mk(asmTab, al, "asmCut", txt("ui.common.cut"), [this] { cmdExtrude(); });
-    mk(asmTab, al, "asmHole", txt("ui.common.hole"), [this] { cmdHole(); });
-    mk(asmTab, al, "asmSolution", txt("ui.ribbon.connection"), [this] { cmdSolution(); });  // the connection wizard (§8д, S6-SOL-002)
-    sep(asmTab, al);
-    mk(asmTab, al, "weld", txt("ui.common.weld"), [this] { cmdWeld(); });  // S5-WELD-001
-    mk(asmTab, al, "interference", txt("ui.common.interference"), [this] { cmdInterference(); });  // M17
-    mk(asmTab, al, "sectionAsm", txt("ui.common.section"), [this] { cmdSection(); });  // S2-VIEW-003
-    mk(asmTab, al, "asmPattern", txt("ui.common.pattern"), [this] { cmdInstancePattern(); });  // FX7-ASM-007
-    // Technical requirements on instance faces (FX12-PMI-003): «Roughness» and «Geometric tolerance ▾» with «Datum»
-    // (FX12-PMI-005) — the same commands as on the part ribbon.
-    mk(asmTab, al, "asmRoughness", txt("ui.common.roughness"), [this] { cmdAnnotation("roughness"); });
-    group(asmTab, al, "asmGeometricGroup", txt("ui.ribbon.geometricTolerance"),
-          {{"asmPmiGeometric", txt("ui.ribbon.geometricTolerance"), [this] { cmdAnnotation("geometric"); }},
-           {"asmPmiDatum", txt("ui.common.datum"), [this] { cmdAnnotation("datum"); }}});
-    // Exploded view (FX7-ASM-005): a toggle; «Explode again» — the automatic explosion anew, an item
-    // of the button's arrow menu (FX8-ASM-006: no separate ribbon button).
+    addRibbonButton(asmTab, al, "mate", [this] { cmdMate(); });
+    ribbonSeparator(asmTab, al);
+    addRibbonButton(asmTab, al, "asmSketch", [this] { cmdSketch(); });
+    addRibbonButton(asmTab, al, "asmPlane", [this] { cmdRefGeom(true, "offset"); });
+    addRibbonButton(asmTab, al, "asmAxis", [this] { cmdRefGeom(false, "twoPoints"); });
+    addRibbonButton(asmTab, al, "asmCut", [this] { cmdExtrude(); });
+    addRibbonButton(asmTab, al, "asmRevolveCut", [this] { cmdRevolve(); });
+    addRibbonButton(asmTab, al, "asmFeaturePattern", [this] { cmdPattern(pattern_, "linear"); });
+    auto* solution = addRibbonButton(asmTab, al, "asmSolution", [this] { cmdSolution(); });
+    addRibbonMenuItem(solution, "asmSolutionMenu", "asmHole", [this] { cmdHole(); });
+    addRibbonButton(asmTab, al, "weld", [this] { cmdWeld(); });
+    addRibbonButton(asmTab, al, "asmFrame", [this] { cmdFrame(); });
+    addRibbonButton(asmTab, al, "asmPattern", [this] { cmdInstancePattern(); });
+    addRibbonButton(asmTab, al, "asmDrive", [this] { cmdAsmDrive(); });
+    ribbonSeparator(asmTab, al);
+    addRibbonButton(asmTab, al, "sectionAsm", [this] { cmdSection(); });
+    addRibbonButton(asmTab, al, "asmRoughness", [this] { cmdAnnotation("roughness"); });
+    addRibbonGroup(asmTab, al, "asmGeometricGroup",
+          {{"asmPmiGeometric", [this] { cmdAnnotation("geometric"); }},
+           {"asmPmiDatum", [this] { cmdAnnotation("datum"); }}});
+    ribbonSeparator(asmTab, al);
+    addRibbonButton(asmTab, al, "interference", [this] { cmdInterference(); });
+    addRibbonButton(asmTab, al, "clearance", [this] { cmdClearance(); });
+    addRibbonButton(asmTab, al, "elasticElements", [this] { cmdElasticElements(); });
+    addRibbonButton(asmTab, al, "asmMeasure", [this] { cmdMeasure(); });
     {
-        auto* ex = mk(asmTab, al, "exploded", txt("ui.ribbon.explodedView"), [this] { cmdExploded(); });
+        auto* ex = addRibbonButton(asmTab, al, "exploded", [this] { cmdExploded(); });
         ex->setCheckable(true);
         auto* exMenu = new QMenu(ex);
         exMenu->setObjectName("explodedMenu");
-        QAction* again = exMenu->addAction(commandIcon("explodeReset"), txt("ui.ribbon.explodeAgain"));
-        again->setObjectName("tool_explodeReset");
+        QAction* again = ribbonRegistryAction(exMenu, "tool_explodeReset", "explodeReset");
         connect(again, &QAction::triggered, this, [this] { cmdExplodeReset(); });
         toolVariants_["explodeReset"] = again;
+        exMenu->addSeparator();
+        QAction* addView = ribbonRegistryAction(exMenu, "tool_explodedViewAdd", "exploded");
+        connect(addView, &QAction::triggered, this, [this] { cmdExplodedViewAdd(); });
+        toolVariants_["explodedViewAdd"] = addView;
+        QAction* delView = ribbonRegistryAction(exMenu, "tool_explodedViewDelete", "exploded");
+        connect(delView, &QAction::triggered, this, [this] { cmdExplodedViewDelete(); });
+        toolVariants_["explodedViewDelete"] = delView;
+        QAction* lines = ribbonRegistryAction(exMenu, "tool_explodeLines", "exploded");
+        lines->setCheckable(true);
+        connect(lines, &QAction::triggered, this, [this] { cmdExplodeLines(); });
+        toolVariants_["explodeLines"] = lines;
+        explodedMenu_ = exMenu;
+        connect(exMenu, &QMenu::aboutToShow, this, [this] { rebuildExplodedMenu(); });
         ex->setMenu(exMenu);
         ex->setPopupMode(QToolButton::MenuButtonPopup);
         ex->setMinimumSize(RIBBON_ICON_PX + 24, RIBBON_ICON_PX + 12);
     }
-    mk(asmTab, al, "asmProperties", txt("ui.common.properties"), [this] {  // properties of the assembly or of the selected instance (§8а, S2-UX-001)
+    addRibbonButton(asmTab, al, "asmProperties", [this] {
         if (mode_ != Mode::Part || !assemblyActive()) return;
         propertiesPanel_->setInstance(tree_->selectedInstance().value_or(std::string()));
         setMode(Mode::Properties);
     });
-    sep(asmTab, al);
-    mk(asmTab, al, "newSpecification", txt("ui.ribbon.newBillOfMaterials"), [this] {  // §8в, S3-SPEC-001
-        if (auto r = model_->session().addElement("specification"); !r) showToast(errorText(r.error()), true);
-    })->setToolTip(txt("ui.ribbon.newBillOfMaterialsBom"));
+    ribbonSeparator(asmTab, al);
+    addRibbonButton(asmTab, al, "newSpecification", [this] {
+        if (auto r = api_elements::of(model_->session()).addElement("specification"); !r) feedback_->fail(r.error());
+    });
     al->addStretch(1);
     ribbon_->addTab(asmTab, txt("ui.common.assembly"));
-    // «Drawing» tab (§8б): sheets; views, annotations and export are added as stage 3 progresses.
+}
+
+void MainWindow::buildMachiningRibbon() {
+    cam_ = new app_cam::MachiningMode(model_->session(), *view_, this);
+    ribbon_->addTab(cam_->ribbonTab(), QString::fromUtf8(txt("ui.ribbon.machining")));
+    ribbon_->setTabVisible(RIBBON_TAB_MACHINING, false);
+    camDock_ = new QDockWidget(QString::fromUtf8(txt("ui.ribbon.machining")), this);
+    camDock_->setObjectName("camDock");
+    camDock_->setWidget(cam_->panel());
+    addDockWidget(Qt::RightDockWidgetArea, camDock_);
+    camDock_->hide();
+    connect(cam_, &app_cam::MachiningMode::sceneChanged, this, [this] { rebuildScene(); });
+}
+
+void MainWindow::buildDrawingRibbon() {
     auto* drwTab = new QWidget;
     auto* dl = new QHBoxLayout(drwTab);
     dl->setContentsMargins(4, 2, 4, 2);
-    // Title block (§8б, S3-DRW-002; first on the tab — S7F-DRW-003): show or hide the panel of the current sheet's title block fields.
-    auto* tb = mk(drwTab, dl, "titleBlock", txt("ui.ribbon.editTitleBlockData"), [this] {
+    auto* tb = addRibbonButton(drwTab, dl, "titleBlock", [this] {
         const bool on = buttons_["titleBlock"]->isChecked();
         showDrawingPanel(on, on);
     });
     tb->setCheckable(true);
-    tb->setChecked(true);  // the drawing and title block properties panel is visible by default (FX1-UI-007)
-    // «New sheet» — an item of the button's arrow menu (FX12-DRW-006: no separate ribbon button).
-    addMenuItem(tb, "titleBlockMenu", "addSheet", txt("ui.ribbon.newSheet"), [this] {
-        auto r = model_->session().addSheet();
-        if (!r) showToast(errorText(r.error()), true);
+    tb->setChecked(true);
+    addRibbonMenuItem(tb, "titleBlockMenu", "addSheet", [this] {
+        auto r = api_drawing::drawingsOf(model_->session()).addSheet();
+        if (!r) feedback_->fail(r.error());
         else selectSheet(*r);
     });
-    sep(drwTab, dl);
-    // Views (§8б, S3-DRW-003): «View ▾» lists the document's models (the menu is rebuilt with the sheet),
-    // «Projected view».
-    auto* baseViewBtn = mk(drwTab, dl, "baseView", txt("ui.common.view"), [this] {
+    ribbonSeparator(drwTab, dl);
+    auto* baseViewBtn = addRibbonButton(drwTab, dl, "baseView", [this] {
         if (auto* b = buttons_["baseView"]; b && b->menu()) b->showMenu();
     });
     baseViewMenu_ = new QMenu(baseViewBtn);
     baseViewMenu_->setObjectName("baseViewMenu");
     baseViewBtn->setMenu(baseViewMenu_);
     baseViewBtn->setPopupMode(QToolButton::InstantPopup);
-    // Three views (FX1-DRW-001): a menu of models, then a click places the base view.
-    auto* threeBtn = mk(drwTab, dl, "threeViews", txt("ui.ribbon.t3Views"), [this] {
+    auto* threeBtn = addRibbonButton(drwTab, dl, "threeViews", [this] {
         if (auto* b = buttons_["threeViews"]; b && b->menu()) b->showMenu();
     });
     threeViewsMenu_ = new QMenu(threeBtn);
     threeViewsMenu_->setObjectName("threeViewsMenu");
     threeBtn->setMenu(threeViewsMenu_);
     threeBtn->setPopupMode(QToolButton::InstantPopup);
-    mk(drwTab, dl, "projectedView", txt("ui.ribbon.projectedView"), [this] { cmdProjectedView(); });
-    // Section views and detail views (§8б, S3-DRW-005).
-    mk(drwTab, dl, "sectionView", txt("ui.common.section"), [this] { cmdSectionView(false); });
-    mk(drwTab, dl, "detailView", txt("ui.ribbon.detailView"), [this] { cmdSectionView(true); });
-    sep(drwTab, dl);
-    // Dimensions (§8б, S3-DRW-006): mode for placing dimensions on view edges and vertices.
-    auto* dimBtn = mk(drwTab, dl, "drawingDimension", txt("ui.common.dimension"), [this] {
+    addRibbonGroup(drwTab, dl, "projectedViewGroup",
+          {{"projectedView", [this] { cmdProjectedView(); }},
+           {"auxView", [this] { cmdAuxView(); }},
+           {"localView", [this] { cmdLocalView(); }},
+           {"detailView", [this] { cmdSectionView(true); }}});
+    addRibbonGroup(drwTab, dl, "sectionViewGroup",
+          {{"sectionView", [this] { cmdSectionView(false); }},
+           {"steppedSection", [this] { cmdSteppedSection(); }},
+           {"brokenSection", [this] { cmdBrokenSection(); }},
+           {"localSection", [this] { cmdLocalSection(); }}});
+    addRibbonButton(drwTab, dl, "viewBreak", [this] { cmdViewBreak(); });
+    ribbonSeparator(drwTab, dl);
+    auto* dimBtn = addRibbonButton(drwTab, dl, "drawingDimension", [this] {
         if (!drawingActive()) return;
         const bool on = buttons_["drawingDimension"]->isChecked();
         if (on) setDrawingTool(DrawingTool::None);
         dims_->setActive(on);
     });
     dimBtn->setCheckable(true);
-    mk(drwTab, dl, "modelDimensions", txt("ui.ribbon.insertAllModelDimensions"), [this] { cmdModelDimensions(); });  // FX1-DRW-003
-    mk(drwTab, dl, "modelMarks", txt("ui.ribbon.placeAllAdditionalInformation"), [this] { cmdModelMarks(); });  // FX9-DRW-008
-    // Undimensioned model dimensions in blue (FX7-DRW-003): a toggle; double click on a blue one keeps it.
-    auto* undimBtn = mk(drwTab, dl, "showUndimensioned", txt("ui.ribbon.showUndimensioned"), [this] {
+    addRibbonMenuItem(dimBtn, "drawingDimensionMenu", "dimBaseline", [this] { cmdDimensionGroup("baseline"); });
+    addRibbonMenuItem(dimBtn, "drawingDimensionMenu", "dimChain", [this] { cmdDimensionGroup("chain"); });
+    addRibbonMenuItem(dimBtn, "drawingDimensionMenu", "dimOrdinate", [this] { cmdDimensionGroup("ordinate"); });
+    addRibbonMenuItem(dimBtn, "drawingDimensionMenu", "dimHoleCallout", [this] { cmdHoleCallout(); });
+    auto* modelDims = addRibbonButton(drwTab, dl, "modelDimensions", [this] { cmdModelDimensions(); });
+    addRibbonMenuItem(modelDims, "modelDimensionsMenu", "modelMarks", [this] { cmdModelMarks(); });
+    addRibbonMenuItem(modelDims, "modelDimensionsMenu", "placeBalloons", [this] { cmdPlaceBalloons(); });
+    auto* undimBtn = addRibbonButton(drwTab, dl, "showUndimensioned", [this] {
         if (dims_) dims_->setShowUndimensioned(buttons_["showUndimensioned"]->isChecked());
     });
     undimBtn->setCheckable(true);
-    // Marks set in the drawing itself (FX9-DRW-009, FX11-DRW-001): a click on the line of a face on a view.
-    auto* rough = mk(drwTab, dl, "drawingRoughness", txt("ui.common.roughness"), [this] { cmdDrawingMark("roughness"); });
-    // «Rest roughness» set in the drawing only (FX12-DRW-007): an item of the «Roughness ▾» arrow menu.
-    addMenuItem(rough, "drawingRoughnessMenu", "drawingRestRoughness", txt("ui.ribbon.roughnessOfOtherSurfaces"),
+    addRibbonButton(drwTab, dl, "drawingMeasure", [this] { cmdDrawingMeasure(); })->setCheckable(true);
+    ribbonSeparator(drwTab, dl);
+    auto* rough = addRibbonButton(drwTab, dl, "drawingRoughness", [this] { cmdDrawingMark("roughness"); });
+    addRibbonMenuItem(rough, "drawingRoughnessMenu", "drawingRestRoughness",
                 [this] { cmdDrawingRestRoughness(); });
-    auto* geo = mk(drwTab, dl, "drawingGeometric", txt("ui.pmi.geometricTolerance"), [this] { cmdDrawingMark("geometric"); });
-    // «Datum» — an item of the «Geometric tolerance ▾» arrow menu (FX12-DRW-008: no separate ribbon button).
-    addMenuItem(geo, "drawingGeometricMenu", "drawingDatum", txt("ui.common.datum"), [this] { cmdDrawingMark("datum"); });
-    // Item numbers and the parts list of an assembly drawing (FX14-DRW-002, FX14-DRW-003; drawing.md §6.27, §6.28).
-    mk(drwTab, dl, "drawingBalloon", txt("ui.ribbon.itemNumber"), [this] { cmdDrawingBalloon(); });
-    mk(drwTab, dl, "partsList", txt("ui.ribbon.partsList"), [this] { cmdPartsList(); });
-    sep(drwTab, dl);
-    // Text on the sheet (FX7-DRW-006): placement mode — a click opens the text field there.
-    auto* textBtn = mk(drwTab, dl, "sheetText", txt("ui.common.text"), [this] {
+    auto* geo = addRibbonButton(drwTab, dl, "drawingGeometric", [this] { cmdDrawingMark("geometric"); });
+    addRibbonMenuItem(geo, "drawingGeometricMenu", "drawingDatum", [this] { cmdDrawingMark("datum"); });
+    addRibbonButton(drwTab, dl, "drawingBalloon", [this] { cmdDrawingBalloon(); });
+    addRibbonButton(drwTab, dl, "drawingEdgeMark", [this] { cmdDrawingSign("edgeMark"); });
+    addRibbonButton(drwTab, dl, "drawingCenterHole", [this] { cmdDrawingSign("centerHole"); });
+    addRibbonButton(drwTab, dl, "drawingMassCenter", [this] { cmdDrawingSign("massCenter"); });
+    addRibbonButton(drwTab, dl, "partsList", [this] { cmdPartsList(); });
+    ribbonSeparator(drwTab, dl);
+    addRibbonButton(drwTab, dl, "drawingSelect", [this] { cmdDrawingSelect(); });
+    auto* textBtn = addRibbonButton(drwTab, dl, "sheetText", [this] {
         if (texts_) texts_->setPlacing(buttons_["sheetText"]->isChecked());
     });
     textBtn->setCheckable(true);
-    // Constructions on a view (FX14-DRW-006): thin lines bound to the model — segment, circle, arc, pitch circle, axis line.
-    group(drwTab, dl, "drawingConsGroup", txt("ui.ribbon.construction"),
-          {{"consLine", txt("ui.common.line2"), [this] { if (drawingActive()) cons_->setPlacing("line"); }},
-           {"consCircle", txt("ui.common.circle2"), [this] { if (drawingActive()) cons_->setPlacing("circle"); }},
-           {"consArc", txt("ui.common.arc"), [this] { if (drawingActive()) cons_->setPlacing("arc"); }},
-           {"consPitch", txt("ui.ribbon.pitchCircle"), [this] { if (drawingActive()) cons_->setPlacing("pitchCircle"); }},
-           {"consAxis", txt("ui.ribbon.centerline"), [this] { if (drawingActive()) cons_->setPlacing("axis"); }}});
+    auto* tableBtn = addRibbonButton(drwTab, dl, "sheetTable", [this] {
+        if (tables_) tables_->setPlacing(buttons_["sheetTable"]->isChecked());
+    });
+    tableBtn->setCheckable(true);
+    addRibbonGroup(drwTab, dl, "drawingConsGroup",
+          {{"consLine", [this] { if (drawingActive()) cons_->setPlacing("line"); }},
+           {"consCircle", [this] { if (drawingActive()) cons_->setPlacing("circle"); }},
+           {"consArc", [this] { if (drawingActive()) cons_->setPlacing("arc"); }},
+           {"consPitch", [this] { if (drawingActive()) cons_->setPlacing("pitchCircle"); }},
+           {"consAxis", [this] { if (drawingActive()) cons_->setPlacing("axis"); }}});
     dl->addStretch(1);
     ribbon_->addTab(drwTab, txt("ui.ribbon.drawing"));
-    // Above the ribbon (§2.3, S1-UX-006): quick access on the left, view on the right.
+}
+
+void MainWindow::buildAnalysisRibbon() {
+    auto* tab = new QWidget;
+    auto* l = new QHBoxLayout(tab);
+    l->setContentsMargins(4, 2, 4, 2);
+    addRibbonButton(tab, l, "study", [this] { cmdStudy(); });
+    addRibbonButton(tab, l, "studyResult", [this] { cmdStudyResult(); })->setCheckable(true);
+    l->addStretch(1);
+    ribbon_->addTab(tab, txt("ui.ribbon.analysis"));
+}
+
+void MainWindow::buildMotionRibbon() {
+    auto* tab = new QWidget;
+    auto* l = new QHBoxLayout(tab);
+    l->setContentsMargins(4, 2, 4, 2);
+    addRibbonButton(tab, l, "motion", [this] { cmdMotionNew(); });
+    addRibbonButton(tab, l, "motionRock", [this] { cmdMotionRock(); });
+    addRibbonButton(tab, l, "motionExtremes", [this] { cmdMotionExtremes(); });
+    addRibbonButton(tab, l, "motionVideo", [this] {
+        if (!motionOpen()) {
+            const auto d = api::core(model_->session()).document().document;
+            if (d->active().motions().empty()) return showToast(txt("ui.motion.noStudy"), ToastKind::Warning);
+            openMotion(d->active().motions().back().id());
+        }
+        if (auto* b = motion_->commandPanel()->findChild<QPushButton*>("motionVideo")) b->click();
+    });
+    l->addStretch(1);
+    ribbon_->addTab(tab, txt("ui.ribbon.motionTab"));
+}
+
+void MainWindow::buildQuickAccess() {
     auto* quick = new QWidget;
     auto* ql = new QHBoxLayout(quick);
     ql->setContentsMargins(2, 0, 8, 0);
     ql->setSpacing(0);
-    mk(quick, ql, "new", txt("ui.common.new"), [this] { cmdNew(); });
-    mk(quick, ql, "open", txt("ui.common.open"), [this] { cmdOpen(); });
-    auto* save = mk(quick, ql, "save", txt("ui.common.save"), [this] { cmdSave(); });
-    // «Save ▾»: the button menu holds «Save as…» (Ctrl+Shift+S) so that the command
-    // has an icon (S1-UX-006).
+    addRibbonButton(quick, ql, "new", [this] { cmdNew(); });
+    addRibbonButton(quick, ql, "open", [this] { cmdOpen(); });
+    auto* save = addRibbonButton(quick, ql, "save", [this] { cmdSave(); });
     auto* saveMenu = new QMenu(save);
-    QAction* saveAs = saveMenu->addAction(commandIcon("save"), txt("ui.ribbon.saveAsCtrlShiftS"), this, [this] { cmdSaveAs(); });
-    saveAs->setObjectName("actionSaveAsQuick");
+    QAction* saveAs = ribbonRegistryAction(saveMenu, "actionSaveAsQuick", "save");
+    connect(saveAs, &QAction::triggered, this, [this] { cmdSaveAs(); });
     save->setMenu(saveMenu);
     save->setPopupMode(QToolButton::MenuButtonPopup);
-    mk(quick, ql, "undo", txt("ui.common.undo"), [this] { cmdUndo(); });
-    mk(quick, ql, "redo", txt("ui.common.redo"), [this] { cmdRedo(); });
-    // A recomputation of the same revision (FX14-QA-007): pending until its result is applied — the long work stripe runs
-    // during it and tests wait for it (it was not pending: under load the scene was rebuilt after the step had ended).
-    mk(quick, ql, "rebuild", txt("ui.common.rebuild"), [this] {
-        if (model_->session().rebuild()) model_->noteRecomputeRequested();
+    addRibbonButton(quick, ql, "undo", [this] { cmdUndo(); });
+    addRibbonButton(quick, ql, "redo", [this] { cmdRedo(); });
+    addRibbonButton(quick, ql, "rebuild", [this] {
+        if (api::core(model_->session()).rebuild()) model_->noteRecomputeRequested();
     });
-    // New document objects go after a separator following «Rebuild» (§2.3, FX1-UI-001).
-    sep(quick, ql);
-    auto* newPart = mk(quick, ql, "newPart", txt("ui.common.newPart"), [this] { tree_->addPart(); });
-    // «New part ▾» (FX7-SH-002): the kind of the part — ordinary or sheet metal.
+    ribbonSeparator(quick, ql);
+    auto* newPart = addRibbonButton(quick, ql, "newPart", [this] { tree_->addPart(); });
     {
         auto* m = new QMenu(newPart);
         m->setObjectName("newPartMenu");
-        QAction* plain = m->addAction(commandIcon("newPart"), txt("ui.ribbon.regularPart"), this, [this] { tree_->addPart(); });
-        plain->setObjectName("actionNewPlainPart");
-        QAction* sheet = m->addAction(commandIcon("sheetMetal"), txt("ui.common.sheetMetalPart"), this, [this] { tree_->addPart(true); });
-        sheet->setObjectName("actionNewSheetPart");
+        QAction* plain = ribbonRegistryAction(m, "actionNewPlainPart", "newPart");
+        connect(plain, &QAction::triggered, this, [this] { tree_->addPart(); });
+        QAction* sheet = ribbonRegistryAction(m, "actionNewSheetPart", "sheetMetal");
+        connect(sheet, &QAction::triggered, this, [this] { tree_->addPart(true); });
         newPart->setMenu(m);
         newPart->setPopupMode(QToolButton::MenuButtonPopup);
     }
-    mk(quick, ql, "newAssembly", txt("ui.common.newAssembly"), [this] {  // §8а
-        if (auto r = model_->session().addElement("assembly"); !r) showToast(errorText(r.error()), true);
+    addRibbonButton(quick, ql, "newAssembly", [this] {
+        if (auto r = api_elements::of(model_->session()).addElement("assembly"); !r) feedback_->fail(r.error());
     });
-    mk(quick, ql, "newDrawing", txt("ui.ribbon.newDrawing"), [this] {  // §8б; standard and projection method come from the application settings (§10.6)
+    auto* newMachining = addRibbonButton(quick, ql, "newMachining", [this] {
+        const auto held = api::core(model_->session()).document().document;
+        if (auto r = api_cam::of(model_->session()).addMachining(held->active().id()); !r) feedback_->fail(r.error());
+    });
+    newMachining->setText(QString::fromUtf8(txt("ui.cam.new")));
+    newMachining->setToolTip(QString::fromUtf8(txt("ui.cam.new")));
+    addRibbonButton(quick, ql, "newDrawing", [this] {
         auto& s = model_->session();
         api::Json def = api::Json::object();
-        if (appSettings_->value("drawing/standard").toString() == "iso") def["standard"] = "iso";
-        if (appSettings_->value("drawing/projection").toString() == "third") def["projection"] = "third";
-        s.beginGroup("undo.addElement");
-        auto r = s.addElement("drawing");
+        const auto nd = newDrawingDefinition(appSettings_->value("drawing/standard").toString(), appSettings_->value("drawing/projection").toString());
+        if (!nd.standard.empty()) def["standard"] = nd.standard;
+        if (!nd.projection.empty()) def["projection"] = nd.projection;
+        api::core(s).beginGroup("undo.addElement");
+        auto r = api_elements::of(s).addElement("drawing");
         if (r && !def.empty())
-            if (auto u = s.updateDrawing(def); !u) showToast(errorText(u.error()), true);
-        // Title block values by default (FX14-SET-001, §10.6): into the first sheet; the next sheets inherit them.
+            if (auto u = api_drawing::drawingsOf(s).updateDrawing(def); !u) feedback_->fail(u.error());
         if (const auto tb = appSettings_->titleBlockDefaults(); r && !tb.empty()) {
-            const auto held = s.document().document;
-            if (held && held->active().isDrawing() && !held->active().sheets.empty()) {
-                const std::string sheetId = held->active().sheets.front().id;
+            const auto held = api::core(s).document().document;
+            if (held && held->active().isDrawing() && !held->active().sheets().empty()) {
+                const std::string sheetId = held->active().sheets().front().id();
                 api::Json j = api::Json::object();
                 for (const auto& [k, v] : tb) j[k] = v;
-                if (auto u = s.updateSheet(sheetId, api::Json{{"titleBlock", j}}); !u) showToast(errorText(u.error()), true);
+                if (auto u = api_drawing::drawingsOf(s).updateSheet(sheetId, api::Json{{"titleBlock", j}}); !u) feedback_->fail(u.error());
             }
         }
-        s.endGroup();
-        if (!r) showToast(errorText(r.error()), true);
+        api::core(s).endGroup();
+        if (!r) feedback_->fail(r.error());
     });
     ribbon_->setCornerWidget(quick, Qt::TopLeftCorner);
+}
+
+void MainWindow::buildViewCorner() {
     auto* viewBox = new QWidget;
     auto* vl = new QHBoxLayout(viewBox);
     vl->setContentsMargins(8, 0, 2, 0);
     vl->setSpacing(0);
-    // «Isometric ▾» — standard view plus fit (§2.3, FX1-UI-008, FX4-UI-001): the main part is isometric,
-    // the arrow is a menu of standard views; placed next to «Fit» and «Style ▾».
-    auto* iso = mk(viewBox, vl, "isoView", txt("ui.common.isometric"), [this] { standardViewFit(StandardView::Iso); });
+    auto* iso = addRibbonButton(viewBox, vl, "isoView", [this] { standardViewFit(StandardView::Iso); });
     iso->setIcon(commandIcon("views"));
     iso->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    iso->setToolTip(txt("ui.ribbon.isometricFitTheModelArrow"));
     {
         auto* isoMenu = new QMenu(iso);
         isoMenu->setObjectName("isoViewMenu");
-        const std::pair<const char*, StandardView> isoViews[] = {{txt("ui.common.front"), StandardView::Front}, {txt("ui.common.back"), StandardView::Back},
-                                                                {txt("ui.common.left"), StandardView::Left},    {txt("ui.common.right"), StandardView::Right},
-                                                                {txt("ui.common.top"), StandardView::Top},    {txt("ui.common.bottom"), StandardView::Bottom},
-                                                                {txt("ui.common.isometric"), StandardView::Iso}};
+        const StandardView isoViews[] = {StandardView::Front, StandardView::Back, StandardView::Left, StandardView::Right,
+                                         StandardView::Top,   StandardView::Bottom, StandardView::Iso};
         int isoK = 1;
-        for (const auto& [name, sv] : isoViews) {
-            QAction* a = isoMenu->addAction(QString::fromUtf8(name));
-            a->setObjectName(QString("isoView%1").arg(isoK++));
-            connect(a, &QAction::triggered, this, [this, sv = sv] { standardViewFit(sv); });
+        for (const StandardView sv : isoViews) {
+            const QString object = QString("isoView%1").arg(isoK++);
+            const CommandSpec* c = ribbonSpec(object);
+            QAction* a = isoMenu->addAction(c ? commandTitle(*c) : object);
+            a->setObjectName(object);
+            connect(a, &QAction::triggered, this, [this, sv] { standardViewFit(sv); });
         }
+        isoMenu->addSeparator();
+        const CommandSpec* pc = ribbonSpec("isoViewPerspective");
+        perspectiveAction_ = isoMenu->addAction(pc ? commandTitle(*pc) : QString("isoViewPerspective"));
+        perspectiveAction_->setObjectName("isoViewPerspective");
+        perspectiveAction_->setCheckable(true);
+        perspectiveAction_->setShortcuts(pc ? commandShortcuts(*pc) : QList<QKeySequence>{QKeySequence("Ctrl+9")});
+        perspectiveAction_->setProperty("keyAction", true);
+        perspectiveAction_->setShortcutContext(Qt::WindowShortcut);
+        addAction(perspectiveAction_);
+        connect(perspectiveAction_, &QAction::toggled, this, [this](bool on) { setPerspective(on); });
+        const CommandSpec* fc = ribbonSpec("viewShowForces");
+        forcesAction_ = isoMenu->addAction(fc ? commandTitle(*fc) : QString("viewShowForces"));
+        forcesAction_->setObjectName("viewShowForces");
+        forcesAction_->setCheckable(true);
+        connect(forcesAction_, &QAction::toggled, this, [this](bool) { rebuildScene(); });
         iso->setMenu(isoMenu);
         iso->setPopupMode(QToolButton::MenuButtonPopup);
     }
-    mk(viewBox, vl, "fit", txt("ui.ribbon.fit"), [this] { view_->fitAll(true); });
-    // Display style (§3.4а): a group button whose icon is the current style; the choice is remembered between runs.
-    auto* styleBtn = mk(viewBox, vl, "displayStyle", txt("ui.ribbon.style"), [this] {
+    addRibbonButton(viewBox, vl, "fit", [this] { view_->fitAll(true); });
+    auto* styleBtn = addRibbonButton(viewBox, vl, "displayStyle", [this] {
         if (auto* b = buttons_["displayStyle"]; b && b->menu()) b->showMenu();
     });
     auto* styleBtnMenu = new QMenu(styleBtn);
@@ -604,7 +763,8 @@ void MainWindow::buildRibbon() {
                                                            {DisplayStyle::Shaded, txt("ui.common.shaded")},
                                                            {DisplayStyle::HiddenRemoved, txt("ui.common.hiddenLinesRemoved")},
                                                            {DisplayStyle::HiddenDashed, txt("ui.common.hiddenLinesDashed")},
-                                                           {DisplayStyle::Wireframe, txt("ui.common.wireframe")}};
+                                                           {DisplayStyle::Wireframe, txt("ui.common.wireframe")},
+                                                           {DisplayStyle::Textured, txt("ui.view.styleTextured")}};
     for (const auto& [st, label] : styles) {
         const QString n = styleName(st);
         QAction* a = styleBtnMenu->addAction(commandIcon("style_" + n), QString::fromUtf8(label));
@@ -613,22 +773,96 @@ void MainWindow::buildRibbon() {
         styleActions_->addAction(a);
         connect(a, &QAction::triggered, this, [this, st = st] { setDisplayStyle(st); });
     }
+    styleBtnMenu->addSeparator();
+    analysisActions_ = new QActionGroup(this);
+    analysisActions_->setExclusionPolicy(QActionGroup::ExclusionPolicy::ExclusiveOptional);
+    for (const ViewAnalysis an : {ViewAnalysis::Draft, ViewAnalysis::Curvature, ViewAnalysis::Zebra}) {
+        const QString n = analysisName(an);
+        QAction* a = ribbonRegistryAction(styleBtnMenu, "actionAnalysis" + n.left(1).toUpper() + n.mid(1), "analysis_" + n);
+        a->setCheckable(true);
+        analysisActions_->addAction(a);
+        connect(a, &QAction::triggered, this, [this, an, a] { setViewAnalysis(a->isChecked() ? an : ViewAnalysis::None); });
+    }
+    styleBtnMenu->addSeparator();
+    QAction* partAnnotations = ribbonRegistryAction(styleBtnMenu, "actionPartAnnotations", "pmiRoughness");
+    partAnnotations->setCheckable(true);
+    connect(partAnnotations, &QAction::toggled, this, [this](bool on) {
+        partAnnotations_ = on;
+        refreshAnnotations();
+    });
     styleBtn->setMenu(styleBtnMenu);
     styleBtn->setPopupMode(QToolButton::InstantPopup);
     {
         DisplayStyle initial = DisplayStyle::ShadedEdges;
-        if (auto s = styleFromName(appSettings_->displayStyle().toStdString())) initial = *s;  // §10.6
+        if (auto s = styleFromName(appSettings_->displayStyle().toStdString())) initial = *s;
         setDisplayStyle(initial);
     }
-    // «Variables» — in the upper right corner next to the view buttons, in every mode (FX7-UI-005).
-    mk(viewBox, vl, "variables", txt("ui.common.variables"), [this] {
-        variables_->setVisible(!variables_->isVisible());
-        if (variables_->isVisible()) openSidePanel(variables_, RIGHT_PANEL_W);  // S7F-UI-007
+    auto* filterBtn = addRibbonButton(viewBox, vl, "selectionFilter", [this] { setSelectionFilter(SelectionFilter::All); });
+    {
+        auto* m = new QMenu(filterBtn);
+        m->setObjectName("selectionFilterMenu");
+        filterActions_ = new QActionGroup(this);
+        for (SelectionFilter f : allSelectionFilters()) {
+            QAction* a = m->addAction(commandIcon(selectionFilterIcon(f)), QString::fromUtf8(txt(selectionFilterLabel(f))));
+            a->setObjectName(QString("actionSelFilter") + selectionFilterName(f));
+            a->setCheckable(true);
+            a->setChecked(f == SelectionFilter::All);
+            a->setShortcutContext(Qt::WindowShortcut);
+            filterActions_->addAction(a);
+            addAction(a);
+            connect(a, &QAction::triggered, this, [this, f] { setSelectionFilter(f); });
+        }
+        filterBtn->setMenu(m);
+        filterBtn->setPopupMode(QToolButton::MenuButtonPopup);
+        filterBtn->setIcon(commandIcon(selectionFilterIcon(SelectionFilter::All)));
+        filterBtn->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        applyFilterKeys();
+    }
+    addRibbonButton(viewBox, vl, "variables", [this] {
+        variables_->widget()->setVisible(!variables_->widget()->isVisible());
+        if (variables_->widget()->isVisible()) openSidePanel(variables_->widget(), RIGHT_PANEL_W);
     });
     ribbon_->setCornerWidget(viewBox, Qt::TopRightCorner);
-    // Buttons above the ribbon match the tab bar height: otherwise the ribbon page overlaps their lower part (§2.3).
+}
+
+void MainWindow::buildMoldRibbon() {
+    auto* tab = new QWidget;
+    tab->setObjectName("moldRibbonPage");
+    auto* l = new QHBoxLayout(tab);
+    l->setContentsMargins(4, 2, 4, 2);
+    addRibbonButton(tab, l, "moldDraftAnalysis", [this] { cmdDraftAnalysis(); });
+    addRibbonButton(tab, l, "moldPartingLine", [this] { cmdMoldFeature(doc::FeatureType::PartingLine); });
+    addRibbonButton(tab, l, "moldMold", [this] { cmdMoldFeature(doc::FeatureType::Mold); });
+    addRibbonButton(tab, l, "moldSide", [this] { cmdMoldFeature(doc::FeatureType::MoldSide); });
+    addRibbonButton(tab, l, "moldInsert", [this] { cmdMoldFeature(doc::FeatureType::MoldInsert); });
+    addRibbonButton(tab, l, "moldFeed", [this] { cmdMoldFeature(doc::FeatureType::MoldFeed); });
+    addRibbonButton(tab, l, "moldAssemble", [this] { cmdAssembleMold(); });
+    addRibbonButton(tab, l, "moldOpening", [this] { cmdMoldOpening(); });
+    addRibbonButton(tab, l, "moldCheck", [this] { cmdMoldCheck(); });
+    addRibbonButton(tab, l, "moldDrawing", [this] { cmdMoldDrawing(); });
+    l->addStretch(1);
+    ribbon_->addTab(tab, txt("ui.ribbon.mold"));
+}
+
+void MainWindow::buildRibbon() {
+    QWidget* part = buildPartRibbon();
+    QWidget* sk = buildSketchRibbon();
+    ribbon_->addTab(part, txt("ui.common.part"));
+    ribbon_->addTab(sk, txt("ui.common.sketch"));
+    buildAssemblyRibbon();
+    buildDrawingRibbon();
+    buildAnalysisRibbon();
+    buildMachiningRibbon();
+    buildMotionRibbon();
+    buildMoldRibbon();
+    buildQuickAccess();
+    buildViewCorner();
+    ribbon_->tabBar()->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(ribbon_->tabBar(), &QWidget::customContextMenuRequested, this,
+            [this](const QPoint& p) { showRibbonTabsMenu(ribbon_->tabBar()->mapToGlobal(p)); });
+    applyRibbonTabs();
     const int tabH = ribbon_->tabBar()->sizeHint().height();
-    for (const char* n : {"new", "open", "save", "undo", "redo", "rebuild", "newPart", "newAssembly", "newDrawing", "isoView", "fit", "displayStyle", "variables"}) {
+    for (const char* n : {"new", "open", "save", "undo", "redo", "rebuild", "newPart", "newAssembly", "newDrawing", "isoView", "fit", "displayStyle", "selectionFilter", "variables"}) {
         QToolButton* b = buttons_[n];
         b->setIconSize(QSize(QUICK_ICON_PX, QUICK_ICON_PX));
         b->setMinimumSize(0, 0);
@@ -636,15 +870,13 @@ void MainWindow::buildRibbon() {
     }
 }
 
-// Tool buttons of the «Sketch» tab (§2.3, FX1-UI-003).
 const std::vector<QString>& MainWindow::sketchToolButtonNames() {
     static const std::vector<QString> names = {"select", "construction", "trim", "point", "line", "centerline", "rectangleGroup",
-                                               "polygonGroup", "circleGroup", "arcGroup", "text", "mirror", "sketchFilletGroup", "sketchPatternGroup",
+                                               "polygonGroup", "circleGroup", "arcGroup", "splineGroup", "text", "mirror", "sketchTransformGroup", "sketchFilletGroup", "sketchPatternGroup",
                                                "offset", "project", "dimension", "constraints"};
     return names;
 }
 
-// Exactly the button of the sketch editor's current tool is pressed (§2.3, FX1-UI-003).
 void MainWindow::syncSketchToolButtons() {
     using Tool = SketchEditor::Tool;
     QString active;
@@ -652,16 +884,21 @@ void MainWindow::syncSketchToolButtons() {
         switch (sketch_->tool()) {
             case Tool::Select: active = "select"; break;
             case Tool::Construction: active = "construction"; break;
-            case Tool::Trim: active = "trim"; break;
+            case Tool::Trim:
+            case Tool::Extend:
+            case Tool::Split:
+            case Tool::Corner: active = "trim"; break;
             case Tool::Point: active = "point"; break;
             case Tool::Line: active = sketch_->centerline() ? "centerline" : "line"; break;
             case Tool::Rectangle:
             case Tool::CenterRectangle: active = "rectangleGroup"; break;
             case Tool::Polygon:
-            case Tool::Star: active = "polygonGroup"; break;
+            case Tool::Star:
+            case Tool::Slot: active = "polygonGroup"; break;
             case Tool::Circle:
             case Tool::Circle3:
-            case Tool::Ellipse: active = "circleGroup"; break;
+            case Tool::Ellipse:
+            case Tool::EllipseArc: active = "circleGroup"; break;
             case Tool::Arc3:
             case Tool::ArcCenter:
             case Tool::TangentArc: active = "arcGroup"; break;
@@ -669,22 +906,23 @@ void MainWindow::syncSketchToolButtons() {
             case Tool::SplineThrough: active = "splineGroup"; break;
             case Tool::Text: active = "text"; break;
             case Tool::Mirror: active = "mirror"; break;
+            case Tool::Move:
+            case Tool::Rotate:
+            case Tool::Copy:
+            case Tool::Scale: active = "sketchTransformGroup"; break;
             case Tool::PatternLinear:
             case Tool::PatternCircular: active = "sketchPatternGroup"; break;
             case Tool::SketchFillet:
             case Tool::SketchChamfer: active = "sketchFilletGroup"; break;
             case Tool::Offset: active = "offset"; break;
             case Tool::Project: active = "project"; break;
-            case Tool::Pierce: active = "pierce"; break;
             case Tool::Dimension: active = "dimension"; break;
             case Tool::Constraint: active = "constraints"; break;
         }
     }
-    // «Construction geometry» is a mode toggle (FX7-SK-001): pressed while the mode is on,
-    // together with the drawing tool's button.
     const bool constructionOn = mode_ == Mode::Sketch && sketch_->constructionMode();
     for (const QString& n : sketchToolButtonNames())
         if (QToolButton* b = ribbonButton(n)) b->setChecked(n == active || (n == "construction" && constructionOn));
 }
 
-}  // namespace construe::app
+}

@@ -1,1120 +1,3309 @@
 # Подписи интерфейса на русском (S8-I18N-001, spec/app-ux.md §9.5): ключ<TAB>текст.
-# Сообщения — в таблицах §9.2 spec/app-ux.md; переводы — <язык>.tsv. После правки — tools/gen_messages.py.
-ui.common.shadedWithEdges	Тонированный с рёбрами
-ui.common.shaded	Тонированный
-ui.common.hiddenLinesRemoved	Невидимые линии удалены
-ui.common.hiddenLinesDashed	Невидимые линии пунктиром
-ui.common.wireframe	Каркас
-ui.settings.programSettings	Настройки программы
-ui.settings.rotateWithMiddleButton	Вращение средней кнопкой
-ui.settings.rotateWithRightButtonFor	Вращение правой кнопкой (для ноутбуков)
-ui.settings.mouseProfile	Профиль мыши
-ui.settings.invertWheelZoom	Инвертировать зум колесом
-ui.settings.mouseAndWheel	Мышь и колесо
-ui.settings.displayStyle	Стиль отображения
-ui.common.display	Отображение
-ui.settings.defaultTextFont	Шрифт надписи по умолчанию
-ui.settings.customFontFolders	Свои папки шрифтов
-ui.settings.addFolder	Добавить папку…
-ui.settings.removeFolder	Удалить папку
-ui.settings.fonts	Шрифты
-ui.settings.gostDrawingFont	Шрифт чертежа по ГОСТ
-ui.settings.isoDrawingFont	Шрифт чертежа по ISO
-ui.common.gost	ГОСТ
-ui.settings.standardForNewDrawings	Стандарт новых чертежей
-ui.common.firstAngle	Первый угол
-ui.common.thirdAngle	Третий угол
-ui.settings.projectionMethodIso	Метод проекции (ISO)
-ui.settings.drawingStyle	Оформление чертежей
-ui.common.off	Выключено
-ui.common.mm	" мм"
-ui.settings.stepShapeHealingTolerance	Допуск лечения формы STEP
-ui.settings.roundingOfReconstructedPartDimensions	Округление размеров восстановленной детали
-ui.common.import	Импорт
-ui.settings.change	Изменить…
-ui.settings.userFolder	Пользовательская папка
-ui.settings.sharedFolders	Общие папки
-ui.settings.libraryStandards	Стандарты
-ui.settings.stdGost	ГОСТ
-ui.settings.stdIso	ИСО
-ui.settings.whereToCutConnections	Где резать соединения
-ui.settings.library	Библиотека
-ui.settings.printerClearance	Зазор принтера
-ui.common.print	Печать
-ui.settings.exportSettings	Экспорт настроек…
-ui.settings.importSettings	Импорт настроек…
-ui.common.close	Закрыть
-ui.settings.defaultProgramDataFolder	По умолчанию — папка данных программы
-ui.settings.fontFolder	Папка шрифтов
-ui.settings.libraryFolder	Папка библиотеки
-ui.settings.userLibraryFolder	Пользовательская папка библиотеки
-ui.settings.exportSettings2	Экспорт настроек
-ui.settings.construeSettingsJson	Настройки construe (*.json)
-ui.settings.importSettings2	Импорт настроек
-ui.constraint.coincidentOnObject	Совпадение / На объекте
-ui.constraint.horizontal	Горизонтально
-ui.constraint.vertical	Вертикально
-ui.constraint.parallel	Параллельно
-ui.constraint.perpendicular	Перпендикулярно
-ui.constraint.tangent	Касательно
-ui.common.equal	Равенство
-ui.constraint.concentric	Концентрично
-ui.common.midpoint	Середина
-ui.common.symmetric	Симметрично
-ui.constraint.fix	Зафиксировать
-ui.constraint.collinear	Коллинеарно
-ui.constraint.coradial	Корадиально
-ui.constraint.pointAtIntersection	Точка в пересечении
-ui.constraint.pathLengthSumOfLengths	Длина пути (сумма длин)
-ui.common.equalCurvature	Равенство кривизны
-ui.contextBar.sketchShiftS	Эскиз (Shift+S)
-ui.common.normalToCtrl8	Нормально к (Ctrl+8)
-ui.contextBar.extrudeShiftE	Выдавить (Shift+E)
-ui.contextBar.revolveShiftW	Повернуть (Shift+W)
-ui.common.editSketch	Редактировать эскиз
-ui.common.edit	Редактировать
-ui.contextBar.suppressUnsuppress	Подавить / Включить
-ui.contextBar.renameF2	Переименовать (F2)
-ui.contextBar.deleteDel	Удалить (Del)
-ui.contextBar.dimensionD	Размер (D)
-ui.contextBar.constructionQ	Конструктивная (Q)
-ui.common.editValue	Изменить значение
-ui.contextBar.referenceDriving	Справочный / Управляющий
-ui.contextBar.diameterRadiusFromAxisShift	Диаметр / радиус от оси (Shift+D)
-ui.drawingDim.horizontal	Горизонтальный
-ui.drawingDim.vertical	Вертикальный
-ui.drawingDim.aligned	Параллельный
-ui.common.diameter	Диаметр
-ui.common.radius	Радиус
-ui.drawingDim.asInModel	Как в модели
-ui.common.hide	Скрыть
-ui.drawingDim.fieldOnly	Только поле
-ui.drawingDim.fieldWithDeviations	Поле с отклонениями
-ui.common.deviations	Отклонения
-ui.common.dimension	Размер
-ui.common.type	Тип
-ui.drawingDim.prefix	Префикс
-ui.common.text	Текст
-ui.drawingDim.suffix	Суффикс
-ui.common.tolerance	Допуск
-ui.drawingDim.broken	С обрывом
-ui.drawingDim.setInDrawing	Задать в чертеже
-ui.common.toleranceField	Поле допуска
-ui.common.delete	Удалить
-ui.drawingDim.angular	Угловой
-ui.common.arcLength	Длина дуги
-ui.drawingDim.pathLength	Длина пути
-ui.drawingText.asInDrawing	По чертежу
-ui.drawingText.gostTypeB	ГОСТ (тип Б)
-ui.drawingText.textLinesCtrlEnterOr	Строки текста; Ctrl+Enter или уход из поля — применить
-ui.common.font	Шрифт
-ui.drawingText.sizeMm	Размер, мм
-ui.drawingText.rotation	Поворот, °
-ui.drawingText.ctrlEnterDoneEscCancel	Ctrl+Enter — готово, Esc — отмена
-ui.common.mm2	мм
-ui.common.cm	см
-ui.common.m	м
-ui.common.export	Экспорт
-ui.export.flatPatternDxf	DXF развёртки
-ui.common.file	Файл
-ui.common.object	Объект
-ui.export.contents	Состав
-ui.export.filePerPart	Файл на деталь
-ui.export.bendLines	Линии гиба
-ui.export.binary	Двоичный
-ui.export.format	Формат
-ui.export.coarse	Грубо
-ui.export.normal	Нормально
-ui.export.fine	Тонко
-ui.export.custom	Своя
-ui.export.accuracy	Точность
-ui.export.angle	Угол, °
-ui.export.bodyN	Тело %1
-ui.export.allBodies	Все тела
-ui.export.chord	"Хорда, "
-ui.common.exportFlatPatternDxf	Экспорт DXF развёртки
-ui.common.exportStl	Экспорт STL
-ui.common.export3mf	Экспорт 3MF
-ui.feature.edgeN	Ребро %1
-ui.feature.faceN	Грань %1
-ui.feature.cancelEsc	Отмена (Esc)
-ui.feature.profiles	Профили
-ui.feature.add	Добавить
-ui.feature.cut	Вырезать
-ui.feature.cutOutsideTheContour	Вырезать за границей контура
-ui.feature.checkedInstancesNothingCheckedAll	Отмеченные экземпляры; ничего не отмечено — все задетые
-ui.feature.instances	Экземпляры
-ui.feature.selectASketch	— выберите эскиз —
-ui.feature.wholeSketch	" (весь эскиз)"
-ui.feature.selectAProfile	— выберите профиль —
-ui.feature.regionNN	Область %1 (%2)
-ui.common.fillet	Скругление
-ui.common.chamfer	Фаска
-ui.common.edges	Рёбра
-ui.common.distance	Расстояние
-ui.feature.distanceAndAngle	Расстояние и угол
-ui.feature.twoDistances	Два расстояния
-ui.feature.flipTheDistanceIsMeasured	Обратить — расстояние откладывается на другой грани
-ui.common.angle	Угол
-ui.feature.secondDistance	Второе расстояние
-ui.feature.selectEdges	— выберите рёбра —
-ui.common.edgesN	Рёбер: %1
-ui.common.shell	Оболочка
-ui.feature.removeFaces	Удалить грани
-ui.feature.outward	Наружу
-ui.feature.thickness	Толщина
-ui.feature.selectFaces	— выберите грани —
-ui.common.facesN	Граней: %1
-ui.common.draft	Уклон
-ui.feature.neutralPlane	Нейтральная плоскость
-ui.common.faces	Грани
-ui.feature.flipPullDirection	Обратить направление вытягивания
-ui.feature.selectAPlane	— выберите плоскость —
-ui.common.extrude	Выдавливание
-ui.feature.blind	На глубину
-ui.feature.throughAll	Через всё
-ui.feature.throughAllBothSides	Через всё в обе стороны
-ui.feature.upToNext	До следующей
-ui.feature.upTo	До
-ui.feature.flipDirection	Обратить направление
-ui.feature.endType	Тип окончания
-ui.feature.depth	Глубина
-ui.feature.endObject	Объект окончания
-ui.common.offset	Смещение
-ui.feature.operation	Операция
-ui.feature.tabLeft	Вылет влево
-ui.feature.tabRight	Вылет вправо
-ui.feature.assemblyCut	Вырез сборки
-ui.common.cut	Вырез
-ui.common.face	Грань
-ui.feature.edge	Ребро
-ui.feature.vertex	Вершина
-ui.common.origin	Начало координат
-ui.common.front	Спереди
-ui.common.top	Сверху
-ui.common.right	Справа
-ui.feature.selectAFacePlaneEdge	— выберите грань, плоскость, ребро или вершину —
-ui.feature.requiredFacePlaneEdgeOr	Нужно: грань, плоскость, ребро или вершина
-ui.common.revolve	Вращение
-ui.common.axis	Ось
-ui.feature.fullTurn	Полный оборот
-ui.feature.byAngle	На угол
-ui.feature.angleType	Тип угла
-ui.common.xAxis	Ось X
-ui.common.yAxis	Ось Y
-ui.common.zAxis	Ось Z
-ui.feature.line	"Отрезок "
-ui.feature.selectAnAxis	— выберите ось —
-ui.feature.coil	Пружина
-ui.common.pitch	Шаг
-ui.feature.numberOfTurns	Число витков
-ui.common.height	Высота
-ui.feature.defineBy	Задать
-ui.common.value	Значение
-ui.feature.rightHand	Правая
-ui.feature.leftHand	Левая
-ui.feature.winding	Навивка
-ui.feature.startAngle	Начальный угол
-ui.common.gearRim	Зубчатый венец
-ui.feature.add2	Нарастить
-ui.feature.teethGrowFromTheFace	Зубья растут от грани: наружу у вала, внутрь у отверстия
-ui.feature.toothSpacesAreCutInto	Впадины вырезаются в грани
-ui.feature.module	Модуль
-ui.feature.numberOfTeeth	Число зубьев
-ui.feature.profileShift	Смещение
-ui.feature.fullLength	На всю длину
-ui.feature.fromTheOtherEndOf	От другого торца грани
-ui.feature.width	Ширина
-ui.feature.sector	Сектор
-ui.feature.from	от
-ui.feature.angle	угол
-ui.feature.accuracyGrade	Степень точности
-ui.feature.selectACylindricalFace	— выберите цилиндрическую грань —
-ui.common.thread	Резьба
-ui.common.designation	Обозначение
-ui.feature.customThread	Своя резьба
-ui.feature.customThreadPitchAndProfile	Своя резьба — шаг и высота профиля вручную, когда стандартная не подходит к диаметру
-ui.feature.perIso681	по ISO 68-1
-ui.feature.profileHeight	Высота профиля
-ui.feature.fromTheOtherEndOf2	От другого конца грани
-ui.feature.length	Длина
-ui.common.hole	Отверстие
-ui.feature.position	Положение
-ui.feature.simple	Простое
-ui.feature.counterbore	С цековкой
-ui.feature.countersink	С зенковкой
-ui.feature.tapped	Под резьбу
-ui.feature.close	Точный
-ui.feature.normal	Средний
-ui.feature.loose	Грубый
-ui.feature.fit	Ряд
-ui.feature.throughAll2	Насквозь
-ui.feature.end	Окончание
-ui.feature.coarse	" (крупный)"
-ui.feature.assemblyHole	Отверстие сборки
-ui.feature.selectASketchWithPoints	— выберите эскиз с точками —
-ui.feature.counterboreNN	, цековка Ø%1 × %2
-ui.feature.countersinkN90	, зенковка Ø%1 × 90°
-ui.common.mirror	Зеркало
-ui.common.pattern	Массив
-ui.common.linear	Линейный
-ui.common.circular	Круговой
-ui.feature.features	Фичи
-ui.common.plane	Плоскость
-ui.common.flip	Обратить
-ui.common.direction1	Направление 1
-ui.common.count	Количество
-ui.common.spacing	Шаг
-ui.common.direction2	Направление 2
-ui.feature.selectFeaturesInTheTree	— выберите фичи в дереве —
-ui.feature.select	— выберите —
-ui.feature.waitsForYes	" — ждёт «Да»"
-ui.common.offset2	Смещённая
-ui.feature.offsetUpToObject	Смещённая до объекта
-ui.feature.offsetByDistanceFromObject	Смещённая на расстояние от объекта
-ui.common.atAngle	Под углом
-ui.common.throughThreePoints	По трём точкам
-ui.common.midplane	Средняя
-ui.common.throughTwoPoints	По двум точкам
-ui.common.alongEdge	По ребру
-ui.common.faceAxis	По оси грани
-ui.common.intersectionOfPlanes	Пересечение плоскостей
-ui.feature.references	Ссылки
-ui.feature.farTangent	Дальняя касательная
-ui.feature.ofTheTwoTangentsTo	Из двух касательных к цилиндру или сфере — дальняя от исходной плоскости
-ui.feature.requiredPlaneOrPlanarFace	Нужно: плоскость или плоская грань
-ui.feature.requiredPlaneAndObjectVertex	Нужно: плоскость и объект — вершина, ребро или грань
-ui.feature.requiredPlaneAndAxisStraight	Нужно: плоскость и ось (прямое ребро или ось)
-ui.feature.requiredVertexOrOrigin	Нужно: вершина или начало координат
-ui.feature.requiredStraightEdge	Нужно: прямое ребро
-ui.feature.requiredCylindricalOrConicalFace	Нужно: цилиндрическая или коническая грань
-ui.feature.selectReferences	— выберите ссылки —
-ui.common.sheetMetalPart	Листовая деталь
-ui.feature.bendRadius	Радиус гиба
-ui.feature.kFactor	Коэффициент K
-ui.feature.rectangular	Прямоугольная
-ui.feature.rounded	Скруглённая
-ui.feature.noRelief	Без разгрузки
-ui.feature.relief	Разгрузка
-ui.feature.reliefWidth	Ширина разгрузки
-ui.feature.reliefDepth	Глубина разгрузки
-ui.feature.thickness2	= толщина
-ui.feature.fromShape	из формы
-ui.common.baseWall	Базовая стенка
-ui.feature.flipPlateThicknessProfileWidth	Обратить: толщина пластины (ширина профиля) против нормали эскиза
-ui.feature.widthOpenProfile	Ширина (открытый профиль)
-ui.feature.materialInside	Материал внутрь
-ui.feature.materialOutside	Материал наружу
-ui.feature.centered	По середине
-ui.feature.materialSide	Сторона материала
-ui.common.flange	Отгиб
-ui.feature.flipFlangeToTheOther	Обратить: отгиб на другую сторону листа
-ui.feature.sheetRadius	= радиус листа
-ui.feature.bendLineOnEdge	Линия гиба по ребру
-ui.feature.startOffset	Смещение начала
-ui.feature.endOffset	Смещение конца
-ui.feature.asSheet	Как у листа
-ui.common.bendOnLine	Гиб по линии
-ui.feature.bendLine	Линия гиба
-ui.feature.flipBendAgainstTheSketch	Обратить: гиб против нормали эскиза
-ui.feature.rightSideFixed	Неподвижна правая сторона
-ui.feature.fixedSideToTheRight	Неподвижная сторона — справа от направления отрезка
-ui.common.sheetCut	Вырез в листе
-ui.feature.requiredSketchInTheTree	Нужно: эскиз в дереве или область
-ui.feature.setThicknessAndRadius	Задайте толщину и радиус
-ui.feature.requiredStraightWallEdge	Нужно: прямое ребро стенки
-ui.feature.requiredSketchWithABend	Нужно: эскиз с линией гиба в дереве
-ui.common.sweep	Протягивание
-ui.common.profile	Профиль
-ui.feature.path	Траектория
-ui.feature.selectASketchOrEdges	— выберите эскиз или рёбра —
-ui.common.loft	Лофт
-ui.feature.sections	Сечения
-ui.feature.region	" (область)"
-ui.feature.selectAllAdjacentFaces	Выбрать все прилегающие грани
-ui.feature.startPoints	Начальные точки
-ui.feature.clickSectionPoints	— щёлкните точку сечения в виде —
-ui.feature.selectSketchesInTheTree	— выберите эскизы в дереве —
-ui.tree.referencesTo	"Ссылки на: "
-ui.tree.importedBody	Импортированное тело
-ui.tree.sheetN	Лист %1
-ui.tree.basis	Базис
-ui.tree.planePinnedVisible	Плоскость закреплена видимой
-ui.tree.planeShownOnHover3	Плоскость видна при наведении
-ui.tree.name	"Наименование: "
-ui.tree.designation	"Обозначение: "
-ui.tree.material	"Материал: "
-ui.tree.mass	"Масса: "
-ui.tree.kg	" кг"
-ui.tree.library	"Библиотека: "
-ui.tree.file	"Файл: "
-ui.common.sections	Разрезы
-ui.tree.welds	Швы
-ui.tree.construction	Построения
-ui.common.plane2	: плоскость
-ui.tree.pitchCylinder	: делительный цилиндр
-ui.tree.sketchShownHide	Эскиз виден — скрыть
-ui.tree.sketchHiddenShow	Эскиз скрыт — показать
-ui.tree.baseBodyShownHide	Тело-основа показано — скрыть
-ui.tree.baseBodyHiddenShowFor	Тело-основа скрыто — показать для сравнения
-ui.tree.sharedSketchAlsoShownIn	Общий эскиз: показан также в другой фиче
-ui.tree.sectionOffShow	Разрез выключен — показать
-ui.tree.sectionOnHide	Разрез включён — скрыть
-ui.tree.annotations	Обозначения
-ui.tree.annotationHiddenShow	Обозначение скрыто — показать
-ui.tree.annotationShownHide	Обозначение показано — скрыть
-ui.common.newPart	Новая деталь
-ui.tree.newSheetMetalPart	Новая листовая деталь
-ui.common.newAssembly	Новая сборка
-ui.tree.rollToEnd	Откатить в конец
-ui.common.rebuild	Перестроить
-ui.tree.rename	Переименовать
-ui.common.properties	Свойства
-ui.common.recognizeDesign	Распознать конструкцию
-ui.tree.createBillOfMaterials	Создать спецификацию
-ui.tree.convertToRegular	Преобразовать в обычную
-ui.tree.convertToSheetMetal	Преобразовать в листовую
-ui.tree.unfreezeReferences	Разморозить ссылки
-ui.tree.freezeReferences	Заморозить ссылки
-ui.tree.breakReferences	Разорвать ссылки
-ui.tree.moveUp	Переместить выше
-ui.tree.moveDown	Переместить ниже
-ui.tree.groupElements	Сгруппировать
-ui.tree.dissolveGroup	Расформировать группу
-ui.tree.removeFromGroup	Убрать из группы
-ui.tree.groupTip	Группа элементов: %1
-ui.ribbon.measure	Замер
-ui.ribbon.measureTip	Замер: щелчок по грани, ребру или вершине — её размеры; Ctrl+щелчок по второй — расстояние и угол между ними
-ui.measure.close	Закрыть замер
-ui.measure.hint	Выберите сущность (щелчок) или две (Ctrl+щелчок): грань, ребро, вершину, плоскость
-ui.measure.nothing	Для этой пары замера нет
-ui.measure.length	Длина: {value} мм
-ui.measure.radius	Радиус: {value} мм
-ui.measure.diameter	Диаметр: {value} мм
-ui.measure.area	Площадь: {value} мм²
-ui.measure.point	Точка: {value} мм
-ui.measure.volume	Объём тела: {value} мм³
-ui.measure.mass	Масса тела: {value} кг
-ui.measure.centroid	Центр масс: {value} мм
-ui.measure.distance	Расстояние: {value} мм
-ui.measure.angle	Угол: {value}°
-ui.measure.bodyDistance	Между телами: {value} мм
-ui.common.sketch	Эскиз
-ui.tree.unsuppress	Включить
-ui.tree.suppress	Подавить
-ui.common.unfold	Развернуть
-ui.tree.openAssembly	Открыть сборку
-ui.tree.openPart	Открыть деталь
-ui.tree.editInContext	Редактировать в контексте
-ui.tree.thePartIsDesignedIn	Деталь спроектирована в контексте другой сборки
-ui.tree.unfix	Освободить
-ui.tree.fix	Закрепить
-ui.tree.show	Показать
-ui.common.transparent	Прозрачный
-ui.tree.rollBackHere	Откатить сюда
-ui.import.importAsBody	Импортировать как тело
-ui.import.shapeHealingTolerance	Допуск лечения формы
-ui.import.dimensionRounding	Округление размеров
-ui.instancePattern.byPartPattern	По массиву детали
-ui.instancePattern.instancePattern	Массив экземпляров
-ui.instancePattern.instance	Экземпляр
-ui.common.direction	Направление
-ui.instancePattern.partPattern	Массив детали
-ui.instancePattern.clickAPartInThe	— щёлкните деталь в виде —
-ui.instancePattern.clickAPartWithA	— щёлкните деталь с массивом —
-ui.instancePattern.clickAnEdgeAxisOr	— щёлкните ребро, ось или грань —
-ui.instancePattern.partWithPattern	Деталь с массивом
-ui.library.bStandardPartsLibraryB	<b>Библиотека стандартных деталей</b>
-ui.library.searchNameStandardDesignation	Поиск: название, стандарт, обозначение
-ui.library.size	Типоразмер
-ui.library.isoDesignation	Обозначение ISO
-ui.common.insert	Вставить
-ui.library.refreshCatalog	Обновить каталог
-ui.library.bSaveAsLibraryItem	<b>Сохранить как элемент библиотеки</b>
-ui.common.name	Название
-ui.library.eGIso40172014	например, ГОСТ Р ИСО 4017-2013
-ui.common.standard	Стандарт
-ui.library.sectionsSeparatedByFastenersBolts	Разделы через «/»: Крепёж/Болты
-ui.library.catalogSection	Раздел каталога
-ui.library.designationForTheBillOf	Обозначение для спецификации: {имя} — значение переменной
-ui.library.sizeTablePasteFromExcel	Таблица типоразмеров (вставка из Excel: имя, затем переменные):
-ui.library.keyParametersChosenByThe	Ключевые параметры (выбирает пользователь):
-ui.common.save	Сохранить
-ui.common.cancel	Отмена
-ui.library.myParts	Мои детали
-ui.main.untitled	Без имени
-ui.main.donTSave	Не сохранять
-ui.common.open	Открыть
-ui.main.documentsConstrueFcstdConstrueDocument	Документы (*.construe *.FCStd);;Документ construe (*.construe);;FreeCAD (*.FCStd)
-ui.main.restore	Восстановить
-ui.main.saveAs	Сохранить как
-ui.common.construeDocumentConstrue	Документ construe (*.construe)
-ui.main.undo	"Отменить: "
-ui.common.undo	Отменить
-ui.main.redo	"Повторить: "
-ui.common.redo	Повторить
-ui.main.requiredSketchInTheTree	Нужно: эскиз в дереве, область или ребро
-ui.main.requiredPlaneOrFace	Нужно: плоскость или грань
-ui.main.requiredCylindricalFace	Нужно: цилиндрическая грань
-ui.main.requiredFace	Нужно: грань
-ui.main.requiredEdge	Нужно: ребро
-ui.assembly.newPartInContext	Новая деталь в контексте
-ui.common.fromFile	Из файла…
+# Сообщения — в таблицах §9.2 spec/app-ux.md; переводы — <язык>.tsv. Таблицы пересобирает сборка.
+action.restoreExpression	Вернуть выражение
+error.SKETCH_SPLINE_EDIT	Эту правку сплайна сделать нельзя: конец открытого сплайна, узел уже наибольшей кратности или слишком мало полюсов. Выберите другой узел или полюс.
+name.element.assembly	Сборка
+name.element.body	Тело
+name.element.drawing	Чертёж
+name.element.machining	Обработка
+name.element.part	Деталь
+name.element.specification	Спецификация
+name.elementGroup	"Группа "
+name.explodedView	Разнесённый вид
+name.feature.axis	Ось
+name.feature.chamfer	Фаска
+name.feature.connection	Соединение
+name.feature.connectionCut	Вырез соединения
+name.feature.csys	СК
+name.feature.cut	Вырез
+name.feature.derive	Производная
+name.feature.draft	Уклон
+name.feature.drive	Передача
+name.feature.extrude	Выдавливание
+name.feature.fillet	Скругление
+name.feature.filletAuto	Автоскругление
+name.feature.frame	Рама
+name.feature.freeform	Форма
+name.feature.gear	Венец
+name.feature.hole	Отверстие
+name.feature.import	Импорт
+name.feature.loft	Лофт
+name.feature.loftCut	Вырез лофтом
+name.feature.mirror	Зеркало
+name.feature.mold	Пресс-форма
+name.feature.moldCooling	Охлаждение
+name.feature.moldFeed	Литниковая система
+name.feature.moldInsert	Вставка
+name.feature.moldPocket	Карман
+name.feature.moldSide	Боковой знак
+name.feature.paramCurve	Кривая
+name.feature.paramSurface	Поверхность
+name.feature.partingLine	Линия разъёма
+name.feature.pattern	Массив
+name.feature.plane	Плоскость
+name.feature.point	Точка
+name.feature.pulleyGroove	Канавки
+name.feature.revolve	Вращение
+name.feature.revolveCut	Вырез вращением
+name.feature.rib	Ребро
+name.feature.sheetBend	Гиб
+name.feature.sheetCorner	Угол
+name.feature.sheetCut	Вырез
+name.feature.sheetFlange	Отгиб
+name.feature.sheetForm	Формовка
+name.feature.sheetHem	Подгиб
+name.feature.sheetJog	Подсечка
+name.feature.sheetLoft	Лист по сечениям
+name.feature.sheetMetal	Лист
+name.feature.sheetWall	Стенка
+name.feature.shell	Оболочка
+name.feature.sketch	Эскиз
+name.feature.sketch3d	3D-эскиз
+name.feature.solidFromSurface	Тело из поверхности
+name.feature.solidFromSurfaceCut	Вырез по поверхности
+name.feature.sprocket	Звёздочка
+name.feature.surfaceCopy	Копия поверхности
+name.feature.surfaceTrim	Обрезка
+name.feature.sweep	Протягивание
+name.feature.sweepCut	Вырез протягиванием
+name.feature.tabSlot	Шип-паз
+name.feature.thicken	Утолщение
+name.feature.thickenCut	Вырез утолщением
+name.feature.thread	Резьба
+name.framePlate	"Лист "
+name.freeform.binding	Привязка
+name.instancePattern	Массив экземпляров
+name.mate.angle	Угол
+name.mate.cam	Кулачок
+name.mate.coincident	Совпадение
+name.mate.concentric	Концентричность
+name.mate.csys	Совмещение СК
+name.mate.distance	Расстояние
+name.mate.gear	Зацепление
+name.mate.joint.ball	Шаровое
+name.mate.joint.cylindrical	Цилиндрическое
+name.mate.joint.planar	Плоское
+name.mate.joint.revolute	Шарнир
+name.mate.joint.slider	Ползун
+name.mate.lock	Заделка
+name.mate.parallel	Параллельность
+name.mate.path	Путь
+name.mate.perpendicular	Перпендикулярность
+name.mate.screw	Винт
+name.mate.slot	Палец в пазу
+name.mate.symmetric	Симметрия
+name.mate.tangent	Касание
+name.mate.universal	Карданный шарнир
+name.mate.width	По центру
+name.motionStudy	Движение
+name.reconstruct.body	" - тело #"
+name.reconstruct.history	" (история)"
+name.reconstruct.historyBody	" (история, тело #)"
+name.reconstruct.sourceBody	" (исходное тело)"
+name.section	Разрез
+name.sheet	"Лист "
+name.table	Таблица
+name.view	"Вид "
+name.weld	"Шов "
+ui.analysis.curvature	Кривизна
+ui.analysis.curvatureTip	Цвет по наибольшей главной кривизне: зелёный — плоско, красный — выпукло, синий — вогнуто (полный цвет — радиус 10 мм и меньше)
+ui.analysis.draft	Анализ уклона
+ui.analysis.draftTip	Цвет граней по уклону к направлению извлечения: зелёный — уклон есть, жёлтый — нет (меньше 1°), красный — поднутрение; направление — нормаль выбранной плоскости или грани, иначе вверх
+ui.analysis.zebra	Зебра
+ui.analysis.zebraTip	Полосы отражения: изломы полос показывают нарушения плавности поверхностей
+ui.assembly.axis	"Ось "
+ui.assembly.coneApex	вершина конуса
+ui.assembly.constructionElement	элемент построения
+ui.assembly.faceAxis	ось грани
 ui.assembly.fromLibrary	Из библиотеки…
+ui.assembly.frontPlane	Плоскость «Спереди»
+ui.assembly.frontPlane2	плоскость «Спереди»
 ui.assembly.insertFromFile	Вставить из файла
 ui.assembly.nNNMm	%1 — %2: %3 мм³
-ui.assembly.frontPlane	Плоскость «Спереди»
-ui.assembly.topPlane	Плоскость «Сверху»
+ui.assembly.newPartInContext	Новая деталь в контексте
 ui.assembly.rightPlane	Плоскость «Справа»
-ui.assembly.axis	"Ось "
-ui.common.element	элемент
-ui.common.point	точка
-ui.common.line	отрезок
-ui.common.circle	окружность
-ui.common.object2	объект
-ui.common.origin2	начало координат
-ui.assembly.frontPlane2	плоскость «Спереди»
-ui.assembly.topPlane2	плоскость «Сверху»
 ui.assembly.rightPlane2	плоскость «Справа»
-ui.common.axis2	"ось "
 ui.assembly.sketchElement	элемент эскиза
-ui.assembly.constructionElement	элемент построения
-ui.common.planarFace	плоская грань
-ui.common.cylindricalFace	цилиндрическая грань
-ui.common.conicalFace	коническая грань
-ui.common.face2	грань
-ui.common.edge	ребро
-ui.common.vertex	вершина
-ui.drawing.landscape	Альбомная
-ui.drawing.portrait	Книжная
-ui.common.back	Сзади
-ui.common.bottom	Снизу
-ui.common.left	Слева
-ui.common.isometric	Изометрия
-ui.drawing.projectionMethod	Метод проекции
-ui.drawing.sheetSize	Формат
-ui.drawing.orientation	Ориентация
-ui.drawing.sheetScale	Масштаб листа
-ui.common.view	Вид
-ui.drawing.byPlane	По плоскости
-ui.drawing.viewOrientation	Ориентация вида
-ui.drawing.fromSheet	По листу
-ui.drawing.viewScale	Масштаб вида
-ui.drawing.model	Модель
-ui.drawing.projectionPlane	Плоскость проекции
-ui.drawing.standardDrawing	Чертёж по стандарту
-ui.drawing.render	Рендер
-ui.drawing.folded	Согнутая
-ui.drawing.flatPattern	Развёртка
-ui.drawing.assembled	Собранная
-ui.drawing.exploded	Разнесённая
-ui.common.assembly	Сборка
-ui.drawing.gostR21042023	ГОСТ Р 2.104-2023: лист A4 — только книжный
-ui.drawing.viewProperties	Свойства вида
-ui.drawing.drawingAndSheet	Чертёж и лист
-ui.drawing.dimensionProperties	Свойства размера
-ui.drawing.textProperties	Свойства текста
-ui.drawing.markProperties	Обозначение
-ui.drawing.markEdit	Изменить
-ui.drawing.markSetInDrawing	Задано в чертеже
-ui.drawing.markFromModel	Из модели
-ui.drawing.fromParent	По родителю
-ui.common.name2	Наименование
-ui.common.material	Материал
-ui.drawing.mass	Масса
-ui.common.letter	Литера
-ui.common.organization	Организация
-ui.common.surname	Фамилия
-ui.common.date	Дата
-ui.common.drawnBy	Разработал
-ui.common.checkedBy	Проверил
-ui.drawing.techControl	Т. контроль
-ui.common.extraField	Доп. графа
-ui.common.stdControl	Н. контроль
+ui.assembly.sphereCenter	центр сферы
+ui.assembly.topPlane	Плоскость «Сверху»
+ui.assembly.topPlane2	плоскость «Сверху»
+ui.caption.plane	Плоскость «{name}»
+ui.caption.planeInline	плоскость «{name}»
+ui.clearance.gap	Зазор, мм
+ui.clearance.gapInvalid	Зазор — число больше 0
+ui.clearance.none	Пар ближе %1 мм нет
+ui.clearance.pair	%1 — %2: %3 мм
+ui.clearance.tip	Зазоры: пары деталей, стоящих ближе заданного зазора
+ui.clearance.title	Зазоры
+ui.cmd.showConstraints	Показать ограничения
+ui.commandSearch.placeholder	Найти команду…
+ui.commandSearch.title	Командный поиск
+ui.commandSearch.unavailable	недоступна сейчас
+ui.common.alongEdge	По ребру
+ui.common.angle	Угол
 ui.common.approvedBy	Утвердил
-ui.common.extraFieldRole	Доп. графа: роль
-ui.common.origInvNo	Инв. № подл.
-ui.common.replInvNo	Взам. инв. №
-ui.common.duplInvNo	Инв. № дубл.
-ui.common.firstUsedIn	Перв. примен.
-ui.common.refNo	Справ. №
-ui.drawing.department	Отдел
-ui.drawing.techReference	Техн. справка
-ui.drawing.documentType	Тип документа
-ui.drawing.status	Статус
-ui.drawing.revision	Изменение
-ui.drawing.issueDate	Дата выпуска
-ui.drawing.language	Язык
-ui.drawing.titleBlockN	Основная надпись — %1
-ui.drawing.owner	Владелец
-ui.drawing.export	"Экспорт "
-ui.drawing.modelViewFromFile	Вид модели из файла
-ui.drawing.hiddenLines	Невидимые линии
-ui.drawing.tangentEdges	Линии перехода
-ui.drawing.centerLines	Осевые линии
-ui.drawing.technicalRequirements	Технические требования
-ui.drawing.sectionOnly	Сечение
-ui.drawing.reverseDirection	Обратное направление
-ui.common.makeLocalCopy	Скопировать к себе
-ui.common.replaceWith	Заменить на…
-ui.drawing.drawingsAndBillsOfMaterials	Чертежи и спецификации:
-ui.drawing.selectAll	Выделить все
-ui.drawing.clearAll	Снять все
-ui.drawing.exportPdf	Экспорт PDF
-ui.drawing.cutPlan	План реза
-ui.drawing.cutLabel	{material}, {thickness} мм
-ui.drawing.cutLabelNoMaterial	{thickness} мм
-ui.drawing.exportDxf	Экспорт DXF
-ui.drawing.drawings	Чертежи
-ui.main.foldShowTheFoldedPart	Свернуть — показать согнутую деталь
-ui.main.unfoldShowTheSheetMetal	Развернуть — показать развёртку листовой детали
-ui.main.exportStep	Экспорт STEP
-ui.main.importStep	Импорт STEP
-ui.main.importMesh	Импорт сетки
-ui.main.meshesStl3mfStlStl	Сетки (*.stl *.3mf);;STL (*.stl);;3MF (*.3mf)
-ui.main.exportStlFolder	Экспорт STL: каталог
-ui.main.exportFlatPatternDxfFolder	Экспорт DXF развёртки: каталог
-ui.main.importFreecad	Импорт FreeCAD
-ui.main.exportFreecad	Экспорт FreeCAD
-ui.pmi.dimensionDNN	Размер D%1 (%2)
-ui.ribbon.coilCustomThread	Пружина / нестандартная резьба
-ui.ribbon.gearRimSpurInvoluteRim	Зубчатый венец — прямозубый эвольвентный венец на цилиндрической грани вала или отверстия
-ui.ribbon.sheetMetalPartSheetParameters	Листовая деталь — параметры листа: толщина, радиус гиба, коэффициент K, разгрузки
-ui.ribbon.convertToSheet	Преобразовать в листовую деталь…
-ui.ribbon.convertToSheetTip	форма проверяется, история сохраняется
-ui.ribbon.sheetParamsTip	толщина, радиус гиба, коэффициент K, разгрузки
-ui.ribbon.sheetParams	Параметры листа…
-ui.common.section	Разрез
-ui.common.roughness	Шероховатость
-ui.ribbon.roughnessOfOtherSurfaces	Шероховатость остальных
-ui.common.sizeTolerance	Допуск размера
-ui.ribbon.sizeToleranceToleranceFieldOr	Допуск размера — поле допуска или отклонения отверстия или вала на цилиндрической грани (ГОСТ 25347 / ISO 286)
-ui.ribbon.geometricTolerance	Допуск формы и расположения
-ui.ribbon.geometricToleranceToleranceFrameOn	Допуск формы/расположения — рамка допуска на грани (ГОСТ 2.308)
-ui.common.datum	База
-ui.ribbon.datumDatumFeatureSymbolOn	База — обозначение базы на грани (ГОСТ 2.308)
-ui.ribbon.select	Выделить
-ui.ribbon.selectAllCtrlA	Выделить всё (Ctrl+A)
-ui.ribbon.constructionGeometry	Конструктивная геометрия
-ui.ribbon.trim	Обрезка
-ui.common.point2	Точка
-ui.common.line2	Отрезок
-ui.ribbon.centerline	Осевая линия
-ui.ribbon.rectangle	Прямоугольник
-ui.ribbon.byCorners	По углам
-ui.ribbon.fromCenter	От центра
-ui.ribbon.primitives	Примитивы
-ui.ribbon.inscribedNGonByVertex	N-угольник вписанный (по вершине)
-ui.ribbon.circumscribedNGonBySide	N-угольник описанный (по середине стороны)
-ui.common.star	Звезда
-ui.common.circle2	Окружность
-ui.ribbon.byCenter	По центру
-ui.ribbon.by3Points	По 3 точкам
-ui.common.ellipse	Эллипс
 ui.common.arc	Дуга
-ui.ribbon.tangent	Касательная
-ui.common.spline	Сплайн
-ui.ribbon.byControlPoints	По управляющим точкам
-ui.ribbon.throughPoints	Через точки
-ui.ribbon.text	Надпись
-ui.common.linearPattern	Линейный массив
+ui.common.arcLength	Длина дуги
+ui.common.assembly	Сборка
+ui.common.atAngle	Под углом
+ui.common.axis	Ось
+ui.common.axis2	"ось "
+ui.common.back	Сзади
+ui.common.baseWall	Базовая стенка
+ui.common.bendOnLine	Гиб по линии
+ui.common.bottom	Снизу
+ui.common.browse	Обзор…
+ui.common.cancel	Отмена
+ui.common.carrierJoint	Стык на носителе
+ui.common.chamfer	Фаска
+ui.common.checkedBy	Проверил
+ui.common.circle	окружность
+ui.common.circle2	Окружность
+ui.common.circular	Круговой
 ui.common.circularPattern	Круговой массив
-ui.ribbon.unlinkPatternPrimitive	Развязать массив/примитив
-ui.common.project	Проекция
-ui.ribbon.dimensionMainGeometry	Образмерить основное
-ui.ribbon.dimensionAllIncludingSplines	Образмерить всё, включая сплайны
-ui.ribbon.constraints	Ограничения
-ui.ribbon.showConstraintsShiftC	Показать ограничения (Shift+C)
-ui.ribbon.exitSketch	Выйти из эскиза
-ui.common.part	Деталь
-ui.common.mate	Сопряжение
-ui.ribbon.connection	Соединение
-ui.common.weld	Шов
-ui.common.interference	Пересечения
-ui.ribbon.explodedView	Разнесённый вид
-ui.ribbon.explodeAgain	Разнести заново
-ui.ribbon.newBillOfMaterials	Новая спецификация
-ui.ribbon.newBillOfMaterialsBom	Новая спецификация — спецификация активной сборки по ГОСТ Р 2.106-2019
-ui.ribbon.editTitleBlockData	Редактировать данные для основной надписи
-ui.ribbon.newSheet	Новый лист
-ui.ribbon.t3Views	3 проекции
-ui.ribbon.projectedView	Проекционный вид
-ui.ribbon.detailView	Выносной элемент
-ui.ribbon.insertAllModelDimensions	Проставить все размеры из модели
-ui.ribbon.placeAllAdditionalInformation	Расставить всю дополнительную информацию
-ui.ribbon.showUndimensioned	Показать необразмеренное
-ui.ribbon.drawing	Чертёж
-ui.common.new	Новый
-ui.ribbon.saveAsCtrlShiftS	Сохранить как… (Ctrl+Shift+S)
-ui.ribbon.regularPart	Обычная деталь
-ui.ribbon.newDrawing	Новый чертёж
-ui.ribbon.isometricFitTheModelArrow	Изометрия — вписать модель; стрелка — другие стандартные виды
-ui.ribbon.fit	Вписать
-ui.ribbon.style	Стиль
-ui.common.variables	Переменные
-ui.main.theObjectIsNotVisible	Объект не виден в текущем состоянии
-ui.common.section2	Раздел
-ui.spec.item	Поз.
-ui.spec.qty	Кол.
-ui.spec.note	Примечание
-ui.spec.addRow	Добавить строку
-ui.spec.addAManualRowTo	Добавить ручную строку в выбранный раздел
-ui.spec.deleteRow	Удалить строку
-ui.spec.deleteTheSelectedManualRow	Удалить выделенную ручную строку
-ui.spec.titleBlock	Основная надпись
-ui.spec.billOfMaterialsN	Спецификация — %1
-ui.main.aboveTheRibbonLeft	Над лентой слева
-ui.main.aboveTheRibbonRight	Над лентой справа
-ui.main.mm	мм, °
-ui.main.sides	"Сторон: "
-ui.main.rays	"Лучей: "
-ui.main.required	"Нужно: "
-ui.main.requiredExtrudeOrRevolveIn	"Нужно: выдавливание или вращение в дереве, "
-ui.main.open	Открыть…
-ui.main.recentFiles	Недавние файлы
-ui.main.saveAs2	Сохранить как…
-ui.main.saveAsLibraryItem	Сохранить как элемент библиотеки…
-ui.main.recordSolution	Записать решение…
-ui.main.updateReferences	Обновить ссылки
-ui.main.updateFromLibrary	Обновить из библиотеки
-ui.main.flatPatternDxf	DXF развёртки…
-ui.main.freecadActiveObjectFcstd	FreeCAD — активный объект (.FCStd)…
-ui.main.print	Печать…
-ui.main.documentSettings	Настройки документа…
-ui.main.programSettings	Настройки программы…
-ui.main.exit	Выход
-ui.main.edit	Правка
-ui.main.normalTo	Нормально к
-ui.common.help	Справка
-ui.main.about	О программе
-ui.main.hotkeys	Горячие клавиши
-ui.main.reportAProblem	Сообщить о проблеме…
-ui.main.checkForUpdates	Проверить обновления
-ui.xref.exitInContextEditing	Выйти из редактирования в контексте
-ui.common.copy	Копировать
-ui.common.paste	Вставить
-ui.xref.addMate	Добавить сопряжение
-ui.xref.copyAllDependenciesIntoThe	Скопировать все зависимости в проект
-ui.xref.insertAsLinks	Вставить ссылками
-ui.xref.replaceWithObjectFromFile	Заменить на объект из файла
+ui.common.close	Закрыть
+ui.common.cm	см
 ui.common.coincident	Совпадение
 ui.common.concentric	Концентричность
+ui.common.conicalFace	коническая грань
+ui.common.construeDocumentConstrue	Документ construe (*.construe)
+ui.common.copy	Копировать
+ui.common.count	Количество
+ui.common.cut	Вырез
+ui.common.cylindricalFace	цилиндрическая грань
+ui.common.date	Дата
+ui.common.datum	База
+ui.common.delete	Удалить
+ui.common.designation	Обозначение
+ui.common.deviations	Отклонения
+ui.common.diameter	Диаметр
+ui.common.dimension	Размер
+ui.common.direction	Направление
+ui.common.direction1	Направление 1
+ui.common.direction2	Направление 2
+ui.common.display	Отображение
+ui.common.distance	Расстояние
+ui.common.draft	Уклон
+ui.common.drawnBy	Разработал
+ui.common.duplInvNo	Инв. № дубл.
+ui.common.edge	ребро
+ui.common.edges	Рёбра
+ui.common.edgesN	Рёбер: %1
+ui.common.edit	Редактировать
+ui.common.editSketch	Редактировать эскиз
+ui.common.editValue	Изменить значение
+ui.common.element	элемент
+ui.common.ellipse	Эллипс
+ui.common.ellipseArc	Дуга эллипса
+ui.common.equal	Равенство
+ui.common.equalCurvature	Равенство кривизны
+ui.common.export	Экспорт
+ui.common.export3mf	Экспорт 3MF
+ui.common.exportFlatPatternDxf	Экспорт DXF развёртки
+ui.common.exportStl	Экспорт STL
+ui.common.expression	Выражение
+ui.common.extraField	Доп. графа
+ui.common.extraFieldRole	Доп. графа: роль
+ui.common.extrude	Выдавливание
+ui.common.face	Грань
+ui.common.face2	грань
+ui.common.faceAxis	По оси грани
+ui.common.faces	Грани
+ui.common.facesN	Граней: %1
+ui.common.file	Файл
+ui.common.fillet	Скругление
+ui.common.firstAngle	Первый угол
+ui.common.firstUsedIn	Перв. примен.
+ui.common.flange	Отгиб
+ui.common.flip	Обратить
+ui.common.font	Шрифт
+ui.common.fromFile	Из файла…
+ui.common.front	Спереди
+ui.common.gearRim	Зубчатый венец
+ui.common.gost	ГОСТ
+ui.common.height	Высота
+ui.common.help	Справка
+ui.common.hem	Подгиб
+ui.common.hiddenLinesDashed	Невидимые линии пунктиром
+ui.common.hiddenLinesRemoved	Невидимые линии удалены
+ui.common.hide	Скрыть
+ui.common.hole	Отверстие
+ui.common.import	Импорт
+ui.common.insert	Вставить
+ui.common.interference	Пересечения
+ui.common.intersectionOfPlanes	Пересечение плоскостей
+ui.common.isometric	Изометрия
+ui.common.jog	Подсечка
+ui.common.left	Слева
+ui.common.letter	Литера
+ui.common.line	отрезок
+ui.common.line2	Отрезок
+ui.common.linear	Линейный
+ui.common.linearPattern	Линейный массив
+ui.common.loft	Лофт
+ui.common.m	м
+ui.common.makeLocalCopy	Скопировать к себе
+ui.common.makeLocalCopyWithFiles	Скопировать к себе с файлами
+ui.common.mate	Сопряжение
+ui.common.material	Материал
+ui.common.midplane	Средняя
+ui.common.midpoint	Середина
+ui.common.min	" мин"
+ui.common.mirror	Зеркало
+ui.common.mm	" мм"
+ui.common.mm2	мм
+ui.common.name	Название
+ui.common.name2	Наименование
+ui.common.name3	Имя
+ui.common.new	Новый
+ui.common.newAssembly	Новая сборка
+ui.common.newPart	Новая деталь
+ui.common.normalToCtrl8	Нормально к (Ctrl+8)
+ui.common.notANumber	Введите число.
+ui.common.object	Объект
+ui.common.object2	объект
+ui.common.off	Выключено
+ui.common.offset	Смещение
+ui.common.offset2	Смещённая
+ui.common.offsetCurve	Смещённая кривая
+ui.common.open	Открыть
+ui.common.organization	Организация
+ui.common.origInvNo	Инв. № подл.
+ui.common.origin	Начало координат
+ui.common.origin2	начало координат
 ui.common.parallel	Параллельность
+ui.common.part	Деталь
+ui.common.paste	Вставить
+ui.common.pattern	Массив
 ui.common.perpendicular	Перпендикулярность
-ui.mate.tangent	Касание
-ui.mate.gear	Зацепление
-ui.mate.lock	Заделка
-ui.mate.objects	Объекты
-ui.mate.partConstructionGeometry	Эскизы деталей
-ui.mate.showPartPlanesAxesAnd	Показать в виде точки, отрезки и окружности эскизов деталей для выбора объектов сопряжения
+ui.common.pitch	Шаг
+ui.common.planarFace	плоская грань
+ui.common.plane	Плоскость
+ui.common.plane2	: плоскость
+ui.common.point	точка
+ui.common.point2	Точка
+ui.common.pointsN	Точек: %1
+ui.common.print	Печать
+ui.common.profile	Профиль
+ui.common.project	Проекция
+ui.common.properties	Свойства
+ui.common.pulleyGrooves	Канавки шкива
+ui.common.radius	Радиус
+ui.common.rebuild	Перестроить
+ui.common.recognizeDesign	Распознать конструкцию
+ui.common.redo	Повторить
+ui.common.refNo	Справ. №
+ui.common.replInvNo	Взам. инв. №
+ui.common.replaceWith	Заменить на…
+ui.common.revolve	Вращение
+ui.common.rib	Ребро жёсткости
+ui.common.right	Справа
+ui.common.roughness	Шероховатость
+ui.common.roundAll	Скруглить все
+ui.common.save	Сохранить
+ui.common.section	Разрез
+ui.common.section2	Раздел
+ui.common.sections	Разрезы
+ui.common.shaded	Тонированный
+ui.common.shadedWithEdges	Тонированный с рёбрами
+ui.common.sheetCorner	Угол
+ui.common.sheetCut	Вырез в листе
+ui.common.sheetFlatCut	Вырез на развёртке
+ui.common.sheetForm	Формовка
+ui.common.sheetLoft	Лист по сечениям
+ui.common.sheetMetalPart	Листовая деталь
+ui.common.shell	Оболочка
+ui.common.sizeTolerance	Допуск размера
+ui.common.sketch	Эскиз
+ui.common.sketch3d	3D-эскиз
+ui.common.spacing	Шаг
+ui.common.spline	Сплайн
+ui.common.standard	Стандарт
+ui.common.star	Звезда
+ui.common.stdControl	Н. контроль
+ui.common.surfaceTrim	Обрезка поверхностью
+ui.common.surname	Фамилия
+ui.common.sweep	Протягивание
+ui.common.symmetric	Симметрично
+ui.common.text	Текст
+ui.common.thicken	Утолщение
+ui.common.thirdAngle	Третий угол
+ui.common.thread	Резьба
+ui.common.throughThreePoints	По трём точкам
+ui.common.throughTwoPoints	По двум точкам
+ui.common.tolerance	Допуск
+ui.common.toleranceField	Поле допуска
+ui.common.top	Сверху
+ui.common.transparent	Прозрачный
+ui.common.type	Тип
+ui.common.undo	Отменить
+ui.common.unfold	Развернуть
+ui.common.unlink	Развязать
+ui.common.value	Значение
+ui.common.variables	Переменные
+ui.common.vertex	вершина
+ui.common.view	Вид
+ui.common.weld	Шов
+ui.common.wireframe	Каркас
+ui.common.xAxis	Ось X
+ui.common.xAxisInline	ось X
+ui.common.yAxis	Ось Y
+ui.common.yAxisInline	ось Y
+ui.common.zAxis	Ось Z
+ui.common.zAxisInline	ось Z
+ui.confirm.cancelSketchTip	Отменить изменения эскиза за сеанс
+ui.confirm.closeTip	Закрыть (Esc)
+ui.confirm.exitSketchTip	Выйти из эскиза (Ctrl+Enter)
+ui.confirm.okTip	OK (Ctrl+Enter)
+ui.constraint.coincidentOnObject	Совпадение / На объекте
+ui.constraint.collinear	Коллинеарно
+ui.constraint.concentric	Концентрично
+ui.constraint.coradial	Корадиально
+ui.constraint.fix	Зафиксировать
+ui.constraint.horizontal	Горизонтально
+ui.constraint.parallel	Параллельно
+ui.constraint.pathLengthSumOfLengths	Длина пути (сумма длин)
+ui.constraint.perpendicular	Перпендикулярно
+ui.constraint.pointAtIntersection	Точка в пересечении
+ui.constraint.tangent	Касательно
+ui.constraint.vertical	Вертикально
+ui.contextBar.constructionQ	Конструктивная (Q)
+ui.contextBar.deleteDel	Удалить (Del)
+ui.contextBar.diameterRadiusFromAxisShift	Диаметр / радиус от оси (Shift+D)
+ui.contextBar.dimensionD	Размер (D)
+ui.contextBar.extrudeShiftE	Выдавить (Shift+E)
+ui.contextBar.referenceDriving	Справочный / Управляющий
+ui.contextBar.renameF2	Переименовать (F2)
+ui.contextBar.revolveShiftW	Повернуть (Shift+W)
+ui.contextBar.sketchShiftS	Эскиз (Shift+S)
+ui.contextBar.suppressUnsuppress	Подавить / Включить
+ui.csys.base	Исходная система
+ui.csys.byOffset	Смещением
+ui.csys.byReferences	По ссылкам
+ui.csys.dx	Смещение по X
+ui.csys.dy	Смещение по Y
+ui.csys.dz	Смещение по Z
+ui.csys.needBase	Можно выбрать исходную систему координат; без выбора — от начала детали
+ui.csys.needOrigin	Нужно: начало — вершина, точка или начало координат
+ui.csys.needX	Нужно: направление оси X — ось или прямое ребро
+ui.csys.needY	Нужно: направление оси Y — ось или прямое ребро — или плоскость XY
+ui.csys.origin	Начало
+ui.csys.originField	Начало
+ui.csys.partOrigin	Начало детали
+ui.csys.reverseX	Обратить ось X
+ui.csys.reverseY	Обратить ось Y (с плоскостью — Z)
+ui.csys.rx	Поворот вокруг X
+ui.csys.ry	Поворот вокруг Y
+ui.csys.rz	Поворот вокруг Z
+ui.csys.selectBase	— начало детали или система координат —
+ui.csys.selectOrigin	— выберите точку —
+ui.csys.selectX	— выберите ось или ребро —
+ui.csys.selectY	— выберите ось, ребро или плоскость —
+ui.csys.title	Система координат
+ui.csys.xField	Ось X
+ui.csys.yField	Ось Y или плоскость XY
+ui.cutNest.bad	Раскрой листа: введите положительные размеры листа и неотрицательные зазор и поле.
+ui.cutNest.gap	Зазор, мм
+ui.cutNest.height	Высота листа, мм
+ui.cutNest.margin	Поле, мм
+ui.cutNest.result	Листов: {sheets}, деталей: {instances}, заполнение: {usage}
+ui.cutNest.run	Разложить
+ui.cutNest.title	Раскрой листа
+ui.cutNest.width	Ширина листа, мм
+ui.cutState.confirmFlat	Вырез будет перенесён на развёртку: контур сохранит место на заготовке и будет пересчитан в координаты развёртки; привязки к рёбрам гнутой детали не сохраняются.
+ui.cutState.confirmFolded	Вырез будет перенесён на гнутую деталь: контур сохранит место и будет пересчитан на стенку под ним; привязки к рёбрам развёртки не сохраняются.
+ui.cutState.empty	в эскизе нет замкнутого контура
+ui.cutState.move	Перенести
+ui.cutState.references	эскиз привязан к рёбрам детали — сначала удалите проекции
+ui.cutState.title	Состояние выреза
+ui.cutState.wall	контур не лежит над стенкой листа
+ui.cutState.walls	контуры лежат над разными стенками листа
+ui.develop.allowance	Припуск на шов, мм
+ui.develop.done	Выкройки готовы
+ui.develop.elbow	Грани-торы
+ui.develop.elbowLinks	Звеньев колена
+ui.develop.elbowLinksAuto	по допуску
+ui.develop.elbowOverlap	Нахлёст звеньев, мм
+ui.develop.elbowReplace	Сегментным коленом
+ui.develop.elbowSeam	Шов звеньев
+ui.develop.elbowSeamLong	По длинной стороне
+ui.develop.elbowSeamShort	По короткой стороне
+ui.develop.elbowSeamSide	Сбоку
+ui.develop.elbowSkip	Пропустить
+ui.develop.gap	Зазор под сварку, мм
+ui.develop.kFactor	Коэффициент K
+ui.develop.marks	Метки совмещения
+ui.develop.maxWidth	Наибольшая ширина листа, мм
+ui.develop.none	нет
+ui.develop.open	Открытые грани
+ui.develop.openEnds	Плоские торцы
+ui.develop.openNone	Нет
+ui.develop.openPicked	Выбранные в виде ({count})
+ui.develop.openStored	Как в сборке ({count})
+ui.develop.parts	Частей выкройки
+ui.develop.partsDefault	1 (один шов)
+ui.develop.seam	Шов, °
+ui.develop.seamDefault	по умолчанию
+ui.develop.seamPicked	Через ребро или вершину, выбранные в виде
+ui.develop.side	Материал
+ui.develop.sideInward	Внутрь от поверхности
+ui.develop.sideMiddle	По средней
+ui.develop.sideOutward	Наружу от поверхности
+ui.develop.skipped	Грань {face} не разворачивается — пропущена
+ui.develop.summary	Выкроек: {parts}, обечаек: {rolls}; открытых граней: {open}
+ui.develop.thickness	Толщина листа, мм
+ui.develop.title	Развернуть по листам
+ui.developSplit.bodies	в детали должно быть ровно одно тело
+ui.developSplit.empty	ни одна грань не разворачивается
+ui.developSplit.instance	экземпляр — не обычная деталь этого файла
+ui.developSplit.open	открытая грань не найдена
+ui.developSplit.seam	ребро или вершина шва не найдены
+ui.developSplit.sheet	деталь уже листовая
+ui.developSplit.thickness	толщина листа слишком мала
+ui.dimMenu.arrows	Стрелки
+ui.dimMenu.auto	Авто
+ui.dimMenu.common	Общая для равных радиусов
+ui.dimMenu.cross	Крестик
+ui.dimMenu.dot	Точки
+ui.dimMenu.holeSign	Знак отверстий
+ui.dimMenu.inside	Внутри
+ui.dimMenu.jog	С изломом
+ui.dimMenu.line	У середины
+ui.dimMenu.number	Число
+ui.dimMenu.numbers	Числа
+ui.dimMenu.outside	Снаружи
+ui.dimMenu.plain	Обычная
+ui.dimMenu.radiusLine	Размерная линия
+ui.dimMenu.shelf	На полке
+ui.dimMenu.shelfOf	Полка
+ui.dimMenu.shown	С отклонениями
+ui.dimMenu.square	Квадрат
+ui.dimMenu.stagger	В шахматном порядке
+ui.dimMenu.steps	Запись
+ui.dimMenu.terminator	Концы
+ui.dimMenu.tick	Засечки
+ui.dimMenu.tolerance	Отклонения
+ui.dimMenu.triangle	Треугольник
+ui.docSettings.angleUnits	Единицы угла
+ui.docSettings.degrees	градусы
+ui.docSettings.documentSettings	Настройки документа
+ui.docSettings.ft	фут
+ui.docSettings.in	дюйм
+ui.docSettings.lengthUnits	Единицы длины
+ui.docSettings.rad	рад
+ui.docSettings.radians	радианы
+ui.docSettings.sketchGridStep	Шаг сетки эскиза
+ui.drawing.allBalloons	Расставить номера позиций
+ui.drawing.allBalloonsGrouped	Расставить номера позиций с общей выноской крепежа
+ui.drawing.assembled	Собранная
+ui.drawing.auxFree	Без проекционной связи
+ui.drawing.auxRotated	Повёрнуто
+ui.drawing.balloonsDone	Поставлено номеров позиций: {count}
+ui.drawing.balloonsMissing	Номера позиций не поставлены — деталей нет на видах листа ({count}): {list}
+ui.drawing.balloonsNone	Все номера позиций уже стоят на чертеже
+ui.drawing.bearingsFull	Подшипники без упрощения
+ui.drawing.bendTable	Таблица гибов
+ui.drawing.binding	Поле подшивки
+ui.drawing.bindingWith	С полем
+ui.drawing.bindingWithout	Без поля
+ui.drawing.breakZigzag	Обрыв с изломом
+ui.drawing.byPlane	По плоскости
+ui.drawing.cageCode	Код CAGE
+ui.drawing.centerLines	Осевые линии
+ui.drawing.changeAdd	Добавить изменение
+ui.drawing.changeAdded	Новых
+ui.drawing.changeApprover	Утвердил
+ui.drawing.changeCancelled	Аннулированных
+ui.drawing.changeChanged	Изменённых
+ui.drawing.changeDate	Дата
+ui.drawing.changeDescription	Описание
+ui.drawing.changeDocument	№ докум.
+ui.drawing.changeIncoming	Входящий №
+ui.drawing.changeNumber	Изм.
+ui.drawing.changeRemove	Удалить изменение
+ui.drawing.changeReplaced	Заменённых
+ui.drawing.changeSheet	Лист
+ui.drawing.changeTotal	Всего листов
+ui.drawing.changeZone	Зона
+ui.drawing.changes	Изменения
+ui.drawing.clearAll	Снять все
+ui.drawing.clearBreaks	Убрать разрывы
+ui.drawing.clearClip	Показать вид целиком
+ui.drawing.clearLocalSections	Убрать местные разрезы
+ui.drawing.consBound	Привязано точек: {bound} из {count}
+ui.drawing.consDirPrompt	Построение: укажите вторую точку — вершину, ребро, окружность (её центр) или место на виде (Shift — направление с шагом 15°; Esc — отмена)
+ui.drawing.consNoView	Построение: укажите точку на виде
+ui.drawing.consPitchPrompt	Центровая окружность: укажите отверстия — окружности на виде, не меньше трёх; Enter — готово (Esc — отмена)
+ui.drawing.consPointPrompt	Построение: укажите точку — вершину, ребро, окружность (её центр) или место на виде (Esc — отмена)
+ui.drawing.constructionProperties	Построение
+ui.drawing.contract	Контракт
+ui.drawing.cutAddSheet	Добавить лист {thickness}
+ui.drawing.cutLabel	{material}, {thickness} мм
+ui.drawing.cutLabelNoMaterial	{thickness} мм
+ui.drawing.cutPlan	План реза
+ui.drawing.cutPlanName	План реза — {name}
+ui.drawing.cutQuantity	Количество
+ui.drawing.cutQuantityCopies	Развёртка на каждую деталь
+ui.drawing.cutQuantityLabel	Одна развёртка с «×N»
+ui.drawing.cutSkipped	Не вошло: не листовых — {nonSheet}, другой толщины — {otherThickness}
+ui.drawing.cutSubassemblies	Рассекать подсборки со своими чертежами
+ui.drawing.cutTable	Таблица вырезки
+ui.drawing.department	Отдел
+ui.drawing.dimensionProperties	Свойства размера
+ui.drawing.dimensionUnits	Единицы размеров
+ui.drawing.documentType	Тип документа
+ui.drawing.drawingAndSheet	Чертёж и лист
+ui.drawing.drawings	Чертежи
+ui.drawing.drawingsAndBillsOfMaterials	Чертежи и спецификации:
+ui.drawing.editText	Изменить текст
+ui.drawing.engineer	Инженер
+ui.drawing.exploded	Разнесённая
+ui.drawing.explodedView	Разнесённый вид
+ui.drawing.export	"Экспорт "
+ui.drawing.exportDxf	Экспорт DXF
+ui.drawing.exportPdf	Экспорт PDF
+ui.drawing.exportSvg	Экспорт SVG
+ui.drawing.extremeMate	Крайнее положение
+ui.drawing.extremeValue	Значение сопряжения
+ui.drawing.finish	Покрытие
+ui.drawing.flatMarkNotPlanar	Диагонали ставятся только на плоскую грань — щёлкните линию плоской грани вида
+ui.drawing.flatMarks	Диагонали плоскости
+ui.drawing.flatPattern	Развёртка
+ui.drawing.folded	Согнутая
+ui.drawing.frameScheme	Схема каркаса
+ui.drawing.fromParent	По родителю
+ui.drawing.fromSheet	По листу
+ui.drawing.fullImage	Все заклёпки полностью
+ui.drawing.gostA5Landscape	ГОСТ 2.301: лист A5 — только альбомный (основная надпись вдоль длинной стороны)
+ui.drawing.gostR21042023	ГОСТ Р 2.104-2023: лист A4 — только книжный
+ui.drawing.halfBottom	Снизу
+ui.drawing.halfExtra	Запас за осью…
+ui.drawing.halfExtraPrompt	Запас за осью, мм листа
+ui.drawing.halfImage	Половина изображения
+ui.drawing.halfLeft	Слева
+ui.drawing.halfNone	Нет
+ui.drawing.halfRight	Справа
+ui.drawing.halfSection	Полуразрез
+ui.drawing.halfTop	Сверху
+ui.drawing.hatchEdges	Штриховать длинные сечения 2–4 мм у концов
+ui.drawing.hatchNarrow	Зачернять узкие сечения
+ui.drawing.hiddenLines	Невидимые линии
+ui.drawing.holeTable	Таблица отверстий
+ui.drawing.holeTablePick	Щёлкните вершину вида — начало координат таблицы; щелчок мимо вершины — от начала модели, Esc — отмена
+ui.drawing.instanceEnvironment	обстановка
+ui.drawing.instanceOmit	не показан
+ui.drawing.instanceShown	показан
+ui.drawing.instances	Экземпляры
+ui.drawing.issueDate	Дата выпуска
+ui.drawing.kinematicScheme	Кинематическая схема
+ui.drawing.landscape	Альбомная
+ui.drawing.language	Язык
+ui.drawing.lineDashDotDot	Штрихпунктирная с двумя точками
+ui.drawing.lineDashDotThick	Штрихпунктирная утолщённая
+ui.drawing.lineDashDotThin	Штрихпунктирная тонкая
+ui.drawing.lineDashed	Штриховая
+ui.drawing.lineSolidThin	Сплошная тонкая
+ui.drawing.lineType	Тип линии
+ui.drawing.lineWavy	Сплошная волнистая
+ui.drawing.lineZigzag	Сплошная с изломом
+ui.drawing.localDepth	Глубина местного разреза, мм
+ui.drawing.markEdit	Изменить
+ui.drawing.markForbidden	Недопустимы
+ui.drawing.markFromModel	Из модели
+ui.drawing.markNoEdit	У этого обозначения нет панели правки
+ui.drawing.markNoEditBalloon	Номер позиции берётся из спецификации; его место меняется перетаскиванием
+ui.drawing.markNoEditOtherFile	Обозначение из модели другого файла правится в том файле
+ui.drawing.markNoEditPartsList	Перечень заполняется по составу сборки; его место меняется перетаскиванием
+ui.drawing.markNoEditWeld	Шов правится в модели, а не на чертеже
+ui.drawing.markProperties	Обозначение
+ui.drawing.markSetInDrawing	Задано в чертеже
+ui.drawing.markText	Текст на полке
+ui.drawing.mass	Масса
+ui.drawing.model	Модель
+ui.drawing.modelViewFromFile	Вид модели из файла
+ui.drawing.nextAssy	Следующая сборка
+ui.drawing.noDesignation	Без обозначения
+ui.drawing.noLetters	Без букв
+ui.drawing.noRotate	Без поворота
+ui.drawing.orientation	Ориентация
+ui.drawing.overlay	Наложенная проекция
+ui.drawing.owner	Владелец
+ui.drawing.portrait	Книжная
+ui.drawing.posLabel	Поз. N
+ui.drawing.process	Технолог
+ui.drawing.projectionMethod	Метод проекции
+ui.drawing.projectionPlane	Плоскость проекции
+ui.drawing.render	Рендер
+ui.drawing.renderTextured	Рендер текстурами
+ui.drawing.reverseDirection	Обратное направление
+ui.drawing.revision	Изменение
+ui.drawing.sameWelds	Одинаковые швы — одним обозначением
+ui.drawing.sectionOnly	Сечение
+ui.drawing.selectAll	Выделить все
+ui.drawing.sheetScale	Масштаб листа
+ui.drawing.sheetSize	Формат
+ui.drawing.showAngle	Угол поворота
+ui.drawing.simplified	Без мелких элементов (фаски, скругления)
+ui.drawing.sizeLetter	Формат (буква)
+ui.drawing.smoothContour	Гладкий контур местного разреза
+ui.drawing.standardDrawing	Чертёж по стандарту
+ui.drawing.status	Статус
+ui.drawing.superimposed	Наложенное
+ui.drawing.tableProperties	Свойства таблицы
+ui.drawing.tangentEdges	Линии перехода
+ui.drawing.tbCustomerDecision	Решение заказчика (29)
+ui.drawing.tbCustomerIndex	Индекс заказчика (30)
+ui.drawing.tbCustomerSign	Знак заказчика (27)
+ui.drawing.tbLetterDecision	Решение по литере (28)
+ui.drawing.tbPatents	Патенты (34)
+ui.drawing.tbVersion	Версия (35)
+ui.drawing.techControl	Т. контроль
+ui.drawing.techReference	Техн. справка
+ui.drawing.technicalRequirements	Технические требования
+ui.drawing.textProperties	Свойства текста
+ui.drawing.threadToStop	Резьба до упора без сбега
+ui.drawing.titleBlockN	Основная надпись — %1
+ui.drawing.tolerances	Допуски
+ui.drawing.usedOn	Применяется в
+ui.drawing.viewLetter	Буква
+ui.drawing.viewOrientation	Ориентация вида
+ui.drawing.viewPlanePick	По выбору…
+ui.drawing.viewPlanePicked	По выбору
+ui.drawing.viewProperties	Свойства вида
+ui.drawing.viewScale	Масштаб вида
+ui.drawing.weldMassInNotes	Масса наплавленного металла — в технических требованиях
+ui.drawing.weldStandardInNotes	Стандарт швов — в технических требованиях
+ui.drawing.weldTable	Ведомость швов
+ui.drawing.weldedSeparate	Сварную подсборку штриховать по деталям
+ui.drawing.weldsInNotes	Одинаковые швы — в технических требованиях
+ui.drawing.weldsUnnumbered	Одинаковые швы без номера
+ui.drawing.zigzagContour	Граница с изломом
+ui.drawing.zones	Зоны
+ui.drawingDim.aligned	Параллельный
+ui.drawingDim.angular	Угловой
+ui.drawingDim.arcCenter	Центр
+ui.drawingDim.arcFar	Дальняя
+ui.drawingDim.arcNear	Ближняя
+ui.drawingDim.asInModel	Как в модели
+ui.drawingDim.baseline	От общей базы
+ui.drawingDim.bisector	Выносные параллельно биссектрисе
+ui.drawingDim.broken	С обрывом
+ui.drawingDim.chain	Цепь
+ui.drawingDim.exact	Теоретически точный
+ui.drawingDim.fieldOnly	Только поле
+ui.drawingDim.fieldWithDeviations	Поле с отклонениями
+ui.drawingDim.groupAdd	Добавить
+ui.drawingDim.groupBase	База
+ui.drawingDim.groupRemove	Убрать
+ui.drawingDim.horizontal	Горизонтальный
+ui.drawingDim.limit	Предел
+ui.drawingDim.limitNone	Нет
+ui.drawingDim.notToScale	Не в масштабе
+ui.drawingDim.ordinate	Ординатные
+ui.drawingDim.pathLength	Длина пути
+ui.drawingDim.point1	Точка 1
+ui.drawingDim.point2	Точка 2
+ui.drawingDim.prefix	Префикс
+ui.drawingDim.reference	Справочный
+ui.drawingDim.setInDrawing	Задать в чертеже
+ui.drawingDim.shelf	Число на полке
+ui.drawingDim.sign	Знак
+ui.drawingDim.sign.slope	Уклон
+ui.drawingDim.sign.square	Квадрат
+ui.drawingDim.sign.taper	Конусность
+ui.drawingDim.signNone	Нет
+ui.drawingDim.suffix	Суффикс
+ui.drawingDim.supplementary	Смежный угол
+ui.drawingDim.vertical	Вертикальный
+ui.drawingText.anchor	Точка
+ui.drawingText.anchor.center.bottom	По центру, вниз
+ui.drawingText.anchor.center.middle	По центру, по середине
+ui.drawingText.anchor.center.top	По центру, вверх
+ui.drawingText.anchor.left.bottom	Влево, вниз
+ui.drawingText.anchor.left.middle	Влево, по середине
+ui.drawingText.anchor.left.top	Влево, вверх
+ui.drawingText.anchor.right.bottom	Вправо, вниз
+ui.drawingText.anchor.right.middle	Вправо, по середине
+ui.drawingText.anchor.right.top	Вправо, вверх
+ui.drawingText.anchorFirstLine	Начало первой строки
+ui.drawingText.asInDrawing	По чертежу
+ui.drawingText.boxFrame	Текст в рамке
+ui.drawingText.ctrlEnterDoneEscCancel	Ctrl+Enter — готово, Esc — отмена
+ui.drawingText.gostTypeB	ГОСТ (тип Б)
+ui.drawingText.leader	Выноска
+ui.drawingText.noLeader	Убрать выноску
+ui.drawingText.rotation	Поворот, °
+ui.drawingText.sizeMm	Размер, мм
+ui.drawingText.textLinesCtrlEnterOr	Строки текста; Ctrl+Enter или уход из поля — применить
+ui.drive.belts	Число ремней
+ui.drive.body	Тело
+ui.drive.bodyLinks	Звенья
+ui.drive.bodyNone	Нет
+ui.drive.bodySimplified	Упрощённое
+ui.drive.calc	Расчёт передачи
+ui.drive.calcApply	Применить
+ui.drive.calcPower	Мощность, кВт
+ui.drive.calcRatio	Передаточное отношение
+ui.drive.calcRun	Рассчитать
+ui.drive.calcSpeed	Частота ведущего, мин⁻¹
+ui.drive.chain	Цепь
+ui.drive.driven	Ведомое колесо
+ui.drive.driver	Ведущее колесо
+ui.drive.fixedLength	Задать
+ui.drive.idler	Натяжной ролик
+ui.drive.kind	Вид
+ui.drive.kindBelt	Клиноремённая ГОСТ 1284.1-89
+ui.drive.kindChain	Цепная ГОСТ 13568-2017
+ui.drive.length	Длина (звенья или мм)
+ui.drive.section	Сечение ремня
+ui.drive.title	Передача
+ui.elastic.checksFailed	Не проходят проверки: {codes}
+ui.elastic.kind.cantilever	Консольная пластина
+ui.elastic.kind.compression	Пружина сжатия
+ui.elastic.kind.disc	Тарельчатая пружина
+ui.elastic.kind.extension	Пружина растяжения
+ui.elastic.kind.fea	По расчёту МКЭ
+ui.elastic.kind.spiral	Спиральная пружина
+ui.elastic.kind.table	По таблице «деформация → сила»
+ui.elastic.kind.torsion	Пружина кручения
+ui.elastic.kind.twoSupport	Пластина на двух опорах
+ui.elastic.spring	Жёсткость c = {c}; свободное значение {free}; предельное {limit} при силе {force}
+ui.elastic.state	{state} = {value}: прогиб {deformation}, сила {force}, напряжение {stress} МПа
+ui.elasticTable.empty	В сборке нет упругих элементов.
+ui.elasticTable.force	Сила
+ui.elasticTable.instance	Экземпляр
+ui.elasticTable.kind	Вид
+ui.elasticTable.margin	Запас
+ui.elasticTable.message	Сообщение
+ui.elasticTable.tip	Упругие элементы: пружины и гибкие детали сборки — состояние, сила, запас до предела
+ui.elasticTable.title	Упругие элементы
+ui.elasticTable.value	Состояние
+ui.export.accuracy	Точность
+ui.export.allBodies	Все тела
+ui.export.angle	Угол, °
+ui.export.asShown	Как показано
+ui.export.assemblyOneObject	Сборка одним объектом (компоненты)
+ui.export.bendLines	Линии гиба
+ui.export.binary	Двоичный
+ui.export.bodyN	Тело %1
+ui.export.chord	Хорда, {unit}
+ui.export.coarse	Грубо
+ui.export.contents	Состав
+ui.export.csys	Система координат
+ui.export.custom	Своя
+ui.export.dxfLabels	Подписи детали и гибов
+ui.export.dxfSegments	Отрезки и дуги вместо полилиний
+ui.export.facesOnly	Только выбранные грани ({count})
+ui.export.fasteners	Крепёж
+ui.export.filePerPart	Файл на деталь
+ui.export.fine	Тонко
+ui.export.flatPatternDxf	DXF развёртки
+ui.export.format	Формат
+ui.export.frames	Рама
+ui.export.normal	Нормально
+ui.export.titleGltf	Экспорт glTF
+ui.export.titleIges	Экспорт IGES
+ui.export.titleObj	Экспорт OBJ
+ui.extend.removedConstraints	При удлинении сняты ограничения длины: {count}.
+ui.extend.skipped	Удлинены не все кривые: {count} — не до чего удлинять.
+ui.feature.accuracyGrade	Степень точности
+ui.feature.add	Добавить
+ui.feature.add2	Нарастить
+ui.feature.angle	угол
+ui.feature.angleType	Тип угла
+ui.feature.asFeature	Как у фичи
+ui.feature.asSheet	Как у листа
+ui.feature.assemblyCut	Вырез сборки
+ui.feature.assemblyHole	Отверстие сборки
+ui.feature.assemblyRevolveCut	Вырез вращением сборки
+ui.feature.bendLine	Линия гиба
+ui.feature.bendLineOnEdge	Линия гиба по ребру
+ui.feature.bendNumber	Гиб №
+ui.feature.bendRadius	Радиус гиба
+ui.feature.bendSettingAdd	+ Свой надрез гиба
+ui.feature.bendSettingRemove	Убрать строку гиба
+ui.feature.bendSettings	Свои настройки гибов
+ui.feature.bendSettingsHint	Номер гиба фичи: по углам профиля от его начала, у отгиба — номер ребра; пустое поле — как у фичи или листа
+ui.feature.blind	На глубину
+ui.feature.byAngle	На угол
+ui.feature.bySelection	По выбору
+ui.feature.cancelEsc	Отмена (Esc)
+ui.feature.centered	По середине
+ui.feature.centerline	Осевая
+ui.feature.chamferDistanceFitted	Расстояние {old} не помещается на выбранных рёбрах — поставлено наибольшее возможное {new}
+ui.feature.checkedInstancesNothingCheckedAll	Отмеченные экземпляры; ничего не отмечено — все задетые
+ui.feature.clickSectionPoints	— щёлкните точку сечения в виде —
+ui.feature.close	Точный
+ui.feature.coarse	" (крупный)"
+ui.feature.cornerButt	Встык
+ui.feature.cornerFlanges	Отгибы
+ui.feature.cornerGap	Зазор в углу
+ui.feature.cornerGapDefault	= 0,5 мм
+ui.feature.cornerIntersection	По пересечению
+ui.feature.cornerKind	Вид угла
+ui.feature.cornerMiter	В ус
+ui.feature.cornerOverlap	Внахлёст
+ui.feature.cornerOverlapShare	Доля нахлёста
+ui.feature.cornerOverlapShareHint	Какую долю толщины другой стенки закрывает накрывающая стенка: 1 — до наружной поверхности, 0 — без нахлёста
+ui.feature.cornerReliefDefault	= 2 × (радиус + толщина)
+ui.feature.cornerReliefSize	Размер разгрузки
+ui.feature.cornerSquare	Квадратная
+ui.feature.cornerSwap	Обратить: верхний — другой отгиб
+ui.feature.cornerUpper	Верхний отгиб
+ui.feature.counterbore	С цековкой
+ui.feature.counterboreNN	, цековка Ø%1 × %2
+ui.feature.countersink	С зенковкой
+ui.feature.countersinkN90	, зенковка Ø%1 × 90°
+ui.feature.customThread	Своя резьба
+ui.feature.customThreadPitchAndProfile	Своя резьба — шаг и высота профиля вручную, когда стандартная не подходит к диаметру
+ui.feature.cut	Вырезать
+ui.feature.cutOutsideTheContour	Вырезать за границей контура
+ui.feature.cutWalls	Стенки выреза
+ui.feature.cutWallsHint	Как идут стенки выреза, проходящего через лист под углом: по нормали к листу — развёртка точна; как у инструмента — согнутая деталь режется инструментом, развёртка — по средней поверхности
+ui.feature.cutWallsNormal	По нормали к листу
+ui.feature.cutWallsTool	Как у инструмента
+ui.feature.defineBy	Задать
+ui.feature.depth	Глубина
+ui.feature.distanceAndAngle	Расстояние и угол
+ui.feature.edge	Ребро
+ui.feature.edgeN	Ребро %1
+ui.feature.edgeReliefBlock	Краевой подрез
+ui.feature.edgeReliefHint	Разные радиусы внутренних и внешних углов
+ui.feature.edgeReliefInner	Скругление внутренних углов, Rв
+ui.feature.edgeReliefOn	Делать у края детали
+ui.feature.edgeReliefOverrun	Выход за зону гиба g
+ui.feature.end	Окончание
+ui.feature.endObject	Объект окончания
+ui.feature.endOffset	Смещение конца
+ui.feature.endRadius	Радиус в конце
+ui.feature.endType	Тип окончания
+ui.feature.excludedEdge	без: %1
+ui.feature.extrudeDepth2	Глубина во вторую сторону
+ui.feature.extrudeDraft2	Уклон во вторую сторону
+ui.feature.extrudeDraftOutward	Уклон наружу
+ui.feature.extrudeEnd2Object	Объект второго окончания
+ui.feature.extrudeEnd2Type	Окончание во вторую сторону
+ui.feature.extrudeStartFrom	Начало от плоскости или грани
+ui.feature.extrudeStartObject	Начало
+ui.feature.extrudeStartOffset	Начало: смещение
+ui.feature.faceN	Грань %1
+ui.feature.farTangent	Дальняя касательная
+ui.feature.features	Фичи
+ui.feature.featuresN	Фич: %1
+ui.feature.filletBetweenFaces	Между гранями
+ui.feature.filletByEdges	По рёбрам
+ui.feature.filletFullRound	Полное скругление
+ui.feature.filletLawEdge	Закон ребра: {edge}
+ui.feature.filletMiddle	Средние грани
+ui.feature.filletRadiusFitted	Радиус {old} не помещается на выбранных рёбрах — поставлен наибольший возможный {new}
+ui.feature.filletReduce	Уменьшать радиус в узком месте
+ui.feature.filletReduceTip	Где шар заданного радиуса не помещается, радиус уменьшается до наибольшего возможного (предупреждение); выключено — ошибка с наибольшим допустимым радиусом
+ui.feature.filletSide1	Сторона 1
+ui.feature.filletSide2	Сторона 2
+ui.feature.fit	Ряд
+ui.feature.fixedSide	Неподвижная сторона
+ui.feature.fixedSideLeft	Левая
+ui.feature.fixedSideRight	Правая
+ui.feature.fixedSideToTheLeft	Неподвижная сторона — слева от направления отрезка
+ui.feature.fixedSideToTheRight	Неподвижная сторона — справа от направления отрезка
+ui.feature.flipBendAgainstTheSketch	Обратить: гиб против нормали эскиза
+ui.feature.flipDirection	Обратить направление
+ui.feature.flipFlangeToTheOther	Обратить: отгиб на другую сторону листа
+ui.feature.flipPlateThicknessProfileWidth	Обратить: толщина пластины (ширина профиля) против нормали эскиза
+ui.feature.flipPullDirection	Обратить направление вытягивания
+ui.feature.flipTheDistanceIsMeasured	Обратить — расстояние откладывается на другой грани
+ui.feature.formAngle	Поворот
+ui.feature.formBead	Ребро листа
+ui.feature.formChoosePart	Выберите деталь документа с одним телом, стоящим на плоскости «Сверху»
+ui.feature.formCustom	Своя деталь
+ui.feature.formDimple	Выдавка
+ui.feature.formFlangedHole	Отбортовка отверстия
+ui.feature.formHeight	Высота
+ui.feature.formLouver	Жалюзи
+ui.feature.formPart	Деталь-штамп
+ui.feature.formPoints	Точки
+ui.feature.formReverse	Обратить: формовка на другую сторону листа
+ui.feature.formTool	Инструмент
+ui.feature.formTopDefault	= диаметр − 2 × высота
+ui.feature.formTopDiameter	Диаметр вершины
+ui.feature.from	от
+ui.feature.fromShape	из формы
+ui.feature.fromTheOtherEndOf	От другого торца грани
+ui.feature.fromTheOtherEndOf2	От другого конца грани
+ui.feature.fullLength	На всю длину
+ui.feature.fullTurn	Полный оборот
+ui.feature.gearByDiametralPitch	Диаметральный шаг P
+ui.feature.gearByModule	Модуль m
+ui.feature.gearCentering	Центрирование
+ui.feature.gearCenteringDiameter	По наружному диаметру
+ui.feature.gearCenteringFlank	По боковым поверхностям
+ui.feature.gearCenteringInner	По внутреннему диаметру
+ui.feature.gearDiameterFactor	Коэффициент диаметра q
+ui.feature.gearDiametralPitchTip	P — зубьев на дюйм делительного диаметра; в документ записывается модуль m = 25,4 / P
+ui.feature.gearHandLeft	левое
+ui.feature.gearHandRight	правое
+ui.feature.gearHelix	Угол наклона β
+ui.feature.gearKind	Вид
+ui.feature.gearKindBevel	Коническое колесо ГОСТ 19624
+ui.feature.gearKindRack	Рейка зубчатая
+ui.feature.gearKindRim	Зубчатый венец
+ui.feature.gearKindSpline	Шлицы эвольвентные ГОСТ 6033
+ui.feature.gearKindSprocket	Под цепь — звёздочка ГОСТ 591-69
+ui.feature.gearKindWorm	Червяк ГОСТ 19650
+ui.feature.gearKindWormWheel	Червячное колесо ГОСТ 19650
+ui.feature.gearMainFlank	Основная сторона
+ui.feature.gearMainFlankLeft	Слева
+ui.feature.gearMainFlankRight	Справа
+ui.feature.gearMate	Парное колесо
+ui.feature.gearMateInternal	Внутреннее
+ui.feature.gearMateShift	Смещение
+ui.feature.gearMateTeeth	Зубьев
+ui.feature.gearNominalDiameter	Номинальный диаметр
+ui.feature.gearRack	Исходный контур
+ui.feature.gearRack1	1 — с поднутрением
+ui.feature.gearRack2	2 — повышенная изгибная прочность
+ui.feature.gearRack3	3 — высокое перекрытие
+ui.feature.gearRack4	4 — несимметричный
+ui.feature.gearRackA	A — ГОСТ 13755-2015 (ISO 53)
+ui.feature.gearRackB	B
+ui.feature.gearRackC	C
+ui.feature.gearRackD	D — увеличенная ножка
+ui.feature.gearRackEdge	Ребро рейки
+ui.feature.gearRelief	Фланкирование
+ui.feature.gearReliefDepth	Глубина
+ui.feature.gearReliefHeight	Высота
+ui.feature.gearReliefParabolic	Параболическое
+ui.feature.gearRoot	Дно впадины
+ui.feature.gearRootFlat	Плоское
+ui.feature.gearRootRelief	Модификация ножки
+ui.feature.gearRootRound	Закруглённое
+ui.feature.gearShaftAngle	Межосевой угол
+ui.feature.gearSplineFit	Посадка
+ui.feature.gearSplinePreferred	{z} — предпочтительное
+ui.feature.gearSplineTeeth	По ГОСТ 6033
+ui.feature.gearStarts	Заходов
+ui.feature.gearWormZA	ZA — архимедов
+ui.feature.gearWormZI	ZI — эвольвентный
+ui.feature.guide	Направляющая
+ui.feature.guidesN	Направляющих: %1
+ui.feature.halfThickness	= 0,5 × толщина
+ui.feature.halfWidth	= w/2
+ui.feature.hemClosed	Закрытый
+ui.feature.hemGap	Зазор подгиба
+ui.feature.hemKind	Вид подгиба
+ui.feature.hemOpen	Открытый
+ui.feature.hemRolled	Круглый
+ui.feature.hemTeardrop	Каплевидный
+ui.feature.instances	Экземпляры
+ui.feature.jogHeight	Высота
+ui.feature.jogMid	По средней линии гиба
+ui.feature.kFactor	Коэффициент K
+ui.feature.largeRadiusHint	Большой радиус: гиб вальцовкой или ступенчатой гибкой (поле «Ступени гиба»)
+ui.feature.leftHand	Левая
+ui.feature.length	Длина
+ui.feature.line	"Отрезок "
+ui.feature.loose	Грубый
+ui.feature.materialInside	Материал внутрь
+ui.feature.materialOutside	Материал наружу
+ui.feature.materialSide	Сторона материала
+ui.feature.midRadius	Радиус в середине
+ui.feature.midRadiusNone	нет
+ui.feature.mirrorOnly	Только отражённое тело
+ui.feature.mirrorOnlyTip	Зеркало заменяет тело — зеркальный («левый») вариант детали
+ui.feature.module	Модуль
+ui.feature.neutralPlane	Нейтральная плоскость
+ui.feature.noRelief	Без разгрузки
+ui.feature.nominalDiameter	Номинальный диаметр
+ui.feature.normal	Средний
+ui.feature.normalToCurve	Перпендикулярно кривой
+ui.feature.numberOfTeeth	Число зубьев
+ui.feature.numberOfTurns	Число витков
+ui.feature.ofTheTwoTangentsTo	Из двух касательных к цилиндру или сфере — дальняя от исходной плоскости
+ui.feature.offsetByDistanceFromObject	Смещённая на расстояние от объекта
+ui.feature.offsetUpToObject	Смещённая до объекта
+ui.feature.operation	Операция
+ui.feature.orientation	Ориентация
+ui.feature.orientationFixed	Постоянная
+ui.feature.orientationPath	По траектории
+ui.feature.outward	Наружу
+ui.feature.path	Траектория
+ui.feature.pathCurve	Кривая
+ui.feature.pathHelix	Винтовая
+ui.feature.pathType	Тип траектории
+ui.feature.patternAddRow	+ Строка
+ui.feature.patternBoundary	Область
+ui.feature.patternByCurve	По кривой
+ui.feature.patternByPoints	По точкам
+ui.feature.patternByTable	По таблице
+ui.feature.patternCurveField	Кривая
+ui.feature.patternFill	Заполнение
+ui.feature.patternGrid	Сетка
+ui.feature.patternGridCircular	Круговая
+ui.feature.patternGridSquare	Квадратная
+ui.feature.patternGridStaggered	Шахматная
+ui.feature.patternMargin	Отступ от края
+ui.feature.patternNeedBoundary	Нужно: область эскиза или плоская грань
+ui.feature.patternNeedSketch	Нужно: эскиз с точками — щелчок по эскизу в дереве или в виде
+ui.feature.patternPasteCsv	Вставить CSV
+ui.feature.patternRegionOf	Область «{a}»
+ui.feature.patternRemoveRow	− Строка
+ui.feature.patternRows	Строки
+ui.feature.patternSetSpacing	Задать шаг (иначе — поровну по длине)
+ui.feature.patternSkip	Пропустить
+ui.feature.patternSkipHint	номера через запятую, например 2, 1_3
+ui.feature.patternTangent	Поворачивать по касательной
+ui.feature.patternWholeBody	Тело целиком
+ui.feature.patternWholeBodyTip	Повторить всё тело, построенное до этой фичи (со скруглениями, фасками, импортом), — вместе с выбранными фичами или вместо них
+ui.feature.perIso681	по ISO 68-1
+ui.feature.perfBlock	Перфорация гиба
+ui.feature.perfBridgeL	Перемычка Lм
+ui.feature.perfHint	У края детали — краевой подрез (если включён), у разгрузки и выреза — перемычка Lм
+ui.feature.perfOn	Пунктирный надрез
+ui.feature.perfSlotDefault	= 5 × толщина
+ui.feature.perfSlotL	Длина прорези Lп
+ui.feature.planarCurve	Плоскость кривой
+ui.feature.position	Положение
+ui.feature.positionOnCurve	Положение (доля длины)
+ui.feature.profileHeight	Высота профиля
+ui.feature.profileShift	Смещение
+ui.feature.profiles	Профили
+ui.feature.profilesN	Профилей: %1
+ui.feature.pulleyBeltWidth	Ширина ремня
+ui.feature.pulleyDiameter	Расчётный диаметр
+ui.feature.pulleyGrooves	Число канавок
+ui.feature.pulleyKind	Вид
+ui.feature.pulleyKindFlat	Плоский ремень
+ui.feature.pulleyKindVBelt	Клиновой ремень ГОСТ 20889-88
+ui.feature.pulleySection	Сечение
+ui.feature.reference	Ссылка
+ui.feature.references	Ссылки
+ui.feature.region	" (область)"
+ui.feature.regionNN	Область %1 (%2)
+ui.feature.relief	Разгрузка
+ui.feature.reliefBlock	Разгрузка на концах гиба
+ui.feature.reliefBottom	Скругление дна, Rд
+ui.feature.reliefDepthDefault	= толщина − Rд
+ui.feature.reliefEdgeRound	Скругление у кромки, Rк
+ui.feature.reliefHint	Rд ≤ w/2; d = 0 — только скругление
+ui.feature.reliefOn	Делать разгрузку
+ui.feature.reliefStraight	Прямая часть, глубина d
+ui.feature.reliefWidthW	Ширина w
+ui.feature.removeFaces	Удалить грани
+ui.feature.requiredCurve	Нужно: кривая — ребро или кривая эскиза
+ui.feature.requiredCylindricalOrConicalFace	Нужно: неплоская грань тела вращения (цилиндр, конус, тор)
+ui.feature.requiredFacePlaneEdgeOr	Нужно: грань, плоскость, ребро или вершина
+ui.feature.requiredPlaneAndAxisStraight	Нужно: плоскость и ось (прямое ребро или ось)
+ui.feature.requiredPlaneAndObjectVertex	Нужно: плоскость и объект — вершина, ребро или грань
+ui.feature.requiredPlaneOrPlanarFace	Нужно: плоскость или плоская грань
+ui.feature.requiredSheet	Нужно: поверхность или грани тела
+ui.feature.requiredSketchInTheTree	Нужно: эскиз в дереве или область
+ui.feature.requiredSketchWithABend	Нужно: эскиз с линией гиба в дереве
+ui.feature.requiredSketchWithPoints	Выберите эскиз с точками на стенке листа
+ui.feature.requiredStraightEdge	Нужно: прямое ребро
+ui.feature.requiredStraightWallEdge	Нужно: прямое ребро стенки
+ui.feature.requiredTwoFlanges	Выберите два отгиба с общим углом — по грани каждого
+ui.feature.requiredVertexOrOrigin	Нужно: вершина или начало координат
+ui.feature.revolveAngle2	Во вторую сторону
+ui.feature.revolveReverse	В обратную сторону
+ui.feature.revolveSecond	Второе направление
+ui.feature.ribDirection	Направление
+ui.feature.ribDraft	Уклон
+ui.feature.ribFirst	В одну сторону
+ui.feature.ribFlip	Материал с другой стороны профиля
+ui.feature.ribInPlane	В плоскости эскиза
+ui.feature.ribInPlaneTip	Ребро лежит в плоскости эскиза и заполняет место между профилем и стенками
+ui.feature.ribNormal	По нормали к эскизу
+ui.feature.ribNormalTip	Ребро идёт от плоскости эскиза до тела, профиль — вид сверху на ребро
+ui.feature.ribSecond	В другую сторону
+ui.feature.ribSide	Сторона
+ui.feature.ribSymmetric	Поровну
+ui.feature.rightHand	Правая
+ui.feature.rounded	Скруглённая
+ui.feature.sameRadius	= радиус (цилиндр)
+ui.feature.secondBisector	Вторая биссектриса
+ui.feature.secondBisectorTip	Для пересекающихся плоскостей: другая из двух плоскостей, делящих угол между ними пополам
+ui.feature.secondDistance	Второе расстояние
+ui.feature.sections	Сечения
+ui.feature.sectionsN	Сечений: %1
+ui.feature.sector	Сектор
+ui.feature.sectorAngles	Углами
+ui.feature.sectorFaces	Между гранями
+ui.feature.select	— выберите —
+ui.feature.selectACylindricalFace	— выберите цилиндрическую грань —
+ui.feature.selectAFacePlaneEdge	— выберите грань, плоскость, ребро или вершину —
+ui.feature.selectAPlane	— выберите плоскость —
+ui.feature.selectAPlaneOrFace	— выберите плоскость или плоскую грань —
+ui.feature.selectAProfile	— выберите профиль —
+ui.feature.selectASketch	— выберите эскиз —
+ui.feature.selectASketchOrEdges	— выберите эскиз или рёбра —
+ui.feature.selectASketchWithPoints	— выберите эскиз с точками —
+ui.feature.selectAStraightEdge	— выберите прямое ребро грани —
+ui.feature.selectAllAdjacentFaces	Выбрать все прилегающие грани
+ui.feature.selectAnAxis	— выберите ось —
+ui.feature.selectAnObject	— выберите объект —
+ui.feature.selectEdges	— выберите рёбра —
+ui.feature.selectEdgesFaces	— выберите рёбра или грани —
+ui.feature.selectFaces	— выберите грани —
+ui.feature.selectFeaturesInTheTree	— выберите фичи в дереве —
+ui.feature.selectReferences	— выберите ссылки —
+ui.feature.selectSheet	Выберите поверхность или грани
+ui.feature.selectSketchesInTheTree	— выберите эскизы в дереве —
+ui.feature.selectTwoFlanges	Щёлкните по грани каждого из двух отгибов
+ui.feature.selectTwoPlanarFaces	— выберите две плоские грани —
+ui.feature.setThicknessAndRadius	Задайте толщину и радиус
+ui.feature.sheet	Поверхность
+ui.feature.sheetByMaterial	По материалу
+ui.feature.sheetByMaterialTip	Радиус гиба и коэффициент K — по материалу детали и толщине
+ui.feature.sheetKeep	Оставить
+ui.feature.sheetKeepNormal	Сторону по нормали
+ui.feature.sheetKeepReverse	Сторону против нормали
+ui.feature.sheetRadius	= радиус листа
+ui.feature.sheetSide	Сторона
+ui.feature.sheetSideNormal	По нормали
+ui.feature.sheetSideReverse	Против нормали
+ui.feature.sheetThickness	= толщина листа
+ui.feature.simple	Простое
+ui.feature.springConventional	Пружина: условное изображение на чертеже
+ui.feature.springConventionalTip	На чертеже у пружины больше четырёх витков показываются по два витка с каждого конца и осевые линии через центры сечений витков (ГОСТ 2.401)
+ui.feature.sprocketChain	Цепь
+ui.feature.sprocketPlain	Без смещения
+ui.feature.startAngle	Начальный угол
+ui.feature.startOffset	Смещение начала
+ui.feature.startPoints	Начальные точки
+ui.feature.startRadius	Радиус в начале
+ui.feature.stepBending	Ступени гиба
+ui.feature.stepBendingNone	нет
+ui.feature.stepPitch	Шаг ступеней
+ui.feature.tabBend	Гиб
+ui.feature.tabEdgeReliefs	Краевые подрезы
+ui.feature.tabFlange	Отгиб
+ui.feature.tabLeft	Вылет влево
+ui.feature.tabPerforation	Перфорация
+ui.feature.tabReliefs	Разгрузки
+ui.feature.tabRight	Вылет вправо
+ui.feature.tabSheet	Лист
+ui.feature.tabTrim	Подрез соседних гибов
+ui.feature.tapped	Под резьбу
+ui.feature.teethGrowFromTheFace	Зубья растут от грани: наружу у вала, внутрь у отверстия
+ui.feature.thickness	Толщина
+ui.feature.thickness2	= толщина
+ui.feature.thinSide	Сторона стенки
+ui.feature.thinThickness	Толщина стенки
+ui.feature.thinWall	Тонкая стенка
+ui.feature.thinWallTip	Стенка заданной толщины вдоль кривых эскиза — из разомкнутого или замкнутого профиля
+ui.feature.threadByExpression	По выражениям
+ui.feature.threadRunout	Сбег
+ui.feature.threadRunoutNone	нет
+ui.feature.threadRunoutTip	Длина сбега резьбы (неполный профиль у конца резьбы, ГОСТ 10549); пусто — сбега нет
+ui.feature.threadTolerance	Поле допуска
+ui.feature.threadToleranceTip	Поле допуска метрической резьбы по ГОСТ 16093 (ISO 965-1): 6H, 6g, 7g6g… Пусто — не указывается (средний класс).
+ui.feature.throughAll	Через всё
+ui.feature.throughAll2	Насквозь
+ui.feature.throughAllBothSides	Через всё в обе стороны
+ui.feature.toleranceTip	Допуск размера (необязательно): h6, H7(+0,015), ±0,1, +0,1/−0,05
+ui.feature.toothSpacesAreCutInto	Впадины вырезаются в грани
+ui.feature.transition	Переход
+ui.feature.transitionLinear	Линейно
+ui.feature.transitionSmooth	Плавно
+ui.feature.trimBlock	Подрез соседних гибов
+ui.feature.trimGap	Зазор за линией гиба соседа
+ui.feature.trimGapDefault	= 0,25 мм
+ui.feature.trimOn	Подрезать соседние гибы
+ui.feature.trimTip	Подрез укорачивает сам отгиб там, где зоны соседних гибов перекрываются; это не разгрузка
+ui.feature.twist	Поворот
+ui.feature.twistNone	Нет
+ui.feature.twistTurns	Обороты
+ui.feature.twoDistances	Два расстояния
+ui.feature.upTo	До
+ui.feature.upToNext	До следующей
+ui.feature.variableRadius	Переменный радиус
+ui.feature.variableRadiusTip	Радиус меняется вдоль ребра: в начале — «Радиус в начале», в конце — «Радиус в конце», в середине — по желанию
+ui.feature.vertex	Вершина
+ui.feature.waitsForYes	" — ждёт «Да»"
+ui.feature.wholeSketch	" (весь эскиз)"
+ui.feature.width	Ширина
+ui.feature.widthOpenProfile	Ширина (открытый профиль)
+ui.feature.winding	Навивка
+ui.flatDxf.count	{count} шт.
+ui.flatDxf.down	вниз
+ui.flatDxf.up	вверх
+ui.flex.apply	Применить
+ui.flex.kind	Замер
+ui.flex.kind.angle	Угол
+ui.flex.kind.axisDistance	Между осями
+ui.flex.kind.distance	Расстояние
+ui.flex.mode.fixed	Значением
+ui.flex.mode.free	Свободен
+ui.flex.mode.measure	По замеру
+ui.flex.mode.none	Нет
+ui.flex.refA	Опора 1
+ui.flex.refB	Опора 2
+ui.flex.state	{state} = {value}; прогиб {deformation}; сила {force}; напряжение {stress} МПа; запас до предела {margin}
+ui.flex.title	Гибкий экземпляр
+ui.flex.value	Значение
+ui.frame.addGroup	Добавить группу: свой профиль и правила
+ui.frame.addSheet	Добавить фасонку по контуру эскиза
+ui.frame.anchor	Привязка
+ui.frame.anchor.bc	Середина низа
+ui.frame.anchor.bl	Нижний левый угол
+ui.frame.anchor.br	Нижний правый угол
+ui.frame.anchor.centroid	Центр тяжести
+ui.frame.anchor.mc	Центр габарита
+ui.frame.anchor.ml	Середина левой стороны
+ui.frame.anchor.mr	Середина правой стороны
+ui.frame.anchor.tc	Середина верха
+ui.frame.anchor.tl	Верхний левый угол
+ui.frame.anchor.tr	Верхний правый угол
+ui.frame.angle	Поворот
+ui.frame.bendGrip	Захват
+ui.frame.bendRadius	Радиус станка
+ui.frame.cap	Заглушка
+ui.frame.cap.inner	Вставная
+ui.frame.cap.none	Нет
+ui.frame.cap.outer	Накладная
+ui.frame.capInset	Отступ
+ui.frame.chain	Цепочкой
+ui.frame.chooseProfile	— выберите профиль —
+ui.frame.corner	Углы
+ui.frame.corner.butt1	Встык, сквозной — первый
+ui.frame.corner.butt2	Встык, сквозной — второй
+ui.frame.corner.miter	На ус
+ui.frame.corner.none	Без обработки
+ui.frame.end	Конец элемента
+ui.frame.end.end	Конец
+ui.frame.end.start	Начало
+ui.frame.endButtonTip	Конец выбранного элемента: обрезка и заглушка открываются в разделе «Конец элемента»
+ui.frame.gap	Зазор
+ui.frame.group	Группа
+ui.frame.groupN	Группа {n} — отрезков: {count}
+ui.frame.gusset	Косынка
+ui.frame.gussetChamfer	Фаска вершины
+ui.frame.gussetLegs	Катеты
+ui.frame.gussetPosition.bottom	Снизу под сечениями
+ui.frame.gussetPosition.center	По центру сечения
+ui.frame.gussetPosition.top	Сверху на сечениях
+ui.frame.joint	Узел
+ui.frame.jointCorner	Угол узла
+ui.frame.jointCorner.butt	Встык
+ui.frame.jointCorner.rule	По правилу группы
+ui.frame.jointGap	Зазор узла
+ui.frame.jointMember	группа {n}, {name}
+ui.frame.jointNeedsTwo	В этой точке нет узла — сходятся меньше двух концов элементов рамы
+ui.frame.jointPair	Пара элементов
+ui.frame.jointPick	Щёлкните точку каркаса — узел элементов
+ui.frame.jointResetTip	Убрать свои правила узла — по правилу группы
+ui.frame.jointThrough	Сквозной
+ui.frame.member	Элемент
+ui.frame.memberReset	Сбросить
+ui.frame.memberResetTip	Убрать свои параметры элемента — как у группы
+ui.frame.mirror	Зеркально
+ui.frame.nodeButtonTip	Узел каркаса: щёлкните точку каркаса в окне — раздел «Узел» откроется с его полями; отжать — отпустить узел
+ui.frame.offset	Смещение X, Y
+ui.frame.plateMaterial	Материал
+ui.frame.plateMaterial.profile	Как у профиля
+ui.frame.plateMaterialTip	Материал пластины: как у профиля или свой
+ui.frame.platePosition	Положение
+ui.frame.plateThickness	Толщина
+ui.frame.previewTip	Сечение профиля и точки привязки; текущая — зелёная
+ui.frame.profile	Профиль
+ui.frame.profileSearch	Поиск: «Уголок 50», «50x5»
+ui.frame.removeGroup	Удалить группу
+ui.frame.removeSheet	Удалить фасонку
+ui.frame.requiredProfile	Выберите профиль группы
+ui.frame.requiredSegment	Нужно: отрезок эскиза сборки
+ui.frame.segments	Отрезки
+ui.frame.segmentsN	Отрезков: %1
+ui.frame.selectSegments	Выберите отрезки эскизов каркаса
+ui.frame.sheet	Фасонка
+ui.frame.sheet.none	— нет —
+ui.frame.sheetN	Фасонка {id}: {name}
+ui.frame.sheetPosition.back	Против нормали эскиза
+ui.frame.sheetPosition.center	По центру плоскости эскиза
+ui.frame.sheetPosition.front	По нормали эскиза
+ui.frame.sheetSketch	Эскиз контура
+ui.frame.size	Типоразмер
+ui.frame.title	Рама
+ui.frame.trim	Обрезка
+ui.frame.trim.cope	По форме цели
+ui.frame.trim.none	Нет
+ui.frame.trim.plane	По грани цели
+ui.frame.trim.square	Перпендикулярно у цели
+ui.frame.trimGap	Зазор обрезки
+ui.frame.trimTo	До
+ui.frame.wholeGroup	Вся группа
+ui.freeform.addCell	Добавить ячейку
+ui.freeform.bind	Привязать
+ui.freeform.bindingRow	{name} — {kind}: {support}
+ui.freeform.bindings	Привязки
+ui.freeform.crease	Острое ребро
+ui.freeform.creaseTip	Ребро каркаса двух выбранных узлов: острое ↔ гладкое
+ui.freeform.depth	Глубина
+ui.freeform.divisions	Деления
+ui.freeform.done	Готово
+ui.freeform.fold	Складка по краю
+ui.freeform.height	Высота
+ui.freeform.kind	Вид
+ui.freeform.kindEdge	Ребро по кривой
+ui.freeform.kindFlat	Плоская группа
+ui.freeform.kindNode	Узел к опоре
+ui.freeform.kindSurfacePoint	Точка поверхности
+ui.freeform.length	Длина
+ui.freeform.needNodes	Выберите узлы каркаса: щелчок по узлу, Ctrl — добавить
+ui.freeform.needPlane	Нужно: плоскость или плоская грань
+ui.freeform.needSurfacePoint	Щёлкните по телу формы — точка поверхности
+ui.freeform.needSymmetry	Можно выбрать плоскости симметрии — до трёх
+ui.freeform.needTarget	Выберите опору: точку, кривую, плоскость, грань или вершину
+ui.freeform.nothingSelected	Ничего не выбрано: щёлкните по узлу или по телу формы
+ui.freeform.plane	Плоскость
+ui.freeform.reassign	Переназначить опору
+ui.freeform.removeCell	Убрать ячейку
+ui.freeform.selectPlane	— выберите плоскость —
+ui.freeform.selectSymmetry	— нет симметрии —
+ui.freeform.selectTarget	— выберите опору —
+ui.freeform.selectedNodes	Узлы: {nodes}
+ui.freeform.selectedSide	Сторона: {side}
+ui.freeform.supportLost	Опора потеряна: выберите новую опору и нажмите «Переназначить опору»
+ui.freeform.symmetry	Плоскости симметрии
+ui.freeform.target	Опора
+ui.freeform.title	Свободная форма
+ui.freeform.wait	Перетащите узел или задайте привязку
+ui.freeform.width	Ширина
+ui.generated.updatedRemoved	Сборка обновлена; удалено деталей: {n} (сопряжения и швы, ссылавшиеся на них, — с ошибкой ссылки)
+ui.help.colCommand	Команда
+ui.help.colContext	Контекст
+ui.help.colKey	Клавиша
+ui.help.commandReference	Справочник команд
+ui.help.commands	Команды
+ui.help.commandsIntro	Каждая кнопка ленты и её варианты: значок, название, подсказка и что о ней сказано в руководстве (вкладка «Руководство»).
+ui.help.context	Справка по команде
+ui.help.seeGuide	Подробнее — в руководстве.
+ui.import.dimensionRounding	Округление размеров
+ui.import.importAsBody	Импортировать как тело
+ui.import.shapeHealingTolerance	Допуск лечения формы
+ui.initialSetup.done	Готово
+ui.initialSetup.intro	Выберите язык, запись чисел и стандарты, с которыми будете работать. Значения предложены по стране из региональных настроек системы.
+ui.initialSetup.later	Всё это можно изменить потом в настройках программы, раздел «Основные».
+ui.initialSetup.title	Начальная настройка
+ui.instancePattern.byPartPattern	По массиву детали
+ui.instancePattern.bySketch	По точкам эскиза
+ui.instancePattern.clickAPartInThe	— щёлкните деталь в виде —
+ui.instancePattern.clickAPartWithA	— щёлкните деталь с массивом —
+ui.instancePattern.clickAPlane	— щёлкните плоскость или грань —
+ui.instancePattern.clickAnEdgeAxisOr	— щёлкните ребро, ось или грань —
+ui.instancePattern.flipThePatternDirection	Обратить направление массива
+ui.instancePattern.instance	Экземпляр
+ui.instancePattern.instancePattern	Массив экземпляров
+ui.instancePattern.mirror	Зеркало
+ui.instancePattern.mirrorPlane	Плоскость
+ui.instancePattern.mirroredPart	Зеркальная деталь
+ui.instancePattern.mirroredPartHint	Поставить новую зеркальную («левую») деталь вместо той же; в спецификации — отдельной строкой
+ui.instancePattern.partPattern	Массив детали
+ui.instancePattern.partWithPattern	Деталь с массивом
+ui.instancePattern.sketch	Эскиз
+ui.instancePattern.skip	Пропустить
+ui.instancePattern.skipHint	Метки экземпляров через запятую: 2, 3 (линейный), 1_2 (два направления), t5 (точка эскиза)
+ui.kernelFault.continue	Продолжить работу
+ui.kernelFault.question	В геометрическом ядре произошёл сбой, операция завершилась ошибкой. Дальнейшая работа может быть ненадёжной: сохраните документ и перезапустите программу.
+ui.kernelFault.restart	Сохранить и перезапустить
+ui.kernelFault.title	Сбой геометрического ядра
+ui.keys.colCommand	Команда
+ui.keys.colContext	Где
+ui.keys.colKey	Клавиша
+ui.keys.conflict	Клавиша {key} уже у команды «{command}».
+ui.keys.contextAll	везде
+ui.keys.contextPart	деталь
+ui.keys.contextSketch	эскиз
+ui.keys.export	Сохранить в файл…
+ui.keys.exported	Клавиши сохранены в «{file}».
+ui.keys.fileFilter	Клавиши construe (*.construe-keys.json)
+ui.keys.fixedTip	Эту клавишу не переназначить: она закреплена за программой.
+ui.keys.forbidden	Клавишу {key} нельзя назначить команде — выберите другое сочетание.
+ui.keys.hint	Клавиши команд: выберите строку, щёлкните поле «Клавиша» и нажмите сочетание; кнопка очистки — без клавиши.
+ui.keys.import	Загрузить из файла…
+ui.keys.importFailed	«{file}» не загружен: это не файл клавиш construe или в нём одна клавиша у двух команд. Выберите другой файл.
+ui.keys.importSkipped	Пропущено записей: {count}.
+ui.keys.imported	Клавиши загружены из «{file}».
+ui.keys.profile	Профиль клавиш
+ui.keys.profileCustom	Свой
+ui.keys.profileDefault	По умолчанию
+ui.keys.profileIndustry	Привычный в отрасли
+ui.keys.resetAll	Сбросить все
+ui.keys.resetOne	Сбросить
+ui.keys.resetTook	Клавиша {key} снята с команды «{command}».
+ui.keys.search	Поиск команды или клавиши
+ui.keys.take	Переназначить
+ui.layout.resetDone	Раскладка окна возвращена к виду по умолчанию
+ui.library.attachInsert	Вставить по привязкам
+ui.library.bAttachmentsB	<b>Привязки</b>
+ui.library.bSaveAsLibraryItem	<b>Сохранить как элемент библиотеки</b>
+ui.library.bStandardPartsLibraryB	<b>Библиотека стандартных деталей</b>
+ui.library.badAttachmentLine	Привязка в строке {line} не разобрана: «имя; вид; геометрия; подпись[; параметры]»
+ui.library.badCutLine	Вырез в строке {line} не разобран: «имя | подпись | привязка | инструмент: точки[ | параметры]»
+ui.library.catalogSection	Раздел каталога
+ui.library.designationForTheBillOf	Обозначение для спецификации: {имя} — значение переменной
+ui.library.designationStandard	Стандарт обозначения
+ui.library.eGIso40172014	например, ГОСТ Р ИСО 4017-2013
+ui.library.insertWithoutAttachments	Вставить без привязок
+ui.library.isoDesignation	Обозначение ISO
+ui.library.keyParametersChosenByThe	Ключевые параметры (выбирает пользователь):
+ui.library.myParts	Мои детали
+ui.library.optionUnavailable	Нет у выбранного типоразмера
+ui.library.refreshCatalog	Обновить каталог
+ui.library.replace	Заменить
+ui.library.replaceDots	Заменить…
+ui.library.saveAttachments	Привязки (строка на привязку)
+ui.library.saveAttachmentsHint	имя; ось / плоскость / точка (axis, plane, point); геометрия; подпись; параметры
+ui.library.saveCuts	Вырезы (строка на вырез)
+ui.library.saveCutsHint	имя | подпись | привязка | revolve: r, z; r, z; r, z | параметры
+ui.library.searchNameStandardDesignation	Поиск: название, стандарт, обозначение
+ui.library.sectionsSeparatedByFastenersBolts	Разделы через «/»: Крепёж/Болты
+ui.library.size	Типоразмер
+ui.library.sizeTablePasteFromExcel	Таблица типоразмеров (вставка из Excel: имя, затем переменные):
+ui.library.sizesTable	Типоразмеры
+ui.main.about	О программе
+ui.main.aboveTheRibbonLeft	Над лентой слева
+ui.main.aboveTheRibbonRight	Над лентой справа
+ui.main.checkForUpdates	Проверить обновления
+ui.main.documentSettings	Настройки документа…
+ui.main.documentsConstrueFcstdConstrueDocument	Документы (*.construe *.FCStd);;Документ construe (*.construe);;FreeCAD (*.FCStd)
+ui.main.donTSave	Не сохранять
+ui.main.edit	Правка
+ui.main.exit	Выход
+ui.main.exportFlatPatternDxfFolder	Экспорт DXF развёртки: каталог
+ui.main.exportFreecad	Экспорт FreeCAD
+ui.main.exportStep	Экспорт STEP
+ui.main.exportStlFolder	Экспорт STL: каталог
+ui.main.flatPatternDxf	DXF развёртки…
+ui.main.floatProperties	Свойства — отдельным окном
+ui.main.floatTree	Дерево — отдельным окном
+ui.main.floatVariables	Переменные — отдельным окном
+ui.main.foldShowTheFoldedPart	Свернуть — показать согнутую деталь
+ui.main.freecadActiveObjectFcstd	FreeCAD — активный объект (.FCStd)…
+ui.main.hideReference	Скрыть всю справочную геометрию и эскизы
+ui.main.hotkeys	Горячие клавиши
+ui.main.importFreecad	Импорт FreeCAD
+ui.main.importIges	Импорт IGES
+ui.main.importMesh	Импорт сетки
+ui.main.importStep	Импорт STEP
+ui.main.meshesStl3mfStlStl	Сетки (*.stl *.3mf *.obj);;STL (*.stl);;3MF (*.3mf);;OBJ (*.obj)
+ui.main.mm	мм, °
+ui.main.normalTo	Нормально к
+ui.main.onlyAboveInTree	Можно выбрать только то, что выше в дереве
+ui.main.open	Открыть…
+ui.main.print	Печать…
+ui.main.programSettings	Настройки программы…
+ui.main.rays	"Лучей: "
+ui.main.recentFiles	Недавние файлы
+ui.main.recordSolution	Записать решение…
+ui.main.redo	"Повторить: "
+ui.main.repeatCommand	Повторить «{name}»
+ui.main.repeatLastCommand	Повторить последнюю команду
+ui.main.repeatNone	Повторить
+ui.main.reportAProblem	Сообщить о проблеме…
+ui.main.required	"Нужно: "
+ui.main.requiredCylindricalFace	Нужно: цилиндрическая грань
+ui.main.requiredEdge	Нужно: ребро
+ui.main.requiredExtrudeOrRevolveIn	"Нужно: фича, добавляющая или вырезающая материал, в дереве, "
+ui.main.requiredFace	Нужно: грань
+ui.main.requiredPlaneOrFace	Нужно: плоскость или грань
+ui.main.requiredSketchInTheTree	Нужно: эскиз в дереве, область или ребро
+ui.main.resetLayout	Вернуть раскладку по умолчанию
+ui.main.restore	Восстановить
+ui.main.saveAs	Сохранить как
+ui.main.saveAs2	Сохранить как…
+ui.main.saveAsLibraryItem	Сохранить как элемент библиотеки…
+ui.main.selectAll	Выделить всё
+ui.main.sides	"Сторон: "
+ui.main.theObjectIsNotVisible	Объект не виден в текущем состоянии
+ui.main.treeWindow	Дерево
+ui.main.undo	"Отменить: "
+ui.main.unfoldShowTheSheetMetal	Развернуть — показать развёртку листовой детали
+ui.main.untitled	Без имени
+ui.main.updateFromLibrary	Обновить из библиотеки
+ui.main.updateReferences	Обновить ссылки
+ui.manip.exprReplaced	Выражение «{expr}» заменено числом {value}.
+ui.mate.cam	Кулачок
+ui.mate.centerOf.circle	центр окружности Ø{d}
+ui.mate.clickThreeObjectsInThe	— щёлкните три объекта в виде —
+ui.mate.clickTwoObjectsInThe	— щёлкните два объекта в виде —
+ui.mate.cone	конус
+ui.mate.contact	Касание
+ui.mate.contactCircle	По окружности (в гнезде)
+ui.mate.contactPoint	В точке
+ui.mate.csys	Совместить системы координат
 ui.mate.flip	⇅ Развернуть
 ui.mate.flipThePartToThe	Перевернуть деталь на другую сторону; остальные сопряжения сохраняются
+ui.mate.fromAxis	От оси
+ui.mate.fromCenter	От центра
+ui.mate.fromCircle	От окружности
+ui.mate.fromSurface	От поверхности
+ui.mate.gear	Зацепление
+ui.mate.gearBevel	Коническая
+ui.mate.gearKind	Вид пары
+ui.mate.gearParallel	Параллельные оси
+ui.mate.gearWorm	Червячная
+ui.mate.insideOutside	⇅ Внутри / снаружи
+ui.mate.joint	Механические
+ui.mate.jointBall	Шаровое
+ui.mate.jointCylindrical	Цилиндрическое
+ui.mate.jointPlanar	Плоскостное
+ui.mate.jointRevolute	Шарнир
+ui.mate.jointSlider	Ползун
+ui.mate.limitFrom	от
+ui.mate.limitNone	без предела
+ui.mate.limitTo	до
+ui.mate.limits	Пределы
+ui.mate.lock	Заделка
+ui.mate.mode	Режим
+ui.mate.modeLimits	Пределы
+ui.mate.modeValue	Значение
+ui.mate.noRotation	Запретить вращение
+ui.mate.noRotationTip	Деталь не поворачивается вокруг общей оси; выключено — поворот задают другие сопряжения или он свободен
+ui.mate.nonParallel	Не делать параллельными
+ui.mate.nonParallelTip	Кратчайшее расстояние между прямыми (по общему перпендикуляру); выключено — оси становятся параллельными
+ui.mate.object1	Объект 1
+ui.mate.object2	Объект 2
+ui.mate.objects	Объекты
 ui.mate.okNext	ОК / Следующее
+ui.mate.onAxis	На оси
+ui.mate.otherSide	⇅ Другая сторона
+ui.mate.partConstructionGeometry	Эскизы деталей
+ui.mate.path	Путь — точка по кривой
+ui.mate.ratio	Передаточное число
+ui.mate.ratioByHand	вручную
+ui.mate.ratioByTeeth	по зубьям
+ui.mate.ratioMode	Отношение
+ui.mate.ratioPlaceholder	по зубьям
+ui.mate.ratioTip	Поворот второго объекта на −i оборота за оборот первого; пусто — по числам зубьев венцов, знак — направление вращения
+ui.mate.readAxis	ось
+ui.mate.readLine	прямая
+ui.mate.readPlane	плоскость
+ui.mate.readPoint	точка
+ui.mate.reverse	Обратное направление
+ui.mate.revolution	поверхность вращения
+ui.mate.rock	Покачать координату
+ui.mate.rockAtLimit	Упор: {value}
+ui.mate.rockNotSolved	Сборка не решена — покачать нельзя
+ui.mate.rockTip	Двигать координату сопряжения ползунком в её пределах
 ui.mate.saveTheMateAndStart	Сохранить сопряжение и сразу задать следующее для той же пары деталей
-ui.mate.clickTwoObjectsInThe	— щёлкните два объекта в виде —
-ui.msg.ellipticalArc	Дуга эллипса
+ui.mate.screw	Винт
+ui.mate.showPartPlanesAxesAnd	Показать в виде точки, отрезки и окружности эскизов деталей для выбора объектов сопряжения
+ui.mate.slot	Палец в пазу
+ui.mate.starts	Число заходов червяка
+ui.mate.surfacesCannotCoincide	эти поверхности не могут совпасть, они только касаются
+ui.mate.symmetric	Симметрия
+ui.mate.tangent	Касание
+ui.mate.torus	тор
+ui.mate.universal	Кардан
+ui.mate.width	По центру между гранями
+ui.measure.angle	Угол: {value}°
+ui.measure.area	Площадь: {value} мм²
+ui.measure.bodyDistance	Между телами: {value} мм
+ui.measure.bodyIntersect	Тела пересекаются
+ui.measure.centroid	Центр масс: {value} мм
+ui.measure.close	Закрыть замер
+ui.measure.diameter	Диаметр: {value} мм
+ui.measure.distance	Расстояние: {value} мм
+ui.measure.hint	Выберите элемент (щелчок) или два (Ctrl+щелчок): грань, ребро, вершину, плоскость, ось, точку, элемент эскиза
+ui.measure.length	Длина: {value} мм
+ui.measure.mass	Масса тела: {value} кг
+ui.measure.nothing	Для этой пары замера нет
+ui.measure.point	Точка: {value} мм
+ui.measure.radius	Радиус: {value} мм
+ui.measure.sheetHint	Выберите линию вида (щелчок) или две линии одного вида (Ctrl+щелчок)
+ui.measure.unmeasured	Не измеряется: {object}
+ui.measure.volume	Объём тела: {value} мм³
+ui.mold.assemble	Собрать форму
+ui.mold.block	Блок
+ui.mold.blockMargin	Запас от габарита
+ui.mold.blockRadius	Радиус вертикальных рёбер
+ui.mold.blockSize	Размеры
+ui.mold.byEdge	По ребру
+ui.mold.cavity	Матрица
+ui.mold.centerMass	Центр масс
+ui.mold.centerOrigin	Начало координат
+ui.mold.check	Проверить форму
+ui.mold.checkOk	Нарушений нет
+ui.mold.classCrossing	Пересекают разъём
+ui.mold.classNeedsDraft	Нужен уклон
+ui.mold.classNegative	Уклон «−»
+ui.mold.classPositive	Уклон «+»
+ui.mold.classUndercut	Поднутрения
+ui.mold.classVertical	Вертикальные
+ui.mold.closed	Закрыта
+ui.mold.coldSlug	Холодный колодец
+ui.mold.contour	Контур
+ui.mold.core	Знак
+ui.mold.depth	Глубина
+ui.mold.direction	Направление извлечения
+ui.mold.draftAnalysis	Анализ уклона
+ui.mold.drawing	Чертёж формы
+ui.mold.ejectStroke	Ход выталкивания
+ui.mold.ejected	Вытолкнута
+ui.mold.gateKind	Впуск
+ui.mold.gatePin	Точечный
+ui.mold.gatePoint	Точка впуска
+ui.mold.gateSide	Боковой
+ui.mold.gateTunnel	Туннельный
+ui.mold.half	Половина
+ui.mold.insertRadius	Радиус скругления
+ui.mold.kind.cooling	зазор охлаждения
+ui.mold.kind.eject	ход выталкивания
+ui.mold.kind.interference	пересечение
+ui.mold.kind.open	ход раскрытия
+ui.mold.kind.slider	ход ползуна
+ui.mold.legend	Классы граней
+ui.mold.lifter	Наклонный толкатель
+ui.mold.margin	Запас
+ui.mold.minAngle	Наименьший уклон
+ui.mold.minAngleDeg	Наименьший уклон, °
+ui.mold.needFaces	Нужно: грани поднутрения
+ui.mold.needMold	Нужно: фича «Пресс-форма»
+ui.mold.none	нет
+ui.mold.opened	Раскрыта
+ui.mold.opening	Раскрытие
+ui.mold.position.closed	Закрыта
+ui.mold.position.ejected	Вытолкнута
+ui.mold.position.open	Раскрыта
+ui.mold.positionNow	Раскрытие {open} мм, выталкивание {eject} мм
+ui.mold.reverse	Обратно
+ui.mold.runner	Разводящий канал
+ui.mold.runnerD	Диаметр канала
+ui.mold.runnerHalfRound	Полукруглое
+ui.mold.runnerKind	Сечение канала
+ui.mold.runnerRound	Круглое
+ui.mold.runnerTrapezoid	Трапециевидное
+ui.mold.shrinkAxes	По осям
+ui.mold.shrinkCenter	Точка усадки
+ui.mold.shrinkUniform	Равномерно
+ui.mold.shrinkValue	Усадка, %
+ui.mold.shrinkX	Усадка по X, %
+ui.mold.shrinkY	Усадка по Y, %
+ui.mold.shrinkZ	Усадка по Z, %
+ui.mold.shrinkage	Усадка
+ui.mold.sideKind	Вид
+ui.mold.sideMargin	Запас по ширине
+ui.mold.sizeX	Размер по X
+ui.mold.sizeY	Размер по Y
+ui.mold.sizeZ	Размер по Z
+ui.mold.slider	Ползун
+ui.mold.surface	Поверхность разъёма
+ui.mold.surfaceAuto	По линии разъёма
+ui.mold.surfaceFlat	Плоская
+ui.mold.undercutFaces	Грани поднутрения
+ui.mold.undercuts	Поднутрения
+ui.mold.violation	{position}: {kind} — {parts}: {value} при нужном {required}
+ui.motion.addDrive	Добавить привод
+ui.motion.assemblyFrame	в системе сборки
+ui.motion.bounce	Туда-обратно
+ui.motion.checkCollisions	Проверять столкновения
+ui.motion.checkExtremes	Проверить крайние положения
+ui.motion.collision	Столкновение: {a} — {b} в t = {t} с, точка ({x}, {y}, {z})
+ui.motion.continue	Продолжить
+ui.motion.coord.angle	Угол поворота
+ui.motion.coord.angle2	Угол 2
+ui.motion.coord.angle3	Угол 3
+ui.motion.coord.axial	Сдвиг вдоль оси
+ui.motion.coord.stroke	Ход
+ui.motion.coord.value	Значение
+ui.motion.coord.x	Сдвиг X
+ui.motion.coord.y	Сдвиг Y
+ui.motion.coordinate	Координата
+ui.motion.curveMade	Кривая по траектории: {id}
+ui.motion.done	Рассчитано кадров: {frames}
+ui.motion.drives	Приводы
+ui.motion.duration	Длительность, с
+ui.motion.dyn.add	Добавить
+ui.motion.dyn.atPoint	В точке
+ui.motion.dyn.auto	авто
+ui.motion.dyn.com	Центр масс, мм
+ui.motion.dyn.condition	Условие
+ui.motion.dyn.csvSaved	Сохранено строк: {rows} — {file}
+ui.motion.dyn.damping	Демпфер, Н·с/м
+ui.motion.dyn.direction	Направление x y z
+ui.motion.dyn.drive	привод
+ui.motion.dyn.energy.dissipated	Рассеяно трением и демпферами
+ui.motion.dyn.energy.gravity	Энергия тяжести
+ui.motion.dyn.energy.kinetic	Энергия кинетическая
+ui.motion.dyn.energy.springs	Энергия пружин
+ui.motion.dyn.energy.work	Работа приводов и сил
+ui.motion.dyn.forceOrMoment	сила или момент, Н или Н·м
+ui.motion.dyn.free	Свободная длина, мм
+ui.motion.dyn.friction	Трение
+ui.motion.dyn.gravity	Тяжесть
+ui.motion.dyn.gravityValue	Ускорение тяжести
+ui.motion.dyn.kind	Вид
+ui.motion.dyn.linear	Линейная
+ui.motion.dyn.loads	Нагрузки
+ui.motion.dyn.manualMass	Масса задана вручную
+ui.motion.dyn.massKg	Масса, кг
+ui.motion.dyn.masses	Массы
+ui.motion.dyn.material	Материал
+ui.motion.dyn.maxStep	Наибольший шаг, с
+ui.motion.dyn.moments	Главные моменты, кг·м²
+ui.motion.dyn.mu	μ скольжения
+ui.motion.dyn.muStatic	μ покоя
+ui.motion.dyn.onCoordinate	По координате
+ui.motion.dyn.part	Деталь
+ui.motion.dyn.points	Точки A; B
+ui.motion.dyn.power	мощность
+ui.motion.dyn.preload	Предварительная сила, Н
+ui.motion.dyn.quantities	Величины графика и таблицы
+ui.motion.dyn.radius	Радиус, мм
+ui.motion.dyn.rate	Жёсткость, Н/м
+ui.motion.dyn.reaction	реакция
+ui.motion.dyn.remove	Удалить
+ui.motion.dyn.rtol	Точность
+ui.motion.dyn.solvePage	Расчёт
+ui.motion.dyn.springForce	Пружина {n} — сила, Н или Н·м
+ui.motion.dyn.springs	Пружины
+ui.motion.dyn.stopCondition	Остановка по условию в t = {t} с
+ui.motion.dyn.stopLimit	Остановка: {mate} дошло до предела в t = {t} с
+ui.motion.dyn.stops	Остановка
+ui.motion.dyn.summary	Рассчитано {t} с: шагов {steps}, отклонено {rejected}, невязка энергии {residual}
+ui.motion.dyn.torsion	Крутильная
+ui.motion.dyn.unitJ	Дж
+ui.motion.dyn.unitM	м
+ui.motion.dyn.unitMS	м/с
+ui.motion.dyn.unitMS2	м/с²
+ui.motion.dyn.unitN	Н
+ui.motion.dyn.unitNm	Н·м
+ui.motion.dyn.unitRad	рад
+ui.motion.dyn.unitRadS	рад/с
+ui.motion.dyn.unitRadS2	рад/с²
+ui.motion.dyn.unitW	Вт
+ui.motion.dyn.viscous	Вязкое, Н·с/м
+ui.motion.dynamics	Динамика
+ui.motion.file	Файл
+ui.motion.format	Формат видео
+ui.motion.fps	Кадров в секунду
+ui.motion.frameSize	Размер кадра
+ui.motion.jam	Механизм заклинило в t = {t} с: {mates}
+ui.motion.keepFrame	Перейти к кадру и оставить
+ui.motion.kinematics	Кинематика
+ui.motion.law	Закон
+ui.motion.law.expression	выражение
+ui.motion.law.speed	скорость
+ui.motion.law.table	таблица
+ui.motion.loop	Цикл
+ui.motion.mainCoordinate	основная
+ui.motion.mate	Сопряжение
+ui.motion.mateFriction	Трение…
+ui.motion.mateSpring	Пружина…
+ui.motion.mode	Режим
+ui.motion.new	Новое исследование движения
+ui.motion.noCollisions	столкновений нет
+ui.motion.noFrame	Нет кадров — сначала рассчитайте движение
+ui.motion.noStudy	Нет открытого исследования движения
+ui.motion.notSolved	положение не решено
+ui.motion.pairs	Столкновения
+ui.motion.pingPong	Маятником
+ui.motion.play	Пуск / пауза
+ui.motion.pngFrames	Кадры PNG в папку
+ui.motion.point	Точка
+ui.motion.position	Положение
+ui.motion.prompt	Задайте приводы и нажмите «Рассчитать»
+ui.motion.recordVideo	Записать видео…
+ui.motion.recorded	Записано: {file}, кадров: {frames}
+ui.motion.relative	Система
+ui.motion.removeDrive	Удалить привод
+ui.motion.renameTitle	Переименовать исследование движения
+ui.motion.repeat	Повтор
+ui.motion.saveCsv	Сохранить CSV…
+ui.motion.seconds	с
+ui.motion.selectMate	Выберите сопряжение с координатой в дереве
+ui.motion.showTrace	Показать
+ui.motion.sizeAsView	как вид
+ui.motion.sizeOwn	свой
+ui.motion.solve	Рассчитать
+ui.motion.stepBack	На кадр назад
+ui.motion.stepForward	На кадр вперёд
+ui.motion.stop	Упор: {mate} = {value} в t = {t} с
+ui.motion.stopButton	Стоп
+ui.motion.study	Исследование движения
+ui.motion.toEnd	К концу
+ui.motion.toStart	К началу
+ui.motion.trace	Траектория точки
+ui.motion.traceCurve	Кривая по траектории
+ui.motion.tracePointHint	Щёлкните вершину или точку эскиза в виде
+ui.motion.unit	Единица
+ui.motion.unitDegS	°/с
+ui.motion.unitMmS	мм/с
+ui.motion.unitRpm	об/мин
+ui.motion.value	Значение
+ui.motion.video	Видео
+ui.motion.volume	Объём, мм³
 ui.msg.bezierCurve	Кривая Безье
-ui.msg.element	Элемент
-ui.msg.horizontal	Горизонтальность
-ui.msg.vertical	Вертикальность
-ui.msg.tangent	Касательность
-ui.msg.onObject	На объекте
-ui.msg.symmetric	Симметрия
-ui.msg.fix	Фиксация
 ui.msg.collinear	Коллинеарность
+ui.msg.decimalNumber	дробное число
+ui.msg.dimAngle	угол
+ui.msg.dimArea	площадь
+ui.msg.dimEven	размерность с чётными степенями
+ui.msg.dimInteger	размерность с целыми степенями
+ui.msg.dimLength	длина
+ui.msg.dimOther	величина {dim}
+ui.msg.edge	ребро
+ui.msg.element	Элемент
+ui.msg.ellipticalArc	Дуга эллипса
+ui.msg.face	грань
+ui.msg.fix	Фиксация
+ui.msg.horizontal	Горизонтальность
 ui.msg.integer	целое
 ui.msg.number	число
-ui.msg.decimalNumber	дробное число
+ui.msg.onObject	На объекте
 ui.msg.string	строка
-ui.sketchPattern.count1	Количество 1
-ui.sketchPattern.spacing1	Шаг 1
-ui.sketchPattern.byLine	По отрезку
-ui.sketchPattern.axisDirectionsFollowASketch	Направления осей — от отрезка эскиза; массив следует за его поворотом
-ui.sketchPattern.secondAxisFollowsASketch	Направление 2 — от своего отрезка эскиза; вторая ось следует за его поворотом
-ui.sketchPattern.count2	Количество 2
-ui.sketchPattern.spacing2	Шаг 2
-ui.common.unlink	Развязать
-ui.sketchPattern.turnThePatternIntoRegular	Превратить массив в обычную геометрию с взаимосвязями
-ui.sketchPattern.line	Отрезок ✓
-ui.pmi.roughness	"Шероховатость "
-ui.pmi.sizeToleranceD	Допуск размера D
-ui.pmi.tolerance	"Допуск "
-ui.pmi.datum	"База "
-ui.pmi.geometricTolerance	Допуск формы и расположения
-ui.pmi.roughnessOfOtherSurfaces	Шероховатость остальных поверхностей
-ui.pmi.clickAFaceInThe	Щёлкните грань в виде
-ui.pmi.machiningMethodNotSpecified	Без указания способа обработки
-ui.pmi.materialRemovalRequired	Удалением материала
-ui.pmi.materialRemovalProhibited	Без удаления материала
-ui.pmi.symbol	Знак
-ui.pmi.parameter	Параметр
-ui.pmi.valueM	Значение, мкм
-ui.pmi.machiningMethod	Способ обработки
-ui.pmi.parallel	Параллельное
-ui.pmi.perpendicular	Перпендикулярное
-ui.pmi.crossed	Перекрещивающееся
-ui.pmi.multiDirectional	Произвольное
+ui.msg.symmetric	Симметрия
+ui.msg.tangent	Касательность
+ui.msg.vertex	вершина
+ui.msg.vertical	Вертикальность
+ui.panel.sectionErrorTip	В разделе есть поле с ошибкой
+ui.panel.sectionSet	задано
+ui.panel.sectionSetTip	В разделе есть значения не по умолчанию
+ui.panelSection.axesDirection	Направление осей
+ui.panelSection.bendShape	Форма гиба
+ui.panelSection.bendSteps	Ступени гиба
+ui.panelSection.centerlineGuide	Осевая и направляющая
+ui.panelSection.clearancesRelief	Зазоры и подрез
+ui.panelSection.constraints	Ограничения
+ui.panelSection.csysTolerance	Система координат и допуск
+ui.panelSection.direction2	Направление 2
+ui.panelSection.draft	Уклон
+ui.panelSection.frameEnd	Конец элемента
+ui.panelSection.frameGusset	Косынка
+ui.panelSection.frameJoint	Стык
+ui.panelSection.frameNode	Узел
+ui.panelSection.framePlacement	Размещение профиля
+ui.panelSection.frameSheet	Фасонка
+ui.panelSection.instances	Экземпляры
+ui.panelSection.matingGear	Парное колесо
+ui.panelSection.modificationAccuracy	Модификация и точность
+ui.panelSection.objectReading	Чтение объектов
+ui.panelSection.offsets	Смещения
+ui.panelSection.overlap	Нахлёст
+ui.panelSection.ownBends	Свои настройки гибов
+ui.panelSection.paramNames	Имена параметров
+ui.panelSection.points	Точки
+ui.panelSection.profileOrientation	Ориентация профиля
+ui.panelSection.radiusAlongEdge	Радиус вдоль ребра
+ui.panelSection.relief	Разгрузка
+ui.panelSection.reliefs	Разгрузки и подрезы
+ui.panelSection.rimLength	Длина венца
+ui.panelSection.sizeParams	Параметры размера
+ui.panelSection.skipInstances	Пропуск экземпляров
+ui.panelSection.startAndSecond	Начало и второе направление
+ui.panelSection.startPoints	Начальные точки
+ui.panelSection.stepAndTurn	Шаг и поворот
+ui.panelSection.symmetry	Симметрия
+ui.panelSection.thinWall	Тонкая стенка
+ui.panelSection.threadParams	Параметры резьбы
+ui.panelSection.toleranceHandRunout	Допуск, навивка, сбег
+ui.panelSection.toothProfile	Профиль зуба
+ui.panelSection.trimsPerforation	Подрезы и перфорация
+ui.panelSection.turn	Поворот
+ui.panelSection.weldExecution	Исполнение
+ui.panelSection.weldFacePoint	Точка на грани
+ui.panelSection.weldLine	Линия шва
+ui.panelSection.weldReverse	Оборотная сторона
+ui.panelSection.weldSpots	Точки по линии
+ui.panelSection.whereToCut	Где резать
+ui.panelSection.windingDrawing	Навивка и чертёж
+ui.param.addPoint	Добавить точку
+ui.param.byFormulas	По формулам
+ui.param.byTable	По таблице
+ui.param.csys	Система координат
+ui.param.curveTitle	Кривая по формулам
+ui.param.defaultTolerance	по умолчанию 0.001 мм
+ui.param.fileMissing	Файл «{file}» не найден — данные прежние.
+ui.param.fileUnits	Единицы файла
+ui.param.fit	Способ
+ui.param.fitInterpolate	Через точки
+ui.param.fitSmooth	Сгладить с допуском
+ui.param.from	От
+ui.param.gridInfo	Сетка: {rows} × {columns} точек
+ui.param.loadFile	Загрузить из файла…
+ui.param.needCsys	Можно выбрать систему координат; без выбора — от начала детали
+ui.param.needGrid	Нужно: сетка не меньше 2 × 2 точек — загрузите таблицу из файла
+ui.param.needPoints	Нужно: не меньше двух точек — загрузите таблицу из файла
+ui.param.parameter	Параметр
+ui.param.parameter1	Параметр 1
+ui.param.parameter2	Параметр 2
+ui.param.reloadFile	Обновить из файла
+ui.param.removePoint	Удалить точку
+ui.param.sameParams	Нужно: параметры должны различаться
+ui.param.selectCsys	— начало детали или система координат —
+ui.param.surfaceTitle	Поверхность по формулам
+ui.param.tableFiles	Таблицы точек (*.csv *.txt)
+ui.param.to	До
+ui.param.tolerance	Допуск
+ui.param.uFrom	{param} от
+ui.param.uTo	{param} до
+ui.param.unitCm	см
+ui.param.unitIn	дюйм
+ui.param.unitM	м
+ui.param.unitMm	мм
+ui.param.vFrom	{param} от
+ui.param.vTo	{param} до
+ui.plates.contour	Контур слоя
+ui.plates.contourLargest	Наибольший
+ui.plates.contourMiddle	По середине слоя
+ui.plates.contourSmallest	Наименьший
+ui.plates.contourTip	Наибольший — заготовка, из которой деталь получается снятием материала; наименьший — пластина целиком внутри детали
+ui.plates.done	Сборка пластин готова
+ui.plates.externalCuts	Сквозные отверстия — вырезами сборки
+ui.plates.externalCutsTip	Отверстие, одинаковое в нескольких слоях подряд, делается вырезом сборки, а не в контуре каждой пластины
+ui.plates.gap	Зазор прорези, мм
+ui.plates.pitch	Шаг пластин, мм
+ui.plates.plane	Плоскость
+ui.plates.planeFront	Спереди
+ui.plates.planeRight	Справа
+ui.plates.planeTop	Сверху
+ui.plates.start	Начало слоёв
+ui.plates.startCenter	По центру детали
+ui.plates.startPlane	От плоскости
+ui.plates.summary	Слоёв: {layers}, пластин: {parts}
+ui.plates.summaryCuts	Вырезов сборки: {cuts}
+ui.plates.summaryWaffle	Пластин: {parts}, прорезей: {slots}
+ui.plates.thickness	Толщина пластин, мм
+ui.plates.title	Сборка пластин по плоскости
+ui.plates.waffle	Вафельный каркас
+ui.plates.waffleTip	Два набора пластин — параллельно плоскости и перпендикулярно ей — со встречными прорезями в пересечениях
+ui.plates.warning.SHEET_PLATES_PARTIAL	Слой {layer} заполнен не на всю толщину — пластина дотянута до толщины
+ui.platesSplit.bodies	в детали должно быть ровно одно тело
+ui.platesSplit.empty	плоскости слоёв не пересекают деталь
+ui.platesSplit.gap	зазор не может быть отрицательным
+ui.platesSplit.pitch	шаг должен быть больше толщины с зазором
+ui.platesSplit.plane	плоскость не найдена
+ui.platesSplit.section	сечение детали не замыкается
+ui.platesSplit.thickness	толщина пластин слишком мала
+ui.pmi.allAround	По контуру
+ui.pmi.basis	Базовая длина, мм
+ui.pmi.centersAxis	Ось центров
 ui.pmi.circular	Кругообразное
-ui.pmi.radial	Радиальное
-ui.pmi.particulate	Точечное
-ui.pmi.layDirection	Направление неровностей
-ui.pmi.toleranceType	Вид допуска
-ui.pmi.valueMm	Значение, мм
-ui.pmi.diameterTolerance	⌀ (допуск на диаметр)
-ui.pmi.maximumMaterial	Ⓜ максимум материала
-ui.pmi.leastMaterial	Ⓛ минимум материала
-ui.pmi.materialCondition	Зависимый допуск
+ui.pmi.clickAFaceInThe	Щёлкните грань в виде
+ui.pmi.crossed	Перекрещивающееся
+ui.pmi.datum	"База "
+ui.pmi.datumArea	База — участок
 ui.pmi.datums	Базы
+ui.pmi.devLower	Нижнее отклонение номинала (−), %
+ui.pmi.devUpper	Верхнее отклонение номинала, %
+ui.pmi.diameterTolerance	⌀ (допуск на диаметр)
+ui.pmi.dimensionDNN	Размер D%1 (%2)
+ui.pmi.generalTolerances	Общие допуски
+ui.pmi.geometricTolerance	Допуск формы и расположения
+ui.pmi.layDirection	Направление неровностей
+ui.pmi.leastMaterial	Ⓛ минимум материала
 ui.pmi.letter	Буква
+ui.pmi.machiningMethod	Способ обработки
+ui.pmi.machiningMethodNotSpecified	Без указания способа обработки
+ui.pmi.materialCondition	Зависимый допуск
+ui.pmi.materialRemovalProhibited	Без удаления материала
+ui.pmi.materialRemovalRequired	Удалением материала
+ui.pmi.maximumMaterial	Ⓜ максимум материала
+ui.pmi.moreLevel	Уровень сечения p, %
+ui.pmi.moreParameter	Ещё параметр
+ui.pmi.moreValue	Значение ещё параметра
+ui.pmi.multiDirectional	Произвольное
 ui.pmi.notSet	— не задана —
-ui.primitive.inscribed	Вписанный
+ui.pmi.parallel	Параллельное
+ui.pmi.parameter	Параметр
+ui.pmi.particulate	Точечное
+ui.pmi.perLength	На длине, мм
+ui.pmi.perValue	Допуск на длине, мм
+ui.pmi.perWidth	× ширина (на площади), мм
+ui.pmi.perpendicular	Перпендикулярное
+ui.pmi.projected	Выступающее поле Ⓟ, мм
+ui.pmi.radial	Радиальное
+ui.pmi.roughMin	Значение — наименьшее (min)
+ui.pmi.roughRowsBad	Поля шероховатости не согласованы: «{name}».
+ui.pmi.roughness	"Шероховатость "
+ui.pmi.roughnessOfOtherSurfaces	Шероховатость остальных поверхностей
+ui.pmi.simplifiedLetter	Буква упрощённого обозначения
+ui.pmi.sizeToleranceD	Допуск размера D
+ui.pmi.symbol	Знак
+ui.pmi.textAbove	Надпись над рамкой
+ui.pmi.textBelow	Надпись под рамкой
+ui.pmi.tolerance	"Допуск "
+ui.pmi.toleranceType	Вид допуска
+ui.pmi.valueM	Значение, мкм
+ui.pmi.valueMin	Нижний предел диапазона, мкм
+ui.pmi.valueMm	Значение, мм
+ui.pmi.zone	Выражение поля
+ui.pmi.zone.T	T (в диаметральном выражении)
+ui.pmi.zone.halfT	T/2 (в радиусном выражении)
+ui.pmi.zone.radius	R (радиусом)
+ui.pmi.zone.sphereDiameter	сфера ⌀
+ui.pmi.zone.sphereRadius	сфера R
+ui.point.at	Доля длины
+ui.point.atPoint	В точке
+ui.point.base	Система координат
+ui.point.byDistance	По расстоянию
+ui.point.center	Центр
+ui.point.coords	По координатам
+ui.point.curve	Кривая
+ui.point.distance	Расстояние
+ui.point.face	Грань
+ui.point.fromEnd	От конца
+ui.point.intersection	Пересечение прямой и плоскости
+ui.point.line	Прямая
+ui.point.needCoords	Введите координаты; можно выбрать систему координат
+ui.point.of	Окружность или сфера
+ui.point.onCurve	На кривой
+ui.point.plane	Плоскость
+ui.point.point	Точка
+ui.point.project	Проекция на грань
+ui.point.ready	Точка задана
+ui.point.selectBase	Можно выбрать систему координат; без выбора — от начала детали
+ui.point.selectCurve	Нужно: кривая — ребро или кривая эскиза
+ui.point.selectFace	Нужно: грань, на которую проецируется точка
+ui.point.selectLine	Нужно: прямая — ось или прямое ребро
+ui.point.selectOf	Нужно: окружность, дуга или сфера
+ui.point.selectPlane	Нужно: плоскость или плоская грань
+ui.point.selectPoint	Нужно: точка — вершина, точка эскиза, начало координат или другая точка
+ui.point.title	Точка
 ui.primitive.circumscribed	Описанный
-ui.primitive.type	Вид
 ui.primitive.diameter1	Диаметр 1
 ui.primitive.diameter2	Диаметр 2
-ui.primitive.turnThePrimitiveIntoRegular	Превратить примитив в обычную геометрию с ограничениями
+ui.primitive.inscribed	Вписанный
+ui.primitive.length	Длина
+ui.primitive.nGon	N-угольник
 ui.primitive.rays	Лучей
 ui.primitive.sides	Сторон
-ui.primitive.nGon	N-угольник
-ui.report.noResponse	нет ответа
-ui.common.name3	Имя
-ui.props.massKg	Масса, кг
-ui.props.fixed	Закреплён
-ui.props.hidden	Скрыт
-ui.props.suppressed	Подавлен
-ui.props.openObject	Открыть объект
+ui.primitive.slot	Паз
+ui.primitive.turnThePrimitiveIntoRegular	Превратить примитив в обычную геометрию с ограничениями
+ui.primitive.type	Вид
+ui.primitive.width	Ширина
 ui.props.abcd123456001	АБВГ.123456.001
-ui.props.designationPerGost2201	Обозначение по ГОСТ 2.201 (формат не проверяется)
-ui.props.densityKgM	Плотность, кг/м³
-ui.props.youngSModulusMpa	Модуль упругости, МПа
-ui.props.poissonSRatio	Коэффициент Пуассона
-ui.props.yieldStrengthMpa	Предел текучести, МПа
-ui.props.ultimateStrengthMpa	Предел прочности, МПа
+ui.props.appearanceApply	Применить
+ui.props.appearanceBox	Куб
+ui.props.appearanceClear	Убрать
+ui.props.appearanceColor	Цвет
+ui.props.appearanceCustom	Свой…
+ui.props.appearanceCylindrical	Цилиндр
+ui.props.appearanceEditor	Свой вид
+ui.props.appearanceFromBody	тело
+ui.props.appearanceFromDefault	по умолчанию
+ui.props.appearanceFromFace	грань
+ui.props.appearanceFromInstance	экземпляр
+ui.props.appearanceFromMaterial	материал
+ui.props.appearanceFromPart	деталь
+ui.props.appearanceGlossMap	Карта блеска
+ui.props.appearanceImageSource	Источник и лицензия
+ui.props.appearanceImages	Картинки (*.png *.jpg *.jpeg *.bmp)
+ui.props.appearanceInDocument	В этом документе
+ui.props.appearanceLoad	Загрузить…
+ui.props.appearanceMetallic	Металличность
+ui.props.appearanceNone	— нет —
+ui.props.appearanceNormalMap	Карта нормалей
+ui.props.appearanceNormalStrength	Сила рельефа
+ui.props.appearanceOffsetU	Смещение U, мм
+ui.props.appearanceOffsetV	Смещение V, мм
+ui.props.appearanceOpacity	Непрозрачность
+ui.props.appearancePlaces	{name} ({n})
+ui.props.appearancePlanar	Плоскость
+ui.props.appearanceProjection	Наложение
+ui.props.appearanceReplaceAll	Заменить везде…
+ui.props.appearanceRotation	Поворот, °
+ui.props.appearanceRoughness	Шероховатость
+ui.props.appearanceRoughnessMap	Карта шероховатости
+ui.props.appearanceScale	Масштаб, мм
+ui.props.appearanceSource	Откуда вид: {level}
+ui.props.appearanceTexture	Текстура цвета
+ui.props.areaMm	Площадь, мм²
 ui.props.assign	Назначить
 ui.props.byMaterial	По материалу
-ui.props.partColor	Цвет детали
-ui.props.instanceColor	Цвет экземпляра
 ui.props.byPart	По детали
-ui.props.chooseColor	Выбрать цвет
-ui.props.transparentInAssemblies	Прозрачная в сборках
-ui.props.reset	Сбросить
-ui.props.faceColor	Цвет грани
-ui.props.massProperties	Масс-характеристики
-ui.props.volumeMm	Объём, мм³
-ui.props.areaMm	Площадь, мм²
 ui.props.centerOfMassMm	Центр масс, мм
-ui.props.principalMomentsKgMm	Главные моменты, кг·мм²
-ui.props.notSet	— не задан —
+ui.props.chooseColor	Выбрать цвет
 ui.props.custom	Свой…
-ui.props.noMaterialN	Без материала: %1
+ui.props.densityKgM	Плотность, кг/м³
+ui.props.designationPerGost2201	Обозначение по ГОСТ 2.201 (формат не проверяется)
+ui.props.elastic	Упругий элемент
+ui.props.elasticMake	Сделать упругим элементом
+ui.props.elasticNone	Деталь не упругая.
+ui.props.elasticRemove	Снять упругий элемент
+ui.props.faceColor	Цвет грани
+ui.props.feaAddFixed	Добавить выбранную грань
+ui.props.feaApply	Применить
+ui.props.feaCompute	Рассчитать жёсткость
+ui.props.feaComputed	Жёсткость {c} Н/мм, напряжение при единичной силе {stress} МПа/Н.
+ui.props.feaDirection	Направление (x; y; z)
+ui.props.feaFixed	Закреплённые грани
+ui.props.feaIncomplete	Задайте закреплённые грани, нагружаемую грань и направление тремя числами «x; y; z».
+ui.props.feaLoaded	Нагружаемая грань
+ui.props.feaSelectFace	Сначала выберите грань в 3D-виде.
+ui.props.feaSetLoaded	Выбранная грань
+ui.props.feaTitle	Гибкая деталь по расчёту МКЭ
+ui.props.fixed	Закреплён
+ui.props.generalCoarse	грубый
+ui.props.generalFine	точный
+ui.props.generalGeometric	Общие допуски формы и расположения (ГОСТ 30893.2)
+ui.props.generalLinear	Общие допуски размеров (ГОСТ 30893.1)
+ui.props.generalMedium	средний
+ui.props.generalVeryCoarse	очень грубый
+ui.props.hatchBackfill	Засыпка
+ui.props.hatchCeramic	Керамика
+ui.props.hatchConcrete	Бетон
+ui.props.hatchGlass	Стекло
+ui.props.hatchGround	Грунт
+ui.props.hatchKind	Вид штриховки
+ui.props.hatchLiquid	Жидкость
+ui.props.hatchMesh	Сетка
+ui.props.hatchMetal	Металл
+ui.props.hatchNonmetal	Неметалл
+ui.props.hatchStone	Камень
+ui.props.hatchWood	Древесина
+ui.props.hidden	Скрыт
+ui.props.instanceAppearance	Вид экземпляра
+ui.props.instanceColor	Цвет экземпляра
+ui.props.kg	кг
+ui.props.massKg	Масса, кг
+ui.props.massProperties	Масс-характеристики
+ui.props.materialAnalogs	Аналоги:
+ui.props.materialApproximate	прочность приближённая, по аналогии с {analog}
 ui.props.materialPropertiesMustBeNumbers	Свойства материала — числа
+ui.props.mm3	мм³
+ui.props.noMaterialN	Без материала: %1
+ui.props.noSection	Не рассекать в разрезах
+ui.props.notSet	— не задан —
+ui.props.openObject	Открыть объект
+ui.props.partAppearance	Вид отображения
+ui.props.partColor	Цвет детали
+ui.props.poissonSRatio	Коэффициент Пуассона
+ui.props.principalMomentsKgMm	Главные моменты, кг·мм²
+ui.props.reset	Сбросить
+ui.props.sheetStock	Сортамент листа
+ui.props.stockThickness	Толщина {t} мм — не из сортамента {standard}
+ui.props.suppressed	Подавлен
+ui.props.systemGost	ГОСТ
+ui.props.transparentInAssemblies	Прозрачная в сборках
+ui.props.ultimateStrengthMpa	Предел прочности, МПа
+ui.props.volumeMm	Объём, мм³
+ui.props.weldMetal	Наплавленный металл
+ui.props.yieldStrengthMpa	Предел текучести, МПа
+ui.props.youngSModulusMpa	Модуль упругости, МПа
+ui.record.addChoice	Добавить выбор
+ui.record.addInput	Добавить вход
+ui.record.addOutput	Добавить выход
+ui.record.addRule	Добавить правило
+ui.record.addTable	Добавить таблицу
+ui.record.allButTheLast	Все, кроме последней
+ui.record.allPartsOfTheStack	Все детали пакета
+ui.record.alongFrameAxis	вдоль оси соединения
+ui.record.asInTable	как в таблице
+ui.record.ascending	по возрастанию
+ui.record.ascending2	, по возрастанию
+ui.record.axialOffset	Смещение по оси
+ui.record.choiceAuto	Автоподбор
+ui.record.choiceAutoHint	выбор да / нет; правило выбора строки
+ui.record.choiceBool	Да / нет
+ui.record.choiceDefault	По умолчанию
+ui.record.choiceLength	Длина
+ui.record.choiceList	Список
+ui.record.choiceOptions	Варианты
+ui.record.choiceOptionsHint	варианты через запятую; у значения — таблица.столбец
+ui.record.choiceQuery	Из библиотеки по виду
+ui.record.choiceQueryHint	виды | столбцы | выбор = значение, …; …
+ui.record.choiceTable	Таблица
+ui.record.choiceType	Тип выбора
+ui.record.choiceValue	Значение из таблицы
+ui.record.choiceVariants	Включает таблицу
+ui.record.column	Столбец
+ui.record.condition	Условие
+ui.record.csvPlaceholder	Своя таблица CSV: первая строка — name и столбцы, далее строки (ячейки — выражения: 10 mm)
+ui.record.cutByBlock	Вырез бруском
+ui.record.cutByDisc	Вырез диском
+ui.record.cutByPrism	Вырез призмой
+ui.record.cutByRevolvedBody	Вырез телом вращения
+ui.record.cutIn	": вырез в "
+ui.record.cylinder	Цилиндр
+ui.record.cylindricalFace	Цилиндрическая грань
+ui.record.descending	по убыванию
+ui.record.descending2	, по убыванию
+ui.record.description	Описание
+ui.record.discHint	x; y; z центра, затем радиус; ширина
+ui.record.firstPartOfTheStack	Первая деталь пакета
+ui.record.fit	Поле допуска
+ui.record.formula	Формула
+ui.record.fromToLinesXY	от; до — строки x, y, z
+ui.record.holeTableBuiltIn	Таблица отверстий (встроенная)
+ui.record.inputName	Название входа
+ui.record.inputPart	"Деталь входа "
+ui.record.inputType	Вид входа
+ui.record.intoMaterial	в материал
+ui.record.lastPartOfTheStack	Последняя деталь пакета
+ui.record.libraryPart	Деталь библиотеки
+ui.record.measureThePartStackProbe	Измерять пакет деталей, радиус зонда
+ui.record.moreConditions	Ещё условия
+ui.record.mySolution	Моё решение
+ui.record.mySolutions	Мои решения
+ui.record.nearest	Ближайшая строка, если нет подходящей
+ui.record.nearestMark	, ближайшая
+ui.record.noPackEnd	нет
+ui.record.offsetX	Смещение по X
+ui.record.offsetY	Смещение по Y
+ui.record.openSaved	Открыть для правки
+ui.record.optionalInput	Необязательный вход
+ui.record.optionalMark	" (необязательный)"
+ui.record.order	Порядок
+ui.record.outOfMaterial	из материала
+ui.record.outputName	Название выхода
+ui.record.outputType	Вид выхода
+ui.record.ownCsvTable	Своя таблица (CSV)
+ui.record.packEnd	Грань конца пакета
+ui.record.part	": деталь "
+ui.record.partTable	Таблица детали
+ui.record.parts	Детали
+ui.record.pattern	Массив
+ui.record.patternHint	число; угол или пусто
+ui.record.planarFace	Плоская грань
+ui.record.pointOnFace	Точка на грани
+ui.record.prismHint	x; y — по строке на вершину, дуга — x; y; x; y через
+ui.record.prismZ	Выдавливание
+ui.record.prismZHint	от; до
+ui.record.queryMark	 из библиотеки: 
+ui.record.rZOneLinePer	r; z — по строке на вершину
+ui.record.removeChoice	Удалить выбор
+ui.record.removeInput	Удалить вход
+ui.record.removeOutput	Удалить выход
+ui.record.removeRule	Удалить правило
+ui.record.removeTable	Удалить таблицу
+ui.record.row	Строка
+ui.record.row2	" = строка "
+ui.record.row3	", строка "
+ui.record.ruleType	Вид правила
+ui.record.saveAsSolution	Сохранить как решение
+ui.record.table	Таблица
+ui.record.tableRowLookup	Выбор строки таблицы
+ui.record.tapDrillsBuiltIn	Свёрла под резьбу ГОСТ 19257 (встроенная)
+ui.record.thread	Резьба
+ui.record.threadHint	резьба: d; шаг; длина
+ui.record.toolAxis	Ось инструмента
+ui.record.twist	Поворот по длине
+ui.record.when	Действует при
+ui.record.whenHint	выбор = значение; …
+ui.record.whenMark	"  при "
+ui.record.where	", где "
+ui.record.whereHint	ещё условия: столбец >= выражение; …
 ui.repair.done2	Готово
-ui.report.problemDescription	Описание проблемы
-ui.report.eMailForReply	E-mail для ответа
-ui.report.screenshots	Снимки экрана
-ui.report.windowSnapshot	Снимок окна
-ui.report.addFile	Добавить файл…
-ui.report.remove	Удалить
-ui.report.attachThePartFileTo	Приложить файл детали для воспроизведения проблемы
-ui.report.send	Отправить
-ui.report.addScreenshot	Добавить снимок
-ui.report.imagesPngJpgJpeg	Изображения (*.png *.jpg *.jpeg)
-ui.report.donTSend	Не отправлять
-ui.report.saveReport	Сохранить отчёт
-ui.report.zipArchiveZip	Архив zip (*.zip)
+ui.report.addImageFile	Приложить файл картинки…
+ui.report.addScreenshot	Приложить файл картинки
+ui.report.attachDocumentFiles	Приложить файлы документа
 ui.report.captchaLabel	Знаки с картинки
 ui.report.captchaRefresh	Другая картинка
+ui.report.donTSend	Не отправлять
+ui.report.eMailForReply	E-mail для ответа
+ui.report.imagesPngJpgJpeg	Изображения (*.png *.jpg *.jpeg *.bmp *.gif)
+ui.report.noResponse	нет ответа
+ui.report.pasteShot	Приложить картинку из буфера обмена
+ui.report.problemDescription	Описание проблемы
+ui.report.saveReport	Сохранить отчёт
+ui.report.screenshots	Снимки экрана
+ui.report.send	Отправить
+ui.report.windowSnapshot	Снимок окна
+ui.report.zipArchiveZip	Архив zip (*.zip)
+ui.ribbon.analysis	Анализ
+ui.ribbon.asmDriveTip	Передача — цепная или клиноремённая передача по выбранным валам: звёздочки или шкивы из библиотеки, цепь или ремень, расчёт
+ui.ribbon.auxView	Дополнительный вид
+ui.ribbon.brokenSection	Ломаный разрез
+ui.ribbon.by3Points	По 3 точкам
+ui.ribbon.byCenter	По центру
+ui.ribbon.byControlPoints	По управляющим точкам
+ui.ribbon.byCorners	По углам
+ui.ribbon.centerHole	Центровое отверстие
+ui.ribbon.centerline	Осевая линия
+ui.ribbon.circumscribedNGonBySide	N-угольник описанный (по середине стороны)
+ui.ribbon.connection	Соединение
+ui.ribbon.constraints	Ограничения
+ui.ribbon.construction	Построение
+ui.ribbon.constructionGeometry	Конструктивная геометрия
+ui.ribbon.convertToSheet	Преобразовать в листовую деталь…
+ui.ribbon.convertToSheetTip	форма проверяется, история сохраняется
+ui.ribbon.corner	Угол
+ui.ribbon.datumDatumFeatureSymbolOn	База — обозначение базы на грани (ГОСТ 2.308)
+ui.ribbon.detailView	Выносной элемент
+ui.ribbon.dimBaseline	Размеры от базы
+ui.ribbon.dimChain	Цепь размеров
+ui.ribbon.dimHoleCallout	Выноска отверстия
+ui.ribbon.dimOrdinate	Ординатные размеры
+ui.ribbon.dimensionAllIncludingSplines	Образмерить всё, включая сплайны
+ui.ribbon.dimensionMainGeometry	Образмерить основное
+ui.ribbon.drawing	Чертёж
+ui.ribbon.drawingSelect	Выделение
+ui.ribbon.edgeMark	Притупление кромки
+ui.ribbon.editTitleBlockData	Редактировать данные для основной надписи
+ui.ribbon.exitSketch	Выйти из эскиза
+ui.ribbon.explodeAgain	Разнести заново
+ui.ribbon.explodeLines	Линии разноса
+ui.ribbon.explodedView	Разнесённый вид
+ui.ribbon.explodedViewAdd	Новый разнесённый вид
+ui.ribbon.explodedViewDelete	Удалить разнесённый вид
+ui.ribbon.extend	Удлинить
+ui.ribbon.featurePattern	Массив фич
+ui.ribbon.fit	Вписать
+ui.ribbon.formulaCurve	По формуле
+ui.ribbon.fromCenter	От центра
+ui.ribbon.gearRimSpurInvoluteRim	Зубчатый венец — прямозубый эвольвентный венец или эвольвентные шлицы ГОСТ 6033 на цилиндрической грани вала или отверстия
+ui.ribbon.geometricTolerance	Допуск формы и расположения
+ui.ribbon.geometricToleranceToleranceFrameOn	Допуск формы/расположения — рамка допуска на грани (ГОСТ 2.308)
+ui.ribbon.importVectors	Из DXF/SVG…
+ui.ribbon.inscribedNGonByVertex	N-угольник вписанный (по вершине)
+ui.ribbon.insertAllModelDimensions	Проставить все размеры из модели
+ui.ribbon.isometricFitTheModelArrow	Изометрия — вписать модель; стрелка — другие стандартные виды
+ui.ribbon.itemNumber	Номер позиции
+ui.ribbon.localSection	Местный разрез
+ui.ribbon.localView	Местный вид
+ui.ribbon.massCenter	Центр масс
+ui.ribbon.measure	Замер
+ui.ribbon.measureTip	Замер: щелчок по грани, ребру или вершине — её размеры; Ctrl+щелчок по второй — расстояние и угол между ними
+ui.ribbon.mold	Пресс-форма
+ui.ribbon.motion	Исследование движения
+ui.ribbon.motionExtremes	Крайние положения
+ui.ribbon.motionExtremesTip	Крайние положения: положения механизма на пределах координат и столкновения в них
+ui.ribbon.motionRock	Покачать
+ui.ribbon.motionRockTip	Покачать: двигать координату выбранного сопряжения ползунком в её пределах
+ui.ribbon.motionTab	Движение
+ui.ribbon.motionTip	Исследование движения: новое — приводы, расчёт с упорами и столкновениями, шкала времени, видео
+ui.ribbon.motionVideo	Записать видео
+ui.ribbon.motionVideoTip	Записать видео: запись исследования движения в MP4, GIF или кадры PNG
+ui.ribbon.newBillOfMaterials	Новая спецификация
+ui.ribbon.newBillOfMaterialsBom	Новая спецификация — спецификация активной сборки по ГОСТ Р 2.106-2019
+ui.ribbon.newDrawing	Новый чертёж
+ui.ribbon.newSheet	Новый лист
+ui.ribbon.partsList	Перечень составных частей
+ui.ribbon.pitchCircle	Центровая окружность
+ui.ribbon.placeAllAdditionalInformation	Расставить всю дополнительную информацию
+ui.ribbon.placeAllUnplacedBalloons	Расставить все нерасставленные номера позиций
+ui.ribbon.primitives	Примитивы
+ui.ribbon.projectedView	Проекционный вид
+ui.ribbon.pulleyGroovesTip	Канавки шкива — канавки клинового ремня по ГОСТ 20889-88 или обод плоского ремня на цилиндрической грани
+ui.ribbon.rectangle	Прямоугольник
+ui.ribbon.regularPart	Обычная деталь
+ui.ribbon.revolveCut	Вырез вращением
+ui.ribbon.roughnessOfOtherSurfaces	Шероховатость остальных
+ui.ribbon.roundAllTip	Скруглить все: одно автоскругление всех ещё не скруглённых углов внешнего контура развёртки (кроме подрезов); повторное нажатие переносит его в конец дерева и добавляет новые углы
+ui.ribbon.saveAsCtrlShiftS	Сохранить как… (Ctrl+Shift+S)
+ui.ribbon.select	Выделить
+ui.ribbon.selectAllCtrlA	Выделить всё (Ctrl+A)
+ui.ribbon.sheetMetalPartSheetParameters	Листовая деталь — параметры листа: толщина, радиус гиба, коэффициент K, разгрузки
+ui.ribbon.sheetParams	Параметры листа…
+ui.ribbon.sheetParamsTip	толщина, радиус гиба, коэффициент K, разгрузки
+ui.ribbon.sheetTable	Таблица
+ui.ribbon.showConstraintsShiftC	Показать ограничения (Shift+C)
+ui.ribbon.showUndimensioned	Показать необразмеренное
+ui.ribbon.sizeToleranceToleranceFieldOr	Допуск размера — поле допуска или отклонения отверстия или вала на цилиндрической грани (ГОСТ 25347 / ISO 286)
+ui.ribbon.sketchGrid	Сетка
+ui.ribbon.sketchGridTip	показать сетку эскиза и привязывать точки к её узлам (шаг — в настройках документа)
+ui.ribbon.sketchUnderlay	Подложка-изображение…
+ui.ribbon.slotArc	Дуговой паз
+ui.ribbon.slotCenter	Паз от центра
+ui.ribbon.slotCenters	Паз по двум центрам
+ui.ribbon.split	Разбить
+ui.ribbon.splitAtIntersections	Разбить по пересечениям
+ui.ribbon.steppedSection	Ступенчатый разрез
+ui.ribbon.study	Прочность
+ui.ribbon.studyResult	Результат
+ui.ribbon.studyResultTip	Результат: показать или убрать поверх детали карту результата прочностного расчёта — деформированную форму, цветовую шкалу и легенду
+ui.ribbon.studyTip	Прочность: прочностной расчёт детали или сборки — закрепления, нагрузки, напряжения, перемещения и запас
+ui.ribbon.style	Стиль
+ui.ribbon.t3Views	3 проекции
+ui.ribbon.tabsShowAll	Показать все
+ui.ribbon.tangent	Касательная
+ui.ribbon.text	Надпись
+ui.ribbon.throughPoints	Через точки
+ui.ribbon.trim	Обрезка
+ui.ribbon.unlinkPatternPrimitive	Развязать массив/примитив
+ui.ribbon.viewBreak	Разрыв вида
+ui.ribbon.viewsGroup	Виды
+ui.richText.alignLineLeft	Выровнять строку влево
+ui.richText.alignLineRight	Выровнять строку вправо
 ui.richText.b	Ж
 ui.richText.boldCtrlB	Полужирный (Ctrl+B)
+ui.richText.centerLine	Выровнять строку по центру
 ui.richText.i	К
 ui.richText.italicCtrlI	Курсив (Ctrl+I)
 ui.richText.u	Ч
 ui.richText.underlineCtrlU	Подчёркнутый (Ctrl+U)
-ui.richText.alignLineLeft	Выровнять строку влево
-ui.richText.centerLine	Выровнять строку по центру
-ui.richText.alignLineRight	Выровнять строку вправо
 ui.section.byPlane	Плоскостью
 ui.section.bySketch	По эскизу
 ui.section.clickAPlaneOrPlanar	Щёлкните плоскость или плоскую грань в виде либо плоскость в дереве
+ui.section.cutTheOtherSide	Отрезать другую сторону
 ui.section.doNotCut	Не резать
-ui.sel.front	«Спереди»
-ui.sel.top	«Сверху»
-ui.sel.right	«Справа»
-ui.sel.centerline	осевая
 ui.sel.arc	дуга
+ui.sel.centerline	осевая
+ui.sel.chain	Цепочка касательных рёбер: {n}
 ui.sel.circularEdge	круговое ребро
-ui.sel.sphericalFace	сферическая грань
 ui.sel.clickShowInTheView	Щелчок — показать в виде
+ui.sel.cycle	{name} — {k} из {n}
+ui.sel.front	«Спереди»
+ui.sel.pickOther	Выбрать другое…
+ui.sel.refine	Уточнить выбор
 ui.sel.removeFromSelection	Убрать из выбора
-ui.docSettings.documentSettings	Настройки документа
-ui.docSettings.in	дюйм
-ui.docSettings.ft	фут
-ui.docSettings.lengthUnits	Единицы длины
-ui.docSettings.degrees	градусы
-ui.docSettings.radians	радианы
-ui.docSettings.angleUnits	Единицы угла
-ui.docSettings.rad	рад
+ui.sel.right	«Справа»
+ui.sel.sheetBalloon	Позиция {name}
+ui.sel.sheetConstruction	Построение {name}
+ui.sel.sheetDimension	Размер {name}
+ui.sel.sheetLine	Линия вида {name}
+ui.sel.sheetMark	Обозначение {name}
+ui.sel.sheetTable	Таблица {rows}×{columns}
+ui.sel.sheetText	Надпись {name}
+ui.sel.sheetView	Вид {name}
+ui.sel.sketchConstraint	Ограничение {name}
+ui.sel.sketchDimension	Размер {name}
+ui.sel.sphericalFace	сферическая грань
+ui.sel.tabCycle	{name} — {k} из {n} · щелчок — выбрать
+ui.sel.top	«Сверху»
+ui.selField.many	Объектов: %1
+ui.selFilter.all	Всё
+ui.selFilter.conflict	Снимите фильтр
+ui.selFilter.default	Фильтр по умолчанию
+ui.selFilter.edges	Рёбра
+ui.selFilter.faces	Грани
+ui.selFilter.sketchesPlanes	Эскизы и плоскости
+ui.selFilter.tip	Фильтр выбора: {filter}
+ui.selFilter.vertices	Вершины
+ui.settings.addFolder	Добавить папку…
+ui.settings.approvedByDate	Утвердил: дата
+ui.settings.autoSwitchPanels	Автоматически переключать панели
+ui.settings.autosaveInterval	Автосохранять каждые
+ui.settings.autosaveVersions	Сколько версий автосохранения хранить
+ui.settings.change	Изменить…
+ui.settings.checkedByDate	Проверил: дата
+ui.settings.computeThreads	Потоков вычислений
+ui.settings.computeThreadsAuto	Автоматически ({n})
+ui.settings.computeThreadsHint	Меньше потоков — меньше нагрузка на компьютер; результат построения тот же.
+ui.settings.construeSettingsJson	Настройки construe (*.json)
+ui.settings.customFontFolders	Свои папки шрифтов
+ui.settings.decimalSeparator	Десятичный разделитель
+ui.settings.defaultProgramDataFolder	По умолчанию — папка данных программы
+ui.settings.defaultTextFont	Шрифт надписи по умолчанию
+ui.settings.displayStyle	Стиль отображения
+ui.settings.documentUnits	Единицы новых документов
+ui.settings.drawnByDate	Разработал: дата
+ui.settings.dxfBinary	Двоичный DXF (файл меньше и читается быстрее; не все программы его открывают)
+ui.settings.dxfPaperSpace	DXF в пространстве листа (лист, основная надпись — блоком; не все программы его показывают)
+ui.settings.embedGeometry	Сохранять геометрию в файле у долгих документов (открываются быстрее, файл больше)
+ui.settings.exportSettings	Экспорт настроек…
+ui.settings.exportSettings2	Экспорт настроек
+ui.settings.extraFieldDate	Доп. графа: дата
+ui.settings.filesTab	Файлы
+ui.settings.fontFolder	Папка шрифтов
+ui.settings.gostDrawingFont	Шрифт чертежа по ГОСТ
+ui.settings.groupAutosave	Автосохранение
+ui.settings.groupConnections	Соединения
+ui.settings.groupDrawingFonts	Шрифты чертежа
+ui.settings.groupDrawingStandard	Стандарт чертежа
+ui.settings.groupExport	Экспорт чертежей
+ui.settings.groupFolders	Папки
+ui.settings.groupLayout	Раскладка окна
+ui.settings.groupLibraryStandards	Стандарты библиотеки
+ui.settings.groupPerformance	Производительность
+ui.settings.groupPrint	3D-печать
+ui.settings.groupSave	Сохранение
+ui.settings.groupTextFonts	Шрифт текста и папки шрифтов
+ui.settings.groupTitleBlock	Основная надпись
+ui.settings.importSettings	Импорт настроек…
+ui.settings.importSettings2	Импорт настроек
+ui.settings.invertWheelZoom	Инвертировать зум колесом
+ui.settings.isoDrawingFont	Шрифт чертежа по ISO
+ui.settings.keyHint	Клавиши фильтров выбора: щелчок по полю, затем нажать сочетание; пусто — без клавиши.
+ui.settings.keys	Клавиши
+ui.settings.language	Язык интерфейса
+ui.settings.languageSystem	Как в системе
+ui.settings.languageTab	Язык
+ui.settings.library	Библиотека
+ui.settings.libraryFolder	Папка библиотеки
+ui.settings.librarySystems	Системы стандартов библиотеки
+ui.settings.mouseAndWheel	Мышь и колесо
+ui.settings.mouseProfile	Профиль мыши
+ui.settings.noMatch	Ничего не найдено
+ui.settings.numbers	Числа
+ui.settings.pdfCompress	Сжимать PDF (файл меньше, вид тот же)
+ui.settings.printerClearance	Зазор принтера
+ui.settings.programSettings	Настройки программы
+ui.settings.projectionMethod	Метод проекции
+ui.settings.recognizeBodyTime	Время распознавания одного тела
+ui.settings.recognizeProductTime	Время распознавания изделия
+ui.settings.removeFolder	Удалить папку
+ui.settings.resetLayoutHint	Панели, лента, разделители и отдельные окна этого окна вернутся к виду по умолчанию; документ и настройки не меняются.
+ui.settings.ribbon	Лента
+ui.settings.ribbonTabs	Вкладки ленты
+ui.settings.rotateWithMiddleButton	Вращение средней кнопкой
+ui.settings.rotateWithRightButtonFor	Вращение правой кнопкой (для ноутбуков)
+ui.settings.roundingOfReconstructedPartDimensions	Округление размеров восстановленной детали
+ui.settings.search	Поиск настройки
+ui.settings.sectionBasic	Основные
+ui.settings.sectionDrawings	Чертежи и шрифты
+ui.settings.sectionGeneral	Общие
+ui.settings.separatorComma	Запятая (2,5)
+ui.settings.separatorLanguage	По языку программы
+ui.settings.separatorPoint	Точка (2.5)
+ui.settings.sharedFolders	Общие папки
+ui.settings.standardForNewDrawings	Стандарт новых чертежей
+ui.settings.stdAnsi	ANSI/ASME
+ui.settings.stdBs	BS
+ui.settings.stdControlDate	Н. контроль: дата
+ui.settings.stdDin	DIN
+ui.settings.stdGb	GB
+ui.settings.stdGost	ГОСТ
+ui.settings.stdIso	ИСО
+ui.settings.stdJis	JIS
+ui.settings.stepShapeHealingTolerance	Допуск лечения формы STEP
+ui.settings.techControlDate	Т. контроль: дата
+ui.settings.textLayer	Текст в PDF и SVG (поиск и копирование надписей)
+ui.settings.theme	Тема
+ui.settings.themeDark	Тёмная
+ui.settings.themeLight	Светлая
+ui.settings.themeSystem	Как в системе
+ui.settings.titleBlockHint	Новый чертёж заполняет основную надпись этими значениями. В поле можно ввести текст или шаблон даты {now:d.m.Y} — на листе будет текущая дата (d — день, m — месяц, Y — год, y — год двумя цифрами).
+ui.settings.unitsInch	дюймы
+ui.settings.unitsMm	мм
+ui.settings.userFolder	Пользовательская папка
+ui.settings.userLibraryFolder	Пользовательская папка библиотеки
+ui.settings.whereToCutConnections	Где резать соединения
+ui.sheetLoft.arcs	сечения — не дуги одних направлений или дуга в паре с замкнутым контуром
+ui.sheetLoft.convex	сечение должно быть выпуклым: без внутренних углов и дуг
+ui.sheetLoft.height	сечения лежат в одной плоскости
+ui.sheetLoft.parallel	плоскости сечений не параллельны
+ui.sheetLoft.profile	в эскизе сечения должна быть одна окружность, одна дуга или один замкнутый контур из отрезков и дуг
+ui.sheetLoft.radius	радиус сечения слишком мал
+ui.sheetLoft.segments	открытые профили не соответствуют посегментно: отрезки одного направления, дуги одного угла, равные углы
+ui.sheetLoft.sketches	выделите в дереве два эскиза сечений
+ui.sheetTable.alignCenter	Текст по центру
+ui.sheetTable.alignLeft	Текст влево
+ui.sheetTable.alignRight	Текст вправо
+ui.sheetTable.bindView	Идёт за видом
+ui.sheetTable.columns	Столбцы, мм
+ui.sheetTable.cutCsv	Сохранить в CSV…
+ui.sheetTable.cutCsvName	Таблица вырезки
+ui.sheetTable.deleteColumn	Удалить столбец
+ui.sheetTable.deleteRow	Удалить строку
+ui.sheetTable.editCell	Изменить ячейку
+ui.sheetTable.insertColumn	Вставить столбец
+ui.sheetTable.insertRow	Вставить строку
+ui.sheetTable.mainGrid	Линии ячеек основными
+ui.sheetTable.merge	Объединить ячейки
+ui.sheetTable.nest	Раскрой по хлыстам
+ui.sheetTable.nestBad	Нужны числа: длина хлыста и ширина реза.
+ui.sheetTable.nestKerf	Ширина реза, мм
+ui.sheetTable.nestLine	{name}: хлыстов {bars} (не меньше {bound}), отход {waste} мм
+ui.sheetTable.nestNone	Нет заготовок для раскроя.
+ui.sheetTable.nestStock	Хлыст, мм
+ui.sheetTable.nestTooLong	Длиннее хлыста: {count}.
+ui.sheetTable.paste	Вставить из буфера обмена
+ui.sheetTable.rows	Строки, мм
+ui.sheetTable.sizesTip	Размеры через «;», мм листа
+ui.sheetTable.split	Разъединить ячейки
+ui.sheetTable.thinBorder	Рамка тонкими линиями
+ui.sheetTable.title	Таблица
+ui.shellSheets.allJoints	Все стыки — соединения (каждая стенка — своя деталь)
+ui.shellSheets.bend	Гиб
+ui.shellSheets.butt	Встык
+ui.shellSheets.byPitch	по шагу
+ui.shellSheets.clearance	Зазор паза, мм
+ui.shellSheets.done	Сборка из листов готова
+ui.shellSheets.flange	Отгиб под болты
+ui.shellSheets.flangeGap	Зазор отгибов в углах, мм
+ui.shellSheets.flangeInside	Внутри
+ui.shellSheets.flangeOutside	Снаружи
+ui.shellSheets.flangePitch	Шаг болтов отгиба, мм
+ui.shellSheets.flangeSide	Полка отгиба
+ui.shellSheets.flangeThread	Резьба болтов отгиба, мм
+ui.shellSheets.flangeWidth	Ширина полки отгиба, мм
+ui.shellSheets.joint	Стык
+ui.shellSheets.jointKind	Соединение
+ui.shellSheets.kind	Вид
+ui.shellSheets.method	Способ соединения
+ui.shellSheets.ok	Готово
+ui.shellSheets.overhang	Вынос паза, мм
+ui.shellSheets.radius	Радиус гибов, мм
+ui.shellSheets.radiusAuto	по толщине листа
+ui.shellSheets.relief	Подрез углов прорези
+ui.shellSheets.reliefDiameter	Диаметр фрезы, мм
+ui.shellSheets.reliefDiameterAuto	половина толщины
+ui.shellSheets.reliefDogbone	«Собачья кость»
+ui.shellSheets.reliefNone	Без подреза
+ui.shellSheets.sheetSize	Наибольший лист, мм
+ui.shellSheets.sheetSizeNone	без ограничения
+ui.shellSheets.summary	Деталей: {parts}, стенок: {walls}, стыков: {joints}
+ui.shellSheets.tabCount	Число лапок
+ui.shellSheets.tabLength	Длина лапки, мм
+ui.shellSheets.tabPitch	Шаг лапок, мм
+ui.shellSheets.tabSlot	Шип-паз
+ui.shellSheets.title	Сборка из листов
+ui.shellSheets.top	Сверху
+ui.shellSheets.wall	Стенка {n}
+ui.shellSheets.warning.SHEET_FLANGE_HOLE_SKIPPED	Отверстие отгиба попало в вырез или за край и пропущено
+ui.shellSheets.warning.SHEET_FLANGE_SHORT	Полка отгиба после разгрузки углов слишком короткая — отгиба нет
+ui.shellSheets.warning.SHEET_SPLIT_BEND	Стык нельзя сделать гибом — оставлен соединением
+ui.shellSheets.warning.SHEET_SPLIT_CORNER	В углу трёх соединений верхние стенки идут по кругу — угол остался пустым
+ui.shellSheets.warning.SHEET_TAB_SHORT	Стык слишком короткий для лапок — лапок на нём нет
+ui.shellSheets.warning.SHEET_TAB_SKIPPED	Лапка попала в отверстие или вырез и пропущена
+ui.shellSheets.weld	Сварка
+ui.shellSplit.angle	стенки сходятся не под прямым углом
+ui.shellSplit.bodies	в детали должно быть ровно одно тело
+ui.shellSplit.face	есть наклонная грань, не перпендикулярная стенкам
+ui.shellSplit.flange	полка отгиба уже двух диаметров отверстия
+ui.shellSplit.joint	стенка примыкает к середине другой стенки (Т-образный стык)
+ui.shellSplit.surface	есть грань, не плоская и не торцевая
+ui.shellSplit.thickness	толщина непостоянна (или не совпадает с заданной)
+ui.sketch.boundExact	Точно
+ui.sketch.boundMax	Не больше (≤)
+ui.sketch.boundMin	Не меньше (≥)
+ui.sketch.centralAngle	Центральный угол
 ui.sketch.clickALinePatternDirection	Щёлкните отрезок — направление массива
-ui.sketch.requiredSketchPoint	Нужно: точка эскиза
-ui.sketch.selectAPathBodyEdge	Выберите траекторию: ребро тела или эскиз в дереве
+ui.sketch.clickTheCenterASketch	Щёлкните центр: точку эскиза или начало координат
+ui.sketch.constraintConflict	Конфликт ограничений
+ui.sketch.contour	Контур
+ui.sketch.copy	Копировать
+ui.sketch.defined	Определён
+ui.sketch.deletePole	Удалить полюс
+ui.sketch.detachProjection	Отвязать проекцию
+ui.sketch.diameterFromAxis	Диаметр от оси
+ui.sketch.driving	Управляющий
+ui.sketch.far	Дальнее
+ui.sketch.formulaCurveTitle	Кривая по формуле
+ui.sketch.formulaEdit	Изменить формулу…
+ui.sketch.formulaOk	ОК
+ui.sketch.formulaToSpline	Сделать обычным сплайном
 ui.sketch.fullyDefined	Полностью определён
+ui.sketch.insertPole	Вставить полюс
+ui.sketch.majorSemiAxis	Большая полуось
+ui.sketch.makeAnchor	Сделать опорной
+ui.sketch.minorSemiAxis	Малая полуось
+ui.sketch.move	Перенести
+ui.sketch.nearest	Ближайшее
+ui.sketch.notSolved	Не решён
+ui.sketch.pickSources	Щёлкните элементы по одному; Enter — продолжить с ними
+ui.sketch.pointExists	Точка здесь уже есть
+ui.sketch.projectFaceNotPlanar	Целиком проецируется только плоская грань
+ui.sketch.radiusFromAxis	Радиус от оси
+ui.sketch.redundantConstraintsN	Избыточные ограничения: %1
+ui.sketch.reference	Справочный
+ui.sketch.requiredSketchLine	Нужно: отрезок эскиза
+ui.sketch.requiredSketchLineOrAxis	Нужно: отрезок или ось эскиза
+ui.sketch.requiredSketchPointOrOrigin	Нужно: точка эскиза или начало координат
+ui.sketch.restoreYielded	Вернуть снятые взаимосвязи
+ui.sketch.rotate	Повернуть
+ui.sketch.rotation	Поворот
+ui.sketch.scale	Масштаб
+ui.sketch.selectAPatternElement	Выделите элемент массива
+ui.sketch.selectAnAxisSketchLine	Выберите ось: отрезок или ось эскиза
+ui.sketch.sketchError	Ошибка эскиза
+ui.sketch.splineConstraintsRemoved	Снято ограничений сдвинутых полюсов: {count}.
+ui.sketch.splineDegree	Степень
+ui.sketch.splineShapeChanged	Форма сплайна изменилась на {deviation} мм.
+ui.sketch.tangentArcPickEnd	Касательная дуга: щёлкните конец отрезка, дуги, дуги эллипса или сплайна
+ui.sketch.tolerance	Допуск…
+ui.sketch.tolerance2	"Допуск: "
+ui.sketch.toleranceNN	Допуск: %1 / %2
+ui.sketch.toleranceNNN	Допуск: %1 %2 / %3
+ui.sketch.tolerancePlaceholder	допуск
+ui.sketch.transform	Преобразовать
+ui.sketch.transformAngle	Щёлкните новое направление или введите угол; с Shift — снять взаимосвязи с остальным
+ui.sketch.transformBase	Щёлкните базовую точку, затем точку назначения
+ui.sketch.transformCenter	Щёлкните центр
+ui.sketch.transformFactor	Щёлкните новое расстояние или введите коэффициент; с Shift — снять взаимосвязи с остальным
+ui.sketch.transformFrom	Щёлкните опорную точку от центра
+ui.sketch.transformTarget	Щёлкните точку назначения или введите «dx; dy»; с Shift — снять взаимосвязи с остальным
+ui.sketch.underDefined	Недоопределён
 ui.sketch.underDefinedDofN	Недоопределён · DOF: %1
 ui.sketch.weak	слабый
 ui.sketch.weak2	слабых
-ui.sketch.defined	Определён
-ui.sketch.underDefined	Недоопределён
-ui.sketch.redundantConstraintsN	Избыточные ограничения: %1
-ui.sketch.constraintConflict	Конфликт ограничений
-ui.sketch.notSolved	Не решён
-ui.sketch.sketchError	Ошибка эскиза
-ui.sketch.reference	Справочный
-ui.sketch.driving	Управляющий
-ui.sketch.diameterFromAxis	Диаметр от оси
-ui.sketch.radiusFromAxis	Радиус от оси
-ui.sketch.centralAngle	Центральный угол
-ui.sketch.majorSemiAxis	Большая полуось
-ui.sketch.minorSemiAxis	Малая полуось
-ui.sketch.rotation	Поворот
-ui.sketch.far	Дальнее
-ui.sketch.nearest	Ближайшее
-ui.sketch.tolerance	Допуск…
-ui.sketch.makeAnchor	Сделать опорной
-ui.sketch.toleranceNNN	Допуск: %1 %2 / %3
-ui.sketch.tolerance2	"Допуск: "
-ui.sketch.toleranceNN	Допуск: %1 / %2
-ui.sketch.firstSelectElementsToMirror	Сначала выделите элементы для отражения
-ui.sketch.selectAnAxisSketchLine	Выберите ось: отрезок или ось эскиза
-ui.sketch.requiredSketchLineOrAxis	Нужно: отрезок или ось эскиза
-ui.sketch.contour	Контур
-ui.sketch.firstSelectPatternElements	Сначала выделите элементы массива
-ui.sketch.clickTheCenterASketch	Щёлкните центр: точку эскиза или начало координат
-ui.sketch.requiredSketchPointOrOrigin	Нужно: точка эскиза или начало координат
-ui.sketch.requiredSketchLine	Нужно: отрезок эскиза
-ui.sketch.selectAPatternElement	Выделите элемент массива
+ui.sketch.weakChain	Размеры цепочкой
+ui.sketch.wiggle	Покачать
+ui.sketch3d.alongX	Вдоль X
+ui.sketch3d.alongY	Вдоль Y
+ui.sketch3d.alongZ	Вдоль Z
+ui.sketch3d.arc	Дуга
+ui.sketch3d.arcEnd	Щёлкните конец дуги
+ui.sketch3d.arcStart	Щёлкните начало дуги
+ui.sketch3d.arcThrough	Щёлкните точку на дуге
+ui.sketch3d.c.alongX	Вдоль X
+ui.sketch3d.c.alongY	Вдоль Y
+ui.sketch3d.c.alongZ	Вдоль Z
+ui.sketch3d.c.angle	Угол
+ui.sketch3d.c.coincident	Совпадение
+ui.sketch3d.c.distance	Расстояние
+ui.sketch3d.c.fix	Закреплена
+ui.sketch3d.c.length	Длина
+ui.sketch3d.c.onVertex	На вершине
+ui.sketch3d.c.parallel	Параллельно
+ui.sketch3d.c.perpendicular	Перпендикулярно
+ui.sketch3d.c.pointInPlane	В плоскости
+ui.sketch3d.c.pointOnCurve	На кривой
+ui.sketch3d.c.radius	Радиус
+ui.sketch3d.c.tangent	Касание
+ui.sketch3d.coincident	Совпадение
+ui.sketch3d.conflict	Конфликт ограничений
+ui.sketch3d.delete	Удалить
+ui.sketch3d.dimension	Размер
+ui.sketch3d.error	Не решён
+ui.sketch3d.fix	Закрепить
+ui.sketch3d.full	Полностью определён
+ui.sketch3d.items	Элементы
+ui.sketch3d.line	Отрезок
+ui.sketch3d.lineFirst	Щёлкните в виде начало отрезка: точку эскиза, вершину тела или начало координат
+ui.sketch3d.lineNext	Щёлкните следующую точку (линии вдоль осей притягивают); Esc — закончить цепочку
+ui.sketch3d.onCurve	На кривой
+ui.sketch3d.parallel	Параллельно
+ui.sketch3d.perpendicular	Перпендикулярно
+ui.sketch3d.point	Точка
+ui.sketch3d.pointNext	Щёлкните место точки
+ui.sketch3d.redundant	Избыточные ограничения
+ui.sketch3d.spline	Сплайн
+ui.sketch3d.splineFirst	Щёлкните первую точку сплайна
+ui.sketch3d.splineNext	Щёлкните следующую точку сплайна; двойной щелчок или Enter — закончить
+ui.sketch3d.state	Состояние
+ui.sketch3d.tangent	Касание
+ui.sketch3d.tool	Инструмент
+ui.sketch3d.under	Не определён: {dof} степеней свободы
+ui.sketch3d.value	Значение
+ui.sketchPattern.axisDirectionsFollowASketch	Направления осей — от отрезка эскиза; массив следует за его поворотом
+ui.sketchPattern.byLine	По отрезку
+ui.sketchPattern.count1	Количество 1
+ui.sketchPattern.count2	Количество 2
+ui.sketchPattern.line	Отрезок ✓
+ui.sketchPattern.secondAxisFollowsASketch	Направление 2 — от своего отрезка эскиза; вторая ось следует за его поворотом
+ui.sketchPattern.spacing1	Шаг 1
+ui.sketchPattern.spacing2	Шаг 2
+ui.sketchPattern.turnThePatternIntoRegular	Превратить массив в обычную геометрию с взаимосвязями
 ui.slot.clickPickObjectsHere	Щелчок — выбирать объекты сюда
-ui.record.description	Описание
-ui.record.planarFace	Плоская грань
-ui.record.cylindricalFace	Цилиндрическая грань
-ui.record.pointOnFace	Точка на грани
-ui.record.inputType	Вид входа
-ui.record.inputName	Название входа
-ui.record.addInput	Добавить вход
-ui.record.removeInput	Удалить вход
-ui.record.measureThePartStackProbe	Измерять пакет деталей, радиус зонда
-ui.record.addTable	Добавить таблицу
-ui.record.removeTable	Удалить таблицу
-ui.record.formula	Формула
-ui.record.tableRowLookup	Выбор строки таблицы
-ui.record.asInTable	как в таблице
-ui.record.ascending	по возрастанию
-ui.record.descending	по убыванию
-ui.record.ruleType	Вид правила
-ui.record.table	Таблица
-ui.record.column	Столбец
-ui.record.condition	Условие
-ui.common.expression	Выражение
-ui.record.order	Порядок
-ui.record.addRule	Добавить правило
-ui.record.removeRule	Удалить правило
-ui.record.cutByRevolvedBody	Вырез телом вращения
-ui.record.cutByBlock	Вырез бруском
-ui.record.libraryPart	Деталь библиотеки
-ui.record.rZOneLinePer	r; z — по строке на вершину
-ui.record.intoMaterial	в материал
-ui.record.outOfMaterial	из материала
-ui.record.outputType	Вид выхода
-ui.record.outputName	Название выхода
-ui.record.parts	Детали
-ui.record.partTable	Таблица детали
-ui.record.row	Строка
-ui.record.axialOffset	Смещение по оси
-ui.record.addOutput	Добавить выход
-ui.record.removeOutput	Удалить выход
-ui.record.saveAsSolution	Сохранить как решение
-ui.record.mySolution	Моё решение
-ui.record.mySolutions	Мои решения
-ui.record.holeTableBuiltIn	Таблица отверстий (встроенная)
-ui.record.cylinder	Цилиндр
-ui.record.fromToLinesXY	от; до — строки x, y, z
-ui.record.inputPart	"Деталь входа "
-ui.record.allPartsOfTheStack	Все детали пакета
-ui.record.firstPartOfTheStack	Первая деталь пакета
-ui.record.lastPartOfTheStack	Последняя деталь пакета
-ui.record.allButTheLast	Все, кроме последней
-ui.record.row2	" = строка "
-ui.record.where	", где "
-ui.record.ascending2	, по возрастанию
-ui.record.descending2	, по убыванию
-ui.record.cutIn	": вырез в "
-ui.record.part	": деталь "
-ui.record.row3	", строка "
-ui.tolerance.iso286ToleranceFieldFundamental	Поле допуска ISO 286: основное отклонение и квалитет (H7 — отверстие, h6 — вал)
-ui.tolerance.showDeviations	Показать отклонения
-ui.tolerance.field	Поле
-ui.tolerance.upperMm	Верхнее, мм
-ui.tolerance.lowerMm	Нижнее, мм
-ui.tolerance.theUpperDeviationMustBe	Верхнее отклонение должно быть больше нижнего.
-ui.tolerance.remove	Убрать
-ui.update.downloadAndInstall	Скачать и установить
-ui.update.openPage	Открыть страницу
-ui.update.restart	Перезапустить
-ui.update.later	Позже
-ui.update.retry	Повторить
-ui.update.downloadArchive	Скачать архив
-ui.variables.number	Число
-ui.variables.integer	Целое
-ui.variables.string	Строка
-ui.variables.list	Список
-ui.variables.addVariable	Добавить переменную
-ui.variables.deleteVariable	Удалить переменную
-ui.variables.valuesSeparatedByForThe	значения через «;» — для типа «Список»
-ui.variables.explanationShownInTheVariable	пояснение — видно в подсказке переменной
-ui.variables.values	Перечень
-ui.variables.variantTables	Таблицы вариантов
-ui.variables.newVariantTable	Новая таблица вариантов
-ui.variables.deleteVariantTable	Удалить таблицу вариантов
-ui.variables.activeVariant	Активный вариант
-ui.variables.row	+ строка
-ui.variables.row2	− строка
-ui.variables.pasteATableFromThe	Вставить таблицу из буфера обмена (как из Excel)
-ui.variables.importCsv	Импорт CSV
-ui.variables.exportCsv	Экспорт CSV
-ui.variables.yes	Да
-ui.variables.no	Нет
-ui.variables.variant	Вариант
-ui.variables.importVariantTable	Импорт таблицы вариантов
-ui.variables.exportVariantTable	Экспорт таблицы вариантов
-ui.weld.butt	стыковое
-ui.weld.corner	угловое
-ui.weld.tee	тавровое
-ui.weld.lap	нахлёсточное
-ui.weld.process	Способ
-ui.weld.leg	Катет
-ui.weld.arrowSide	Лицевая
-ui.weld.otherSide	Оборотная
-ui.weld.side	Сторона
-ui.weld.allAround	По замкнутой линии
-ui.weld.fieldWeld	Монтажный
-ui.weld.removeReinforcement	Снять усиление
-ui.weld.smoothTransition	Плавный переход
-ui.weld.intermittent	Прерывистый
-ui.weld.segmentLength	Длина участка
-ui.weld.chain	Цепное
-ui.weld.staggered	Шахматное
-ui.weld.arrangement	Расположение
-ui.help.commandReference	Справочник команд
-ui.help.commandsIntro	Каждая кнопка ленты и её варианты: значок, название, подсказка и что о ней сказано в руководстве (вкладка «Руководство»).
-ui.help.seeGuide	Подробнее — в руководстве.
-ui.help.commands	Команды
-ui.help.colKey	Клавиша
-ui.help.colCommand	Команда
-ui.help.colContext	Контекст
-ui.settings.languageTab	Язык
-ui.settings.language	Язык интерфейса
-ui.settings.languageSystem	Как в системе
-ui.common.xAxisInline	ось X
-ui.common.yAxisInline	ось Y
-ui.common.zAxisInline	ось Z
-ui.caption.plane	Плоскость «{name}»
-ui.caption.planeInline	плоскость «{name}»
-ui.section.cutTheOtherSide	Отрезать другую сторону
-ui.instancePattern.flipThePatternDirection	Обратить направление массива
-ui.selField.many	Объектов: %1
-ui.feature.profilesN	Профилей: %1
-ui.feature.sectionsN	Сечений: %1
-ui.feature.featuresN	Фич: %1
-ui.weld.pickEdges	— рёбра шва (необязательно) —
-ui.library.bAttachmentsB	<b>Привязки</b>
-ui.library.attachInsert	Вставить по привязкам
-ui.library.replace	Заменить
-ui.library.replaceDots	Заменить…
-ui.sketch.tolerancePlaceholder	допуск
-ui.feature.toleranceTip	Допуск размера (необязательно): h6, H7(+0,015), ±0,1, +0,1/−0,05
-ui.tolerance.listTip	Стандартные поля допуска (F4)
-ui.tolerance.listHole	Отверстие
-ui.tolerance.listShaft	Вал
-ui.ribbon.construction	Построение
-ui.ribbon.pitchCircle	Центровая окружность
-ui.drawing.constructionProperties	Построение
-ui.drawing.lineType	Тип линии
-ui.drawing.lineSolidThin	Сплошная тонкая
-ui.drawing.lineDashDotThin	Штрихпунктирная тонкая
-ui.drawing.lineDashed	Штриховая
-ui.drawing.consPointPrompt	Построение: укажите точку — вершину, ребро, окружность (её центр) или место на виде (Esc — отмена)
-ui.drawing.consPitchPrompt	Центровая окружность: укажите отверстия — окружности на виде, не меньше трёх; Enter — готово (Esc — отмена)
-ui.drawing.consNoView	Построение: укажите точку на виде
-ui.drawing.consBound	Привязано точек: {bound} из {count}
-ui.ribbon.itemNumber	Номер позиции
-ui.ribbon.partsList	Перечень составных частей
-name.element.part	Деталь
-name.element.assembly	Сборка
-name.element.body	Тело
-name.element.drawing	Чертёж
-name.element.specification	Спецификация
-name.feature.sketch	Эскиз
-name.feature.extrude	Выдавливание
-name.feature.cut	Вырез
-name.feature.revolve	Вращение
-name.feature.fillet	Скругление
-name.feature.chamfer	Фаска
-name.feature.plane	Плоскость
-name.feature.axis	Ось
-name.feature.pattern	Массив
-name.feature.mirror	Зеркало
-name.feature.shell	Оболочка
-name.feature.draft	Уклон
-name.feature.sweep	Протягивание
-name.feature.loft	Лофт
-name.feature.hole	Отверстие
-name.feature.thread	Резьба
-name.feature.import	Импорт
-name.feature.sheetMetal	Лист
-name.feature.sheetWall	Стенка
-name.feature.sheetFlange	Отгиб
-name.feature.sheetBend	Гиб
-name.feature.sheetCut	Вырез
-name.feature.gear	Венец
-name.feature.coil	Пружина
-name.feature.connection	Соединение
-name.feature.connectionCut	Вырез соединения
-name.mate.coincident	Совпадение
-name.mate.concentric	Концентричность
-name.mate.distance	Расстояние
-name.mate.angle	Угол
-name.mate.parallel	Параллельность
-name.mate.perpendicular	Перпендикулярность
-name.mate.tangent	Касание
-name.mate.gear	Зацепление
-name.mate.lock	Заделка
-name.section	Разрез
-name.sheet	"Лист "
-name.view	"Вид "
-name.table	Таблица
-name.instancePattern	Массив экземпляров
-name.weld	"Шов "
-name.elementGroup	"Группа "
-ui.symbol.insertSymbol	Вставить знак
-ui.symbol.diameter	Диаметр
-ui.symbol.radius	Радиус
-ui.symbol.square	Квадрат
+ui.snap.arcMid	середина дуги
+ui.snap.axis	на оси
+ui.snap.center	центр
+ui.snap.extension	продолжение линии
+ui.snap.horizontal	по горизонтали от точки
+ui.snap.intersect	пересечение
+ui.snap.mid	середина
+ui.snap.onLine	на линии
+ui.snap.parallel	параллельно
+ui.snap.perpendicular	перпендикуляр
+ui.snap.projection	проекция точки
+ui.snap.quadrant	четверть
+ui.snap.tangentCircle	касание окружности
+ui.snap.tangentLine	касание прямой
+ui.snap.vertex	к точке
+ui.snap.vertical	по вертикали от точки
+ui.solution.none	нет
+ui.solution.unavailable	не подходит к другим выбранным деталям
+ui.solution.unavailableRow	нет исполнения этой резьбы и размера — не подходит к выбранному крепежу
+ui.spec.addAManualRowTo	Добавить ручную строку в выбранный раздел
+ui.spec.addRow	Добавить строку
+ui.spec.autoRowNoDelete	Автоматическая строка спецификации без правок не удаляется — её даёт состав изделия
+ui.spec.billOfMaterialsN	Спецификация — %1
+ui.spec.changeLog	Лист регистрации изменений
+ui.spec.changeLogTip	Последним листом спецификации — лист регистрации изменений по таблице изменений (ГОСТ Р 2.503)
+ui.spec.deleteRow	Удалить строку
+ui.spec.deleteTheSelectedManualRow	Удалить выделенную ручную строку или откатить правки автоматической
+ui.spec.format	Формат
+ui.spec.item	Поз.
+ui.spec.langEn	английский
+ui.spec.langRu	русский
+ui.spec.langZh	китайский
+ui.spec.nameLanguage	Язык наименований
+ui.spec.note	Примечание
+ui.spec.qty	Кол.
+ui.spec.saveCsv	Сохранить в CSV…
+ui.spec.saveCsvTip	Сохранить строки спецификации в файл CSV — для таблицы или учётной системы
+ui.spec.section.assemblies	Сборочные единицы
+ui.spec.section.complexes	Комплексы
+ui.spec.section.documentation	Документация
+ui.spec.section.kits	Комплекты
+ui.spec.section.materials	Материалы
+ui.spec.section.other	Прочие изделия
+ui.spec.section.parts	Детали
+ui.spec.section.software	Программные изделия и базы данных
+ui.spec.section.standard	Стандартные изделия
+ui.spec.standard	Стандарт
+ui.spec.titleBlock	Основная надпись
+ui.spec.zone	Зона
+ui.split.removedConstraints	При разбиении сняты ограничения длины и равенства длин: {count}.
+ui.springWizard.F1	Сила F1 (момент M1), Н (Н·мм)
+ui.springWizard.F2	Сила F2 (момент M2), Н (Н·мм)
+ui.springWizard.cycles	Число циклов нагружения
+ui.springWizard.free	Свободная длина
+ui.springWizard.insert	Вставить
+ui.springWizard.kind	Вид
+ui.springWizard.length	Длина пластины, мм
+ui.springWizard.mass	Масса, кг
+ui.springWizard.maxFree	Наибольшая свободная длина, мм
+ui.springWizard.maxOuter	Наибольший наружный диаметр, мм
+ui.springWizard.minInner	Наименьший внутренний диаметр, мм
+ui.springWizard.none	Подходящих вариантов нет: {reason}.
+ui.springWizard.open	Подобрать пружину…
+ui.springWizard.own	своя пружина
+ui.springWizard.package	Пакет
+ui.springWizard.reason.class	нет класса для числа циклов
+ui.springWizard.reason.force	силы и ход заданы не полностью
+ui.springWizard.reason.free	превышена свободная длина
+ui.springWizard.reason.inner	не надевается на вал
+ui.springWizard.reason.outer	не помещается в наружный диаметр
+ui.springWizard.reason.rows	нет строк стандарта
+ui.springWizard.reason.stress	превышено допускаемое напряжение
+ui.springWizard.reason.stroke	не хватает хода
+ui.springWizard.row	Строка
+ui.springWizard.select	Подобрать
+ui.springWizard.stroke	Рабочий ход, мм (рад)
+ui.springWizard.title	Подобрать пружину
+ui.status.coords	X {x}  Y {y}
+ui.status.flatMarkPick	Щёлкните плоскую грань вида — диагонали; повторный щелчок убирает их (Esc — конец)
+ui.status.pickGroup	Щёлкните базу, затем по очереди точки или линии; щелчок по пустому месту ставит группу
+ui.status.pickGroupLine	Щёлкните линию или точку вида группы
+ui.status.pickTextLeaderEnd	Щёлкните по поверхности на виде — конец выноски
+ui.status.sel.annotation	обозначение|обозначения|обозначений
+ui.status.sel.axis	ось|оси|осей
+ui.status.sel.constraint	ограничение|ограничения|ограничений
+ui.status.sel.construction	построение|построения|построений
+ui.status.sel.dimension	размер|размера|размеров
+ui.status.sel.edge	ребро|ребра|рёбер
+ui.status.sel.entity	элемент|элемента|элементов
+ui.status.sel.face	грань|грани|граней
+ui.status.sel.feature	фича|фичи|фич
+ui.status.sel.instance	экземпляр|экземпляра|экземпляров
+ui.status.sel.instancePattern	массив экземпляров|массива экземпляров|массивов экземпляров
+ui.status.sel.mark	знак|знака|знаков
+ui.status.sel.mate	сопряжение|сопряжения|сопряжений
+ui.status.sel.origin	начало координат|начала координат|начал координат
+ui.status.sel.plane	плоскость|плоскости|плоскостей
+ui.status.sel.region	область|области|областей
+ui.status.sel.row	строка|строки|строк
+ui.status.sel.section	разрез|разреза|разрезов
+ui.status.sel.sketch	эскиз|эскиза|эскизов
+ui.status.sel.sketchElement	элемент эскиза|элемента эскиза|элементов эскиза
+ui.status.sel.table	таблица|таблицы|таблиц
+ui.status.sel.text	надпись|надписи|надписей
+ui.status.sel.vertex	вершина|вершины|вершин
+ui.status.sel.view	вид|вида|видов
+ui.status.sel.weld	шов|шва|швов
+ui.status.selected	Выбрано: {items}
+ui.study.addLoad	Добавить нагрузку
+ui.study.approximate	прочность приближённая, по аналогии с {analog}
+ui.study.assignMaterial	Назначить материал
+ui.study.auto	авто
+ui.study.bands	Полосами
+ui.study.cancel	Отменить
+ui.study.caption	{study} — {quantity}, {unit}
+ui.study.changeMaterial	Изменить материал
+ui.study.clearProbes	Очистить
+ui.study.close	Закрыть расчёт
+ui.study.contactRow	{a} — {b}, площадь {area} мм²
+ui.study.contacts	Контакты
+ui.study.convergence	Проверить сходимость
+ui.study.copyProbes	Копировать
+ui.study.definition	Задание
+ui.study.deform	Деформированная форма
+ui.study.deformAuto	Авто
+ui.study.deformManual	Задать
+ui.study.deformNone	Без деформации
+ui.study.deformScale	Масштаб
+ui.study.dirNormal	По нормали
+ui.study.disclaimer	Расчёт справочный: линейная упругая модель, проверьте результат
+ui.study.facesHint	Выберите грани в 3D-виде, затем нажмите кнопку
+ui.study.findContacts	Найти контакты
+ui.study.fixed	Заделка
+ui.study.fixtures	Закрепления
+ui.study.force	Сила на грань
+ui.study.forceUnit	Единица силы
+ui.study.gravity	Сила тяжести
+ui.study.loadDir	Направление
+ui.study.loadKind	Вид
+ui.study.loadPoint	Точка
+ui.study.loadValue	Значение
+ui.study.loads	Нагрузки
+ui.study.materialRow	{part}: {material}
+ui.study.materials	Материалы
+ui.study.max	Наибольшее шкалы
+ui.study.mesh	Сетка
+ui.study.meshCoarse	Грубо
+ui.study.meshFine	Мелко
+ui.study.meshLength	Длина
+ui.study.meshMedium	Средне
+ui.study.meshSize	Размер
+ui.study.min	Наименьшее шкалы
+ui.study.name	Имя
+ui.study.new	Новый расчёт прочности
+ui.study.noContacts	Касающихся граней разных деталей нет
+ui.study.noMaterialRow	{part}: нет материала
+ui.study.noResult	Результата нет — нажмите «Рассчитать»
+ui.study.noStudy	Расчёта нет — создайте его кнопкой «Прочность» вкладки «Анализ»
+ui.study.noYield	у материала {material} нет предела текучести — запас не считается
+ui.study.nodesSuffix	-узлы
+ui.study.outline	Контур исходной формы
+ui.study.pin	Цилиндрическая опора
+ui.study.pinAxial	Закрепить вдоль оси
+ui.study.pinRotation	Запретить вращение
+ui.study.pointFormat	Точка — три числа через «;»: x; y; z
+ui.study.pressure	Давление
+ui.study.probeHint	Щупы: щёлкните по поверхности — значение в точке
+ui.study.probeRow	{n}: ({x}; {y}; {z}) — {value}
+ui.study.q.displacement	Перемещение
+ui.study.q.displacementX	Перемещение X
+ui.study.q.displacementY	Перемещение Y
+ui.study.q.displacementZ	Перемещение Z
+ui.study.q.principal1	Главное напряжение σ1
+ui.study.q.principal2	Главное напряжение σ2
+ui.study.q.principal3	Главное напряжение σ3
+ui.study.q.safety	Коэффициент запаса
+ui.study.q.stressXX	Напряжение σx
+ui.study.q.stressXY	Напряжение τxy
+ui.study.q.stressYY	Напряжение σy
+ui.study.q.stressYZ	Напряжение τyz
+ui.study.q.stressZX	Напряжение τzx
+ui.study.q.stressZZ	Напряжение σz
+ui.study.q.vonMises	Напряжение по Мизесу
+ui.study.quantity	Величина
+ui.study.reactionRow	Реакция {fixture}: {force}
+ui.study.remote	Удалённая нагрузка
+ui.study.remove	Удалить
+ui.study.renameTitle	Переименование расчёта
+ui.study.results	Результаты
+ui.study.reverse	Обратить
+ui.study.run	Рассчитать
+ui.study.running	Идёт расчёт: {stage}
+ui.study.saveCsv	Сохранить CSV
+ui.study.saveImage	Сохранить изображение
+ui.study.section	Сечение
+ui.study.sectionAxis	Плоскость по оси
+ui.study.sectionOffset	Смещение
+ui.study.selectFaces	Выберите грани в 3D-виде
+ui.study.showMesh	Показать сетку
+ui.study.showResults	Показать результаты
+ui.study.slider	Скольжение
+ui.study.stage.assembly	сборка матрицы
+ui.study.stage.mesh	сетка
+ui.study.stage.prepare	подготовка
+ui.study.stage.results	результаты
+ui.study.stage.solve	решение
+ui.study.state.error	Ошибка расчёта
+ui.study.state.notComputed	Не рассчитано
+ui.study.state.outdated	Устарело: модель или расчёт изменились — нажмите «Рассчитать»
+ui.study.state.ready	Готово
+ui.study.state.running	Идёт расчёт
+ui.study.state.suppressed	Погашено
+ui.study.stressUnit	Единица напряжения
+ui.study.sumDisplacement	Наибольшее перемещение: {value} ({part})
+ui.study.sumMass	Масса: {value} кг
+ui.study.sumMesh	Сетка: {nodes} узлов, {elements} элементов; расчёт {seconds} с
+ui.study.sumReactions	Сумма реакций: {reactions}; сумма нагрузок: {loads}
+ui.study.sumSafety	Наименьший запас: {value} ({part})
+ui.study.sumStress	Наибольшее напряжение: {value} ({part})
+ui.study.torque	Крутящий момент
+ui.study.unit.GPa	ГПа
+ui.study.unit.MPa	МПа
+ui.study.unit.N	Н
+ui.study.unit.Pa	Па
+ui.study.unit.cm	см
+ui.study.unit.ft	фут
+ui.study.unit.in	дюйм
+ui.study.unit.kN	кН
+ui.study.unit.kPa	кПа
+ui.study.unit.m	м
+ui.study.unit.mm	мм
 ui.symbol.arc	Длина дуги
+ui.symbol.degree	Градус
+ui.symbol.diameter	Диаметр
+ui.symbol.insertSymbol	Вставить знак
+ui.symbol.minute	Минута
+ui.symbol.plusMinus	Плюс-минус
+ui.symbol.radius	Радиус
+ui.symbol.second	Секунда
+ui.symbol.slope	Уклон
 ui.symbol.sphereDiameter	Диаметр сферы
 ui.symbol.sphereRadius	Радиус сферы
-ui.symbol.thread	Метрическая резьба
-ui.symbol.degree	Градус
-ui.symbol.minute	Минута
-ui.symbol.second	Секунда
-ui.symbol.plusMinus	Плюс-минус
-ui.symbol.times	Умножение (количество, фаска)
-ui.symbol.slope	Уклон
+ui.symbol.square	Квадрат
 ui.symbol.taper	Конусность
-ui.settings.titleBlockTab	Значения полей надписи в чертежах по умолчанию
-ui.settings.titleBlockHint	Новый чертёж заполняет основную надпись этими значениями. В поле можно ввести текст или шаблон даты {now:d.m.Y} — на листе будет текущая дата (d — день, m — месяц, Y — год, y — год двумя цифрами).
-ui.settings.drawnByDate	Разработал: дата
-ui.settings.checkedByDate	Проверил: дата
-ui.settings.techControlDate	Т. контроль: дата
-ui.settings.extraFieldDate	Доп. графа: дата
-ui.settings.stdControlDate	Н. контроль: дата
-ui.settings.approvedByDate	Утвердил: дата
-ui.library.sizesTable	Типоразмеры
-ui.solution.none	нет
+ui.symbol.thread	Метрическая резьба
+ui.symbol.times	Умножение (количество, фаска)
+ui.tabSlot.byPitch	по шагу
+ui.tabSlot.clearance	Зазор паза, мм
+ui.tabSlot.count	Число шипов
+ui.tabSlot.gap	Зазор до плоскости, мм
+ui.tabSlot.height	Выступ, мм
+ui.tabSlot.length	Длина шипа, мм
+ui.tabSlot.made	Соединение шип-паз добавлено
+ui.tabSlot.make	Сделать шип-паз
+ui.tabSlot.makeTip	Шипы — у детали, входящей кромкой, пазы — у второй
+ui.tabSlot.offset	Отступ от концов, мм
+ui.tabSlot.pitch	Шаг, мм
+ui.tabSlot.relief	Подрез углов паза
+ui.tabSlot.reliefDogbone	Круглый подрез
+ui.tabSlot.reliefNone	Без подреза
+ui.tabSlot.thicknessClearance	Зазор по толщине шипа, мм
+ui.text.align	Выравнивание
+ui.text.alignCenter	По центру
+ui.text.alignLeft	Влево
+ui.text.alignRight	Вправо
+ui.text.exactCurves	Точные кривые букв
+ui.text.exactCurvesTip	Контуры букв — собственные кривые шрифта (сплайны) вместо близких к ним дуг и отрезков; прежние надписи остаются с дугами
+ui.text.fallbackFonts	Запасные шрифты
+ui.text.fallbackFontsTip	Иероглифы, кана и хангыль, которых нет в шрифте надписи, — из запасных шрифтов; надпись сохранённого раньше документа без них их пропускает
+ui.text.kerning	Кернинг
+ui.text.styleFiles	Начертания из файлов шрифта
+ui.text.styleFilesTip	Полужирный и курсив — из файлов того же семейства шрифта (например, «…-Bold», «…-Italic»), если они есть в папках шрифтов; иначе начертания строятся программой
+ui.tolerance.angleClassSketchOnly	Степень точности угла «AT<n>» задаётся только у углового размера эскиза; здесь — отклонения («±30′», «+1°/−0°30′»).
+ui.tolerance.empty	Введите допуск: поле («H7», «h6(−0,016)») или отклонения («±0,1», «+0,1/−0,05»).
+ui.tolerance.field	Поле
+ui.tolerance.fieldNeedsSize	Поле допуска задаётся только у размера элемента (диаметр, ширина); здесь — отклонения («±0,1», «+0,1/−0,05»).
+ui.tolerance.iso286ToleranceFieldFundamental	Поле допуска ISO 286: основное отклонение и квалитет (H7 — отверстие, h6 — вал)
+ui.tolerance.listHole	Отверстие
+ui.tolerance.listShaft	Вал
+ui.tolerance.listTip	Стандартные поля допуска (F4)
+ui.tolerance.lowerMm	Нижнее, мм
+ui.tolerance.remove	Убрать
+ui.tolerance.showDeviations	Показать отклонения
+ui.tolerance.theUpperDeviationMustBe	Верхнее отклонение должно быть больше нижнего.
+ui.tolerance.upperMm	Верхнее, мм
+ui.tree.analysis	Анализ
+ui.tree.annotationHiddenShow	Обозначение скрыто — показать
+ui.tree.annotationShownHide	Обозначение показано — скрыть
+ui.tree.annotations	Обозначения
+ui.tree.axisPinnedVisible	Ось закреплена видимой
+ui.tree.axisShownOnHover	Ось видна при наведении
+ui.tree.baseBodyHiddenShowFor	Тело-основа скрыто — показать для сравнения
+ui.tree.baseBodyShownHide	Тело-основа показано — скрыть
+ui.tree.basis	Базис
+ui.tree.breakReferences	Разорвать ссылки
+ui.tree.collapseAll	Свернуть всё дерево
+ui.tree.construction	Построения
+ui.tree.convertToRegular	Преобразовать в обычную
+ui.tree.convertToSheetMetal	Преобразовать в листовую
+ui.tree.createBillOfMaterials	Создать спецификацию
+ui.tree.createCutPlan	Создать план реза
+ui.tree.createFolder	Создать папку
+ui.tree.curveNotPlanar	Кривая не плоская — профилем эскиза она быть не может
+ui.tree.cutToFlat	Перенести вырез на развёртку…
+ui.tree.cutToFolded	Перенести вырез на деталь…
+ui.tree.designation	"Обозначение: "
+ui.tree.developSheets	Развернуть по листам…
+ui.tree.dissolveFolder	Расформировать папку
+ui.tree.dissolveGroup	Расформировать группу
+ui.tree.dissolveSubassembly	Расформировать подсборку
+ui.tree.editInContext	Редактировать в контексте
+ui.tree.exportSketch	Экспорт в DXF/SVG…
+ui.tree.exportSketchFilter	DXF (*.dxf);;SVG (*.svg)
+ui.tree.exportStepInCsys	Экспорт STEP в этой системе координат…
+ui.tree.exportStlInCsys	Экспорт STL в этой системе координат…
+ui.tree.extractMember	Выделить в деталь
+ui.tree.extractSubassembly	Выделить в подсборку
+ui.tree.extrudeSketch	Выдавить
+ui.tree.faceAxes	Оси граней
+ui.tree.file	"Файл: "
+ui.tree.fix	Закрепить
+ui.tree.folderTip	Папка: %1
+ui.tree.frameWelds	Швы по узлам…
+ui.tree.freezeReferences	Заморозить ссылки
+ui.tree.generatedDetachedTip	Исходная деталь удалена — сборка больше не обновляется
+ui.tree.generatedOutdated	(устарела)
+ui.tree.generatedOutdatedTip	Исходная деталь изменилась после последнего обновления сборки — «Обновить сборку» в меню сборки
+ui.tree.groupElements	Сгруппировать
+ui.tree.groupTip	Группа элементов: %1
+ui.tree.importedBody	Импортированное тело
+ui.tree.inactiveSuppressed	Неактивно: экземпляр подавлен
+ui.tree.kg	" кг"
+ui.tree.library	"Библиотека: "
+ui.tree.mass	"Масса: "
+ui.tree.material	"Материал: "
+ui.tree.motion	Движение
+ui.tree.moveDown	Переместить ниже
+ui.tree.moveUp	Переместить выше
+ui.tree.name	"Наименование: "
+ui.tree.newFolderName	Папка%1
+ui.tree.newSheetMetalPart	Новая листовая деталь
+ui.tree.noSheetParts	Нет листовых деталей
+ui.tree.openAssembly	Открыть сборку
+ui.tree.openPart	Открыть деталь
+ui.tree.openSketchKept	Открытый эскиз нельзя удалить, подавить или откатить — сначала выйдите из эскиза
+ui.tree.originHiddenShow	Начало координат скрыто — показать
+ui.tree.originShownHide	Начало координат видно — скрыть
+ui.tree.packElements	Выгрузить в новый документ…
+ui.tree.panelOpen	Закройте открытую панель (✓ или ✗), чтобы перейти к другому элементу
+ui.tree.pitchCylinder	: делительный цилиндр
+ui.tree.planePinnedVisible	Плоскость закреплена видимой
+ui.tree.planeShownOnHover3	Плоскость видна при наведении
+ui.tree.platesByPlane	Сборка пластин по плоскости…
+ui.tree.pointPinnedVisible	Точка закреплена видимой
+ui.tree.pointShownOnHover	Точка видна при наведении
+ui.tree.refAxisHiddenShow	Ось скрыта — показать
+ui.tree.refAxisShownHide	Ось видна — скрыть
+ui.tree.refPointHiddenShow	Точка скрыта — показать
+ui.tree.refPointShownHide	Точка видна — скрыть
+ui.tree.referencesTo	"Ссылки на: "
+ui.tree.removeFromGroup	Убрать из группы
+ui.tree.rename	Переименовать
+ui.tree.revolveSketch	Повернуть
+ui.tree.rollBackHere	Откатить сюда
+ui.tree.rollToEnd	Откатить в конец
+ui.tree.rollbackToFolder	Откатить к папке
+ui.tree.search	Поиск в дереве: имя, тип, переменная
+ui.tree.sectionOffShow	Разрез выключен — показать
+ui.tree.sectionOnHide	Разрез включён — скрыть
+ui.tree.sharedSketchAlsoShownIn	Общий эскиз: показан также в другой фиче
+ui.tree.sheetN	Лист %1
+ui.tree.shellSheets	Сборка из листов…
+ui.tree.show	Показать
+ui.tree.sketchFromCurve	Эскиз по кривой
+ui.tree.sketchHiddenShow	Эскиз скрыт — показать
+ui.tree.sketchShownHide	Эскиз виден — скрыть
+ui.tree.solidFromSurface.add	Тело из поверхности: добавить
+ui.tree.solidFromSurface.cut	Тело из поверхности: вырез
+ui.tree.solidFromSurface.intersect	Тело из поверхности: пересечение
+ui.tree.suppress	Подавить
+ui.tree.suppressFolder	Подавить папку
+ui.tree.suppressWithDependents	Подавить вместе с зависимыми
+ui.tree.surfaceNoBodies	В детали нет тел — вырезать или пересекать нечего; сначала постройте тело
+ui.tree.surfaceNotClosed	Поверхность не замыкает объём — тело из неё не построить; замкните поверхность, изменив формулы или пределы u и v
+ui.tree.thePartIsDesignedIn	Деталь спроектирована в контексте другой сборки
+ui.tree.unfix	Освободить
+ui.tree.unfreezeReferences	Разморозить ссылки
+ui.tree.unsuppress	Включить
+ui.tree.unsuppressFolder	Включить папку
+ui.tree.unsuppressWithDependents	Включить вместе с зависимыми
+ui.tree.updateGenerated	Обновить сборку
+ui.tree.welds	Швы
+ui.underlay.apply	Применить
+ui.underlay.badDistance	Расстояние — положительная длина, точки — разные.
+ui.underlay.enterDistance	Введите настоящее расстояние между точками
+ui.underlay.fileFilter	Изображения (*.png *.jpg *.jpeg)
+ui.underlay.info	Изображение %1, %2 МБ — хранится в документе.
+ui.underlay.large	Изображение {size} МБ хранится в документе: файл вырастет на столько же.
+ui.underlay.none	Подложки нет: выберите изображение PNG или JPEG.
+ui.underlay.opacity	Непрозрачность
+ui.underlay.open	Выбрать изображение…
+ui.underlay.pickFirst	Щёлкните первую точку на подложке (Esc — отмена)
+ui.underlay.pickSecond	Щёлкните вторую точку
+ui.underlay.remove	Удалить подложку
+ui.underlay.replace	Заменить изображение…
+ui.underlay.scale	Масштаб по двум точкам
+ui.underlay.title	Подложка
+ui.underlay.tooLarge	Изображение «{file}» — {size} МБ, больше допустимых {max} МБ: уменьшите его.
+ui.underlay.unreadable	Не удалось прочитать изображение «{file}»: нужен файл PNG или JPEG.
+ui.underlay.visible	Показывать
+ui.underlay.width	Ширина
+ui.update.downloadAndInstall	Скачать и установить
+ui.update.downloadArchive	Скачать архив
+ui.update.later	Позже
+ui.update.openPage	Открыть страницу
+ui.update.restart	Перезапустить
+ui.update.retry	Повторить
+ui.variables.activeVariant	Активный вариант
+ui.variables.addVariable	Добавить переменную
+ui.variables.deleteVariable	Удалить переменную
+ui.variables.deleteVariantTable	Удалить таблицу вариантов
+ui.variables.explanationShownInTheVariable	пояснение — видно в подсказке переменной
+ui.variables.exportCsv	Экспорт CSV
+ui.variables.exportVariantTable	Экспорт таблицы вариантов
+ui.variables.importCsv	Импорт CSV
+ui.variables.importVariantTable	Импорт таблицы вариантов
+ui.variables.integer	Целое
+ui.variables.list	Список
+ui.variables.newVariantTable	Новая таблица вариантов
+ui.variables.no	Нет
+ui.variables.number	Число
+ui.variables.pasteATableFromThe	Вставить таблицу из буфера обмена (как из Excel)
+ui.variables.row	+ строка
+ui.variables.row2	− строка
+ui.variables.string	Строка
+ui.variables.textList	Перечень строк
+ui.variables.values	Перечень
+ui.variables.valuesSeparatedByForThe	значения через «;» — для типа «Список»
+ui.variables.variant	Вариант
+ui.variables.variantTables	Таблицы вариантов
+ui.variables.yes	Да
+ui.vectorImport.anchor	Привязка
+ui.vectorImport.anchorCenter	Центр габарита
+ui.vectorImport.anchorLowerLeft	Левый нижний угол
+ui.vectorImport.anchorOrigin	Начало файла
+ui.vectorImport.construction	Вспомогательные
+ui.vectorImport.done	Импортировано кривых: {count}
+ui.vectorImport.fileFilter	Чертежи DXF и SVG (*.dxf *.svg *.svgz)
+ui.vectorImport.fix	Зафиксировать всё
+ui.vectorImport.layers	Слои
+ui.vectorImport.noLayer	(вне слоёв)
+ui.vectorImport.ok	ОК
+ui.vectorImport.open	Выбрать файл…
+ui.vectorImport.rotation	Поворот, °
+ui.vectorImport.scale	Масштаб
+ui.vectorImport.skipped	Не импортировано: {list}
+ui.vectorImport.skippedTitle	Импорт DXF/SVG
+ui.vectorImport.summary	Кривых: {count}
+ui.vectorImport.tangents	Распознать касания
+ui.vectorImport.title	Импорт DXF/SVG
+ui.vectorImport.tolerance	Допуск склейки, мм
+ui.vectorImport.unit	Миллиметров в единице файла
+ui.vectorImport.unitHint	В файле не указаны единицы — приняты миллиметры.
+ui.view.exitIsolation	Выйти из изоляции
+ui.view.forceLabel	{name}: F = {force} Н
+ui.view.isolate	Изолировать
+ui.view.momentLabel	{name}: M = {force} Н·мм
+ui.view.partAnnotations	Обозначения деталей
+ui.view.partAnnotationsTip	Показывать в сборке собственные обозначения технических требований деталей
+ui.view.perspective	Перспектива
+ui.view.showForces	Показывать силы
+ui.view.styleTextured	С текстурами
+ui.wait.sketch.corner2	Щёлкните первую кривую угла
+ui.wait.sketch.cornerSecond	Щёлкните вторую кривую угла
+ui.wait.sketch.extend	Щёлкните у конца кривой, которую удлинить
+ui.wait.sketch.split	Щёлкните по кривой в точке разбиения
+ui.wait.sketch.splitSecond	Щёлкните вторую точку разбиения на той же кривой
+ui.wait.surfaceTrim	Щёлкните поверхность, которой обрезать тела
+ui.wait.thicken	Щёлкните поверхность или грани, которые утолстить
+ui.weld.allAround	По замкнутой линии
+ui.weld.arrangement	Расположение
+ui.weld.arrowSide	Лицевая
+ui.weld.butt	стыковое
+ui.weld.chain	Цепное
+ui.weld.corner	угловое
+ui.weld.diameter	Диаметр точки
+ui.weld.faceU	X на грани, мм
+ui.weld.faceV	Y на грани, мм
+ui.weld.fieldWeld	Монтажный
+ui.weld.frameDone	Добавлено швов: {count}
+ui.weld.frameNeedsNode	Нужно: узел рамы
+ui.weld.frameNodes	Узлов рамы для швов: {count}
+ui.weld.frameNodesPicked	Выбрано узлов: {count}
+ui.weld.frameNone	Швы не добавлены: узлы уже сварены или элементы не касаются
+ui.weld.frameWaitNode	Укажите узлы рамы для швов
+ui.weld.group	Группа соединения
+ui.weld.intermittent	Прерывистый
+ui.weld.joining.glue	склеивание
+ui.weld.joining.solder	пайка
+ui.weld.lap	нахлёсточное
+ui.weld.leg	Катет
+ui.weld.needPoints	Выберите вершины или грани сварных точек
+ui.weld.nodes	Узлы
+ui.weld.openLine	По незамкнутой линии
+ui.weld.otherSide	Оборотная
+ui.weld.pickEdges	— рёбра шва (необязательно) —
+ui.weld.pickPoints	— щёлкните вершины или грани сварных точек —
+ui.weld.points	Точки
+ui.weld.pointsNeedVertex	Нужно: вершина или грань
+ui.weld.process	Способ
+ui.weld.removeReinforcement	Снять усиление
+ui.weld.requirement	Пункт ТТ
+ui.weld.reverse	Оборотная сторона — другие параметры
+ui.weld.reverseLeg	Катет оборотной стороны
+ui.weld.roughness	Шероховатость
+ui.weld.rowArrangement	Расположение рядов
+ui.weld.seamWidth	Ширина литой зоны
+ui.weld.segmentLength	Длина участка
+ui.weld.side	Сторона
+ui.weld.smoothTransition	Плавный переход
+ui.weld.spotLine	По линии
+ui.weld.spotMode	Расположение точек
+ui.weld.spotPitch	Шаг точек
+ui.weld.spotSingle	Одиночные
+ui.weld.staggered	Шахматное
+ui.weld.tee	тавровое
+ui.xref.addMate	Добавить сопряжение
+ui.xref.copyAllDependenciesIntoThe	Скопировать все зависимости в проект
+ui.xref.exitInContextEditing	Выйти из редактирования в контексте
+ui.xref.insertAsLinks	Вставить ссылками
+ui.xref.pasteWithFiles	Вставить с файлами
+ui.xref.replaceWithObjectFromFile	Заменить на объект из файла
+undo.group.slot	Паз
+undo.setSketchGrid	Шаг сетки эскиза
+undo.sketchCorner	Угол
+undo.sketchDetachProjection	Отвязать проекцию
+undo.sketchExtend	Удлинение
+undo.sketchSplineEdit	Правка сплайна
+undo.sketchSplit	Разбиение

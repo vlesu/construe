@@ -1,0 +1,18 @@
+name,D,D1,D2,d2,A,B,B1,L,H1,h,d,delta,d1,dn1,delta1,n,d3,d4,mass
+110,110 mm,130 mm,155 mm,17 mm,180 mm,55 mm,45 mm,235 mm,80 mm,28 mm,11 mm,0.12 mm,,0 mm,0 mm,4,8 mm,32 mm,4.28
+120,120 mm,145 mm,175 mm,17 mm,195 mm,58 mm,48 mm,245 mm,92 mm,30 mm,13 mm,0.12 mm,,0 mm,0 mm,4,8 mm,32 mm,6.23
+130,130 mm,155 mm,185 mm,17 mm,210 mm,65 mm,62 mm,260 mm,98 mm,34 mm,13 mm,0.12 mm,,0 mm,0 mm,4,10 mm,32 mm,8.05
+140,140 mm,165 mm,195 mm,22 mm,235 mm,68 mm,62 mm,290 mm,102 mm,34 mm,13 mm,0.12 mm,,0 mm,0 mm,4,10 mm,40 mm,8.85
+150,150 mm,180 mm,210 mm,22 mm,250 mm,70 mm,62 mm,330 mm,110 mm,40 mm,13 mm,0.12 mm,,0 mm,0 mm,4,13 mm,40 mm,11.4
+160,160 mm,190 mm,220 mm,22 mm,260 mm,75 mm,62 mm,335 mm,120 mm,40 mm,0 mm,0 mm,M12,12 mm,0.12 mm,12,13 mm,40 mm,12.6
+170,170 mm,200 mm,230 mm,22 mm,265 mm,78 mm,66 mm,335 mm,125 mm,40 mm,0 mm,0 mm,M12,12 mm,0.12 mm,12,13 mm,40 mm,13.7
+180,180 mm,210 mm,240 mm,22 mm,275 mm,80 mm,68 mm,350 mm,130 mm,40 mm,0 mm,0 mm,M12,12 mm,0.16 mm,12,13 mm,40 mm,14.9
+190,190 mm,220 mm,250 mm,26 mm,275 mm,85 mm,72 mm,350 mm,135 mm,40 mm,0 mm,0 mm,M14,14 mm,0.16 mm,12,13 mm,40 mm,15.6
+200,200 mm,230 mm,260 mm,26 mm,290 mm,88 mm,75 mm,360 mm,140 mm,40 mm,0 mm,0 mm,M14,14 mm,0.16 mm,12,13 mm,40 mm,16.8
+215,215 mm,250 mm,285 mm,26 mm,310 mm,100 mm,87 mm,390 mm,150 mm,45 mm,0 mm,0 mm,M14,14 mm,0.16 mm,12,16 mm,40 mm,24
+225,225 mm,260 mm,295 mm,26 mm,330 mm,105 mm,91 mm,405 mm,160 mm,48 mm,0 mm,0 mm,M16,16 mm,0.16 mm,12,16 mm,45 mm,26.1
+240,240 mm,280 mm,315 mm,26 mm,345 mm,108 mm,94 mm,415 mm,170 mm,50 mm,0 mm,0 mm,M16,16 mm,0.16 mm,12,16 mm,45 mm,34.2
+260,260 mm,300 mm,335 mm,26 mm,380 mm,112 mm,96 mm,470 mm,180 mm,55 mm,0 mm,0 mm,M16,16 mm,0.16 mm,12,20 mm,45 mm,40.6
+280,280 mm,320 mm,355 mm,26 mm,390 mm,120 mm,103 mm,470 mm,190 mm,55 mm,0 mm,0 mm,M16,16 mm,0.16 mm,12,20 mm,45 mm,45
+300,300 mm,340 mm,380 mm,26 mm,410 mm,135 mm,118 mm,480 mm,200 mm,60 mm,0 mm,0 mm,M16,16 mm,0.16 mm,12,20 mm,45 mm,57.3
+320,320 mm,360 mm,400 mm,26 mm,430 mm,140 mm,124 mm,500 mm,210 mm,65 mm,0 mm,0 mm,M16,16 mm,0.16 mm,12,20 mm,45 mm,68.1

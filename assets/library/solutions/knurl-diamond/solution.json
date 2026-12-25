@@ -1,0 +1,325 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "knurl-diamond",
+  "title": "Рифление сетчатое",
+  "description": "Сетчатое рифление по ГОСТ 21474: две системы винтовых зубьев под 30° к оси (правая и левая) с шагом P из ряда стандарта по накатываемой поверхности диаметром D от торца на ширину B; шаг по умолчанию — по рекомендуемому приложению стандарта (таблица 2, по материалу, D и B); высота h = P/2, угол 70° (сталь) или 90° (цветные металлы и сплавы) (solutions.md §12.4).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "standards": [
+    "ГОСТ 21474-75"
+  ],
+  "inputs": [
+    {
+      "id": "surface",
+      "type": "cylinder",
+      "title": "Накатываемая поверхность"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "surface"
+  },
+  "choices": [
+    {
+      "id": "autoPitch",
+      "title": "Шаг по ГОСТ 21474 (по D и B)",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "pitch",
+      "title": "Шаг рифлений P, мм",
+      "type": "value",
+      "from": {
+        "table": "pitches",
+        "column": "P"
+      },
+      "label": "{value}",
+      "default": "1 mm",
+      "auto": {
+        "choice": "autoPitch",
+        "row": "p"
+      }
+    },
+    {
+      "id": "material",
+      "title": "Материал",
+      "type": "list",
+      "options": [
+        "steel",
+        "nonferrous"
+      ],
+      "labels": [
+        "Сталь (угол 70°)",
+        "Цветные металлы и сплавы (угол 90°)"
+      ],
+      "default": "steel"
+    },
+    {
+      "id": "width",
+      "title": "Ширина накатываемой поверхности B",
+      "type": "length",
+      "default": "10 mm"
+    }
+  ],
+  "tables": [
+    {
+      "id": "pitches",
+      "title": "ГОСТ 21474, ряд шагов сетчатых рифлений",
+      "file": "pitches-21474.csv"
+    },
+    {
+      "id": "steel",
+      "title": "ГОСТ 21474, шаг сетчатых рифлений по стали (приложение, таблица 2)",
+      "file": "select-21474-2-steel.csv"
+    },
+    {
+      "id": "nonferrous",
+      "title": "ГОСТ 21474, шаг сетчатых рифлений по цветным металлам и сплавам (приложение, таблица 2)",
+      "file": "select-21474-2-nonferrous.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "rec",
+      "table": "steel",
+      "where": [
+        [
+          "Dmin",
+          "<",
+          "surface.diameter"
+        ],
+        [
+          "Dmax",
+          ">=",
+          "surface.diameter"
+        ],
+        [
+          "Bmax",
+          ">=",
+          "width"
+        ],
+        [
+          "Bmin",
+          "<",
+          "width"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoPitch",
+          "=",
+          true
+        ],
+        [
+          "material",
+          "=",
+          "steel"
+        ]
+      ]
+    },
+    {
+      "select": "rec",
+      "table": "nonferrous",
+      "where": [
+        [
+          "Dmin",
+          "<",
+          "surface.diameter"
+        ],
+        [
+          "Dmax",
+          ">=",
+          "surface.diameter"
+        ],
+        [
+          "Bmax",
+          ">=",
+          "width"
+        ],
+        [
+          "Bmin",
+          "<",
+          "width"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "autoPitch",
+          "=",
+          true
+        ],
+        [
+          "material",
+          "=",
+          "nonferrous"
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "pitches",
+      "where": [
+        [
+          "P",
+          "=",
+          "rec.P"
+        ]
+      ],
+      "when": [
+        [
+          "autoPitch",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "select": "p",
+      "table": "pitches",
+      "where": [
+        [
+          "P",
+          "=",
+          "pitch"
+        ]
+      ],
+      "when": [
+        [
+          "autoPitch",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "let": "R",
+      "expr": "surface.diameter / 2"
+    },
+    {
+      "let": "hd",
+      "expr": "p.P / 2"
+    },
+    {
+      "let": "half",
+      "expr": "atan(tan(35 deg) / cos(30 deg))"
+    },
+    {
+      "let": "half",
+      "expr": "atan(tan(45 deg) / cos(30 deg))",
+      "when": [
+        [
+          "material",
+          "=",
+          "nonferrous"
+        ]
+      ]
+    },
+    {
+      "let": "nz",
+      "expr": "round(pi * surface.diameter * cos(30 deg) / p.P)"
+    },
+    {
+      "let": "twist",
+      "expr": "(width + 1 mm) * tan(30 deg) / R * 1 rad"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "right",
+      "type": "cut",
+      "title": "Впадины правых зубьев",
+      "parts": "surface",
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "R - hd",
+              "0 mm"
+            ],
+            [
+              "R + hd / 8",
+              "9 / 8 * hd * tan(half)"
+            ],
+            [
+              "R + hd",
+              "9 / 8 * hd * tan(half)"
+            ],
+            [
+              "R + hd",
+              "-9 / 8 * hd * tan(half)"
+            ],
+            [
+              "R + hd / 8",
+              "-9 / 8 * hd * tan(half)"
+            ]
+          ],
+          "z": [
+            "-1 mm",
+            "width"
+          ],
+          "twist": "twist"
+        },
+        "pattern": {
+          "count": "nz"
+        }
+      }
+    },
+    {
+      "id": "left",
+      "type": "cut",
+      "title": "Впадины левых зубьев",
+      "parts": "surface",
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "R - hd",
+              "0 mm"
+            ],
+            [
+              "R + hd / 8",
+              "9 / 8 * hd * tan(half)"
+            ],
+            [
+              "R + hd",
+              "9 / 8 * hd * tan(half)"
+            ],
+            [
+              "R + hd",
+              "-9 / 8 * hd * tan(half)"
+            ],
+            [
+              "R + hd / 8",
+              "-9 / 8 * hd * tan(half)"
+            ]
+          ],
+          "z": [
+            "-1 mm",
+            "width"
+          ],
+          "twist": "-twist"
+        },
+        "pattern": {
+          "count": "nz"
+        }
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 21474-75",
+      "table": "Пункт 3 (ряд шагов сетчатых рифлений) — pitches-21474.csv; рекомендуемое приложение, таблица 2 (шаг сетчатых рифлений по D и B: сталь — select-21474-2-steel.csv, цветные металлы — select-21474-2-nonferrous.csv)",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из своих таблиц"
+    }
+  ]
+}

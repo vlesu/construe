@@ -1,0 +1,154 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 13,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 5,
+    "entity": 20,
+    "constraint": 20,
+    "variable": 19
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "20 mm", "comment": "Номинальный диаметр резьбы"},
+    {"id": "v2", "name": "l", "expr": "400 mm", "comment": "Номинальная длина (до наружной стороны проушины)"},
+    {"id": "v3", "name": "b", "expr": "58 mm", "comment": "Длина резьбы"},
+    {"id": "v4", "name": "l1", "expr": "127 mm", "comment": "Размер l1 (от наружной стороны проушины до конца прямого стержня)"},
+    {"id": "v5", "name": "D", "expr": "30 mm", "comment": "Диаметр отверстия проушины D"},
+    {"id": "v6", "name": "P", "expr": "2.5 mm", "comment": "Шаг резьбы (крупный)"},
+    {"id": "v7", "name": "Rm", "expr": "(D + d) / 2", "comment": "Радиус оси прутка в проушине"},
+    {"id": "v8", "name": "Ls", "expr": "l1 - d - D / 2", "comment": "От конца прямого стержня до центра проушины"},
+    {"id": "v9", "name": "Lt", "expr": "sqrt(Ls^2 - Rm^2)", "comment": "Длина касательной из конца прямого стержня к оси проушины"},
+    {"id": "v10", "name": "tx", "expr": "Rm * Lt / Ls", "comment": "Точка касания: смещение от оси стержня"},
+    {"id": "v11", "name": "ty", "expr": "l - d - D / 2 - Rm^2 / Ls", "comment": "Точка касания: глубина от торца резьбы"},
+    {"id": "v12", "name": "q", "expr": "d * Rm / (Ls + Lt)", "comment": "Отступ изгиба в конце прямого стержня от точки S (радиус изгиба по оси прутка — d)"},
+    {"id": "v13", "name": "px", "expr": "q * Rm / Ls", "comment": "Начало наклонного участка: смещение от оси стержня"},
+    {"id": "v14", "name": "te", "expr": "1.5 * d * Ls^2 / (2 * Rm * Lt)", "comment": "Конец обратного участка: от конца прямого стержня (правило модели: 1,5·d от оси наклонного участка)"},
+    {"id": "v15", "name": "ex", "expr": "te * Rm / Ls", "comment": "Конец обратного участка: смещение от оси стержня"},
+    {"id": "v16", "name": "ey", "expr": "l - l1 + te * Lt / Ls", "comment": "Конец обратного участка: глубина от торца резьбы"},
+    {"id": "v17", "name": "bt", "expr": "min(b, l - l1 - q)", "comment": "Длина резьбы модели: b, не длиннее прямого стержня"},
+    {"id": "v18", "name": "pc", "type": "string", "expr": "4.6", "comment": "Класс прочности (для обозначения)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Болт",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 10}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "fix", "refs": ["e1"], "target": [0, 0]},
+            {"id": "c2", "type": "diameter", "refs": ["e2"], "value": "d", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "point", "x": 0, "y": -270.2305019041938},
+            {"id": "e5", "type": "line", "p1": "e3", "p2": "e4"},
+            {"id": "e6", "type": "point", "x": -20, "y": -270.2305019041938},
+            {"id": "e7", "type": "point", "x": -0.7525810042951661, "y": -275.66528451288946},
+            {"id": "e8", "type": "point", "x": 0, "y": -270.2305019041938},
+            {"id": "e9", "type": "arc", "center": "e6", "start": "e7", "end": "e8"},
+            {"id": "e10", "type": "point", "x": -0.7525810042951661, "y": -275.66528451288946},
+            {"id": "e11", "type": "point", "x": -24.05927374463104, "y": -358.20652173913044},
+            {"id": "e12", "type": "line", "p1": "e10", "p2": "e11"},
+            {"id": "e13", "type": "point", "x": 0, "y": -365},
+            {"id": "e14", "type": "point", "x": -24.05927374463104, "y": -358.20652173913044},
+            {"id": "e15", "type": "point", "x": 24.05927374463104, "y": -358.20652173913044},
+            {"id": "e16", "type": "arc", "center": "e13", "start": "e14", "end": "e15"},
+            {"id": "e17", "type": "point", "x": 24.05927374463104, "y": -358.20652173913044},
+            {"id": "e18", "type": "point", "x": 15.58650539414904, "y": -328.2},
+            {"id": "e19", "type": "line", "p1": "e17", "p2": "e18"}
+          ],
+          "constraints": [
+            {"id": "c3", "type": "coincident", "refs": ["e3", "origin"]},
+            {"id": "c4", "type": "vertical", "refs": ["e5"]},
+            {"id": "c5", "type": "distanceY", "refs": ["e4", "origin"], "value": "l - l1 - q", "driving": true},
+            {"id": "c6", "type": "coincident", "refs": ["e4", "e8"]},
+            {"id": "c7", "type": "distanceX", "refs": ["e6", "origin"], "value": "d", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["e6", "origin"], "value": "l - l1 - q", "driving": true},
+            {"id": "c9", "type": "distanceX", "refs": ["e7", "origin"], "value": "px", "driving": true},
+            {"id": "c10", "type": "coincident", "refs": ["e7", "e10"]},
+            {"id": "c11", "type": "distanceX", "refs": ["e11", "origin"], "value": "tx", "driving": true},
+            {"id": "c12", "type": "distanceY", "refs": ["e11", "origin"], "value": "ty", "driving": true},
+            {"id": "c13", "type": "vertical", "refs": ["origin", "e13"]},
+            {"id": "c14", "type": "distanceY", "refs": ["e13", "origin"], "value": "l - d - D / 2", "driving": true},
+            {"id": "c15", "type": "coincident", "refs": ["e11", "e14"]},
+            {"id": "c16", "type": "distanceX", "refs": ["origin", "e15"], "value": "tx", "driving": true},
+            {"id": "c17", "type": "coincident", "refs": ["e15", "e17"]},
+            {"id": "c18", "type": "distanceX", "refs": ["origin", "e18"], "value": "ex", "driving": true},
+            {"id": "c19", "type": "distanceY", "refs": ["e18", "origin"], "value": "ey", "driving": true}
+          ]
+        },
+        {
+          "id": "f3",
+          "type": "sweep",
+          "name": "Протягивание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "path": {
+            "sketch": "f2"
+          },
+          "operation": "add"
+        },
+        {
+          "id": "f4",
+          "type": "thread",
+          "name": "Резьба1",
+          "suppressed": false,
+          "refHints": {
+            "f3.side(e2/e5)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                -135.115250952,
+                0
+              ],
+              "measure": 16979.083191162,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 10
+            }
+          },
+          "face": "f3.side(e2/e5)",
+          "diameter": "d",
+          "pitch": "P",
+          "length": "bt"
+        }
+      ]
+    }
+  ]
+}

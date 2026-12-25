@@ -14,6 +14,11 @@
       "year": 1975
     }
   ],
+  "equivalents": [
+    {
+      "code": "GB/T 292"
+    }
+  ],
   "keyVariables": [
     "type",
     "d",

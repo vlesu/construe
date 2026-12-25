@@ -1,48 +1,50 @@
-// Owned cuts of connections "in parts" (spec/solutions.md §7.10, S6-SOL-010): bringing the connectionCut features of a
-// part document to the reports of the connections of an owner assembly. Internal header of the api module.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
-#include "doc/document.h"
+#include "api/api_export.h"
+
+#include "base_json/json.h"
+#include "doc/types.h"
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace construe::api {
 
-// State of a connection for materialization (solutions.md §7.10 item 4).
 struct OwnedConnection {
     enum class Kind {
-        Report,    // a report in the "parts" mode: owned features follow its "owned" entries
-        Keep,      // the connection has an error: its owned features stay as they are
-        Suppress,  // suppressed or rolled back: its owned features stay and are suppressed
-        Remove,    // absent or in the "assembly" mode: its owned features are removed
+        Report,
+        Keep,
+        Suppress,
+        Remove,
     };
     Kind kind = Kind::Remove;
-    std::string name;   // connection name (owner.name, the feature name)
-    doc::Json report;   // Kind::Report
+    std::string name;
+    Json report;
 };
 
 struct OwnedScope {
-    std::string assembly;   // owner assembly element ID
-    std::string ownerFile;  // owner.file to write ("" — the part is in the assembly's document)
-    std::string partKey;    // the part document as in report "file" entries ("" — the assembly's document)
-    // Ownership of a feature of the part document by the assembly (regen::ownedByAssembly with the document paths).
+    std::string assembly;
+    std::string ownerFile;
+    std::string partKey;
     std::function<bool(const doc::Feature&)> owned;
-    // Connections in the assembly's feature order; owned features of unlisted connections — removed (all = true) or
-    // untouched (all = false, a command over listed connections only).
     std::vector<std::pair<std::string, OwnedConnection>> connections;
     bool all = true;
-    // The name of a new cut feature from the output title (library.md §17.4: in the interface language at creation);
-    // empty — the title as is. An existing feature keeps the name it was created with (only the connection part follows).
     std::function<std::string(const std::string&)> title;
 };
 
-// Brings the owned features of document pd to the scope (§7.10 item 4); true — pd changed.
-bool syncOwnedCuts(doc::Document& pd, const OwnedScope& scope);
+CONSTRUE_API_API bool ownedCutAlive(const doc::Document& d, const doc::Feature& f);
 
-// Whether two JSON values are equal with numbers within tol (solutions.md §9 SOL_SYNC_TOL).
-bool jsonNear(const doc::Json& a, const doc::Json& b, double tol);
+CONSTRUE_API_API bool syncOwnedCuts(doc::Document& pd, const OwnedScope& scope);
 
-}  // namespace construe::api
+CONSTRUE_API_API void insertAtRollback(doc::Element& el, std::shared_ptr<const doc::Feature> f);
+
+CONSTRUE_API_API bool jsonNear(const Json& a, const Json& b, double tol);
+
+}

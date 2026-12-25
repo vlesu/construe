@@ -1,0 +1,3389 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 4,
+  "id": "pipe-bracket",
+  "title": "Крепление трубы скобой",
+  "description": "Скобы ГОСТ 24133…24136 или ГОСТ 17678 по диаметру трубы на опоре с заданным шагом вдоль трубы, симметрично её середине: отверстия в опоре по таблице скобы, винты в резьбовые отверстия или болты с гайками насквозь, шайбы (solutions.md §12.14).",
+  "section": [
+    "Трубопроводы"
+  ],
+  "standards": [
+    "ГОСТ 24133-80",
+    "ГОСТ 24134-80",
+    "ГОСТ 24135-80",
+    "ГОСТ 24136-80",
+    "ГОСТ 17678-80"
+  ],
+  "inputs": [
+    {
+      "id": "pipe",
+      "type": "cylinder",
+      "title": "Труба"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Опорная грань"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "along": "pipe"
+  },
+  "tables": [
+    {
+      "id": "b24133e1",
+      "title": "Скоба одноместная ГОСТ 24133, исполнение 1",
+      "library": "gost-24133.bracket-1"
+    },
+    {
+      "id": "b24133e2",
+      "title": "Скоба одноместная ГОСТ 24133, исполнение 2",
+      "library": "gost-24133.bracket-2"
+    },
+    {
+      "id": "b24134e1",
+      "title": "Скоба двухместная ГОСТ 24134, исполнение 1",
+      "library": "gost-24134.bracket-1"
+    },
+    {
+      "id": "b24134e2",
+      "title": "Скоба двухместная ГОСТ 24134, исполнение 2",
+      "library": "gost-24134.bracket-2"
+    },
+    {
+      "id": "b24135e1",
+      "title": "Скоба трёхместная ГОСТ 24135, исполнение 1",
+      "library": "gost-24135.bracket-1"
+    },
+    {
+      "id": "b24135e2",
+      "title": "Скоба трёхместная ГОСТ 24135, исполнение 2",
+      "library": "gost-24135.bracket-2"
+    },
+    {
+      "id": "b24136e1",
+      "title": "Скоба четырёхместная ГОСТ 24136, исполнение 1",
+      "library": "gost-24136.bracket-1"
+    },
+    {
+      "id": "b24136e2",
+      "title": "Скоба четырёхместная ГОСТ 24136, исполнение 2",
+      "library": "gost-24136.bracket-2"
+    },
+    {
+      "id": "b17678t1",
+      "title": "Скоба облегчённая ГОСТ 17678, тип I",
+      "library": "gost-17678.bracket-t1"
+    },
+    {
+      "id": "b17678t2",
+      "title": "Скоба облегчённая ГОСТ 17678, тип II",
+      "library": "gost-17678.bracket-t2"
+    },
+    {
+      "id": "b17678t3",
+      "title": "Скоба облегчённая ГОСТ 17678, тип III",
+      "library": "gost-17678.bracket-t3"
+    },
+    {
+      "id": "screw4017",
+      "title": "Винт ГОСТ Р ИСО 4017",
+      "library": "gost-r-iso-4017.screw"
+    },
+    {
+      "id": "bolt7798",
+      "title": "Болт ГОСТ 7798",
+      "library": "gost-7798.bolt"
+    },
+    {
+      "id": "nut5915",
+      "title": "Гайка ГОСТ 5915",
+      "library": "gost-5915.nut"
+    },
+    {
+      "id": "washer11371",
+      "title": "Шайба ГОСТ 11371",
+      "library": "gost-11371.washer"
+    },
+    {
+      "id": "holes",
+      "builtin": "holes"
+    }
+  ],
+  "choices": [
+    {
+      "id": "bracket",
+      "title": "Скоба",
+      "type": "table",
+      "options": [
+        "b24133e1",
+        "b24133e2",
+        "b24134e1",
+        "b24134e2",
+        "b24135e1",
+        "b24135e2",
+        "b24136e1",
+        "b24136e2",
+        "b17678t1",
+        "b17678t2",
+        "b17678t3"
+      ],
+      "default": "b24133e1"
+    },
+    {
+      "id": "fastener",
+      "title": "Крепёж",
+      "type": "table",
+      "options": [
+        "screw4017",
+        "bolt7798"
+      ],
+      "labels": [
+        "Винт в резьбовое отверстие (ГОСТ Р ИСО 4017)",
+        "Болт с гайкой насквозь (ГОСТ 7798, ГОСТ 5915)"
+      ],
+      "default": "screw4017"
+    },
+    {
+      "id": "washer",
+      "title": "Шайба под головку",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "count",
+      "title": "Число скоб",
+      "type": "list",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "default": "2"
+    },
+    {
+      "id": "step",
+      "title": "Шаг скоб вдоль трубы",
+      "type": "length",
+      "default": "500 mm"
+    }
+  ],
+  "rules": [
+    {
+      "let": "nb",
+      "expr": "1",
+      "when": [
+        [
+          "count",
+          "=",
+          "1"
+        ]
+      ]
+    },
+    {
+      "let": "nb",
+      "expr": "2",
+      "when": [
+        [
+          "count",
+          "=",
+          "2"
+        ]
+      ]
+    },
+    {
+      "let": "nb",
+      "expr": "3",
+      "when": [
+        [
+          "count",
+          "=",
+          "3"
+        ]
+      ]
+    },
+    {
+      "let": "nb",
+      "expr": "4",
+      "when": [
+        [
+          "count",
+          "=",
+          "4"
+        ]
+      ]
+    },
+    {
+      "let": "nb",
+      "expr": "5",
+      "when": [
+        [
+          "count",
+          "=",
+          "5"
+        ]
+      ]
+    },
+    {
+      "let": "nb",
+      "expr": "6",
+      "when": [
+        [
+          "count",
+          "=",
+          "6"
+        ]
+      ]
+    },
+    {
+      "select": "b",
+      "table": "$bracket",
+      "where": [
+        [
+          "D",
+          "=",
+          "pipe.diameter"
+        ]
+      ]
+    },
+    {
+      "let": "c",
+      "expr": "0 mm"
+    },
+    {
+      "let": "c",
+      "expr": "b.l - b.D",
+      "when": [
+        [
+          "bracket",
+          "=",
+          "b24134e1"
+        ]
+      ]
+    },
+    {
+      "let": "c",
+      "expr": "b.l - b.D",
+      "when": [
+        [
+          "bracket",
+          "=",
+          "b24134e2"
+        ]
+      ]
+    },
+    {
+      "let": "c",
+      "expr": "b.l - b.D",
+      "when": [
+        [
+          "bracket",
+          "=",
+          "b24135e1"
+        ]
+      ]
+    },
+    {
+      "let": "c",
+      "expr": "b.l - b.D",
+      "when": [
+        [
+          "bracket",
+          "=",
+          "b24135e2"
+        ]
+      ]
+    },
+    {
+      "let": "c",
+      "expr": "b.l - b.D",
+      "when": [
+        [
+          "bracket",
+          "=",
+          "b24136e1"
+        ]
+      ]
+    },
+    {
+      "let": "c",
+      "expr": "b.l - b.D",
+      "when": [
+        [
+          "bracket",
+          "=",
+          "b24136e2"
+        ]
+      ]
+    },
+    {
+      "select": "hc",
+      "table": "holes",
+      "where": [
+        [
+          "normal",
+          "<=",
+          "b.d"
+        ]
+      ],
+      "order": [
+        "d",
+        "desc"
+      ]
+    },
+    {
+      "let": "d",
+      "expr": "hc.d"
+    },
+    {
+      "let": "P",
+      "expr": "hc.P"
+    },
+    {
+      "let": "hw",
+      "expr": "0 mm"
+    },
+    {
+      "select": "w",
+      "table": "washer11371",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ]
+      ],
+      "when": [
+        [
+          "washer",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "hw",
+      "expr": "w.h",
+      "when": [
+        [
+          "washer",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "let": "Lmin",
+      "expr": "hw + b.s + d",
+      "when": [
+        [
+          "fastener",
+          "=",
+          "screw4017"
+        ]
+      ]
+    },
+    {
+      "select": "n",
+      "table": "nut5915",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "P",
+          "=",
+          "P"
+        ]
+      ],
+      "when": [
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ]
+    },
+    {
+      "let": "Lmin",
+      "expr": "hw + b.s + face.depth + n.h + 2 * P",
+      "when": [
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ]
+    },
+    {
+      "select": "f",
+      "table": "$fastener",
+      "where": [
+        [
+          "d",
+          "=",
+          "d"
+        ],
+        [
+          "l",
+          ">=",
+          "Lmin"
+        ]
+      ],
+      "order": [
+        "l",
+        "asc"
+      ],
+      "nearest": true
+    },
+    {
+      "check": "boltNut",
+      "fastener": "f",
+      "nut": "n",
+      "when": [
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ]
+    },
+    {
+      "let": "tdepth",
+      "expr": "f.l - hw - b.s + 2 * P"
+    },
+    {
+      "let": "zb",
+      "expr": "b.D / 2 + b.s - b.H"
+    },
+    {
+      "let": "xl",
+      "expr": "c / 2 - b.A / 2"
+    },
+    {
+      "let": "xr",
+      "expr": "c / 2 + b.A / 2"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "bracket1",
+      "type": "part",
+      "title": "Скоба",
+      "table": "$bracket",
+      "row": "b",
+      "y": "(1 - (nb + 1) / 2) * step",
+      "z": "zb",
+      "direction": "frame"
+    },
+    {
+      "id": "tappedLeft1",
+      "type": "cut",
+      "title": "Резьбовое отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "fastener",
+          "=",
+          "screw4017"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xl + 1 * (hc.drill / 2)",
+              "(1 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+            ],
+            {
+              "to": [
+                "xl + -0.5 * (hc.drill / 2)",
+                "(1 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.drill / 2)",
+                "(1 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + -0.5 * (hc.drill / 2)",
+                "(1 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + -1 * (hc.drill / 2)",
+                "(1 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + 1 * (hc.drill / 2)",
+                "(1 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.drill / 2)",
+                "(1 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "tdepth"
+          ]
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "tdepth - 2 * P"
+      }
+    },
+    {
+      "id": "holeLeft1",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xl + 1 * (hc.normal / 2)",
+              "(1 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+            ],
+            {
+              "to": [
+                "xl + -0.5 * (hc.normal / 2)",
+                "(1 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.normal / 2)",
+                "(1 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + -0.5 * (hc.normal / 2)",
+                "(1 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + -1 * (hc.normal / 2)",
+                "(1 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + 1 * (hc.normal / 2)",
+                "(1 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.normal / 2)",
+                "(1 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "washerLeft1",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer11371",
+      "row": "w",
+      "x": "xl",
+      "y": "(1 - (nb + 1) / 2) * step",
+      "z": "-b.s",
+      "direction": "out",
+      "when": [
+        [
+          "washer",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "fastenerLeft1",
+      "type": "part",
+      "title": "Крепёж",
+      "table": "$fastener",
+      "row": "f",
+      "x": "xl",
+      "y": "(1 - (nb + 1) / 2) * step",
+      "z": "-b.s - hw",
+      "direction": "out"
+    },
+    {
+      "id": "nutLeft1",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut5915",
+      "row": "n",
+      "x": "xl",
+      "y": "(1 - (nb + 1) / 2) * step",
+      "z": "face.depth",
+      "direction": "in",
+      "when": [
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ]
+    },
+    {
+      "id": "tappedRight1",
+      "type": "cut",
+      "title": "Резьбовое отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "fastener",
+          "=",
+          "screw4017"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xr + 1 * (hc.drill / 2)",
+              "(1 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+            ],
+            {
+              "to": [
+                "xr + -0.5 * (hc.drill / 2)",
+                "(1 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.drill / 2)",
+                "(1 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + -0.5 * (hc.drill / 2)",
+                "(1 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + -1 * (hc.drill / 2)",
+                "(1 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + 1 * (hc.drill / 2)",
+                "(1 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.drill / 2)",
+                "(1 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "tdepth"
+          ]
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "tdepth - 2 * P"
+      }
+    },
+    {
+      "id": "holeRight1",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xr + 1 * (hc.normal / 2)",
+              "(1 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+            ],
+            {
+              "to": [
+                "xr + -0.5 * (hc.normal / 2)",
+                "(1 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.normal / 2)",
+                "(1 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + -0.5 * (hc.normal / 2)",
+                "(1 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + -1 * (hc.normal / 2)",
+                "(1 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + 1 * (hc.normal / 2)",
+                "(1 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.normal / 2)",
+                "(1 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "washerRight1",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer11371",
+      "row": "w",
+      "x": "xr",
+      "y": "(1 - (nb + 1) / 2) * step",
+      "z": "-b.s",
+      "direction": "out",
+      "when": [
+        [
+          "washer",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "fastenerRight1",
+      "type": "part",
+      "title": "Крепёж",
+      "table": "$fastener",
+      "row": "f",
+      "x": "xr",
+      "y": "(1 - (nb + 1) / 2) * step",
+      "z": "-b.s - hw",
+      "direction": "out"
+    },
+    {
+      "id": "nutRight1",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut5915",
+      "row": "n",
+      "x": "xr",
+      "y": "(1 - (nb + 1) / 2) * step",
+      "z": "face.depth",
+      "direction": "in",
+      "when": [
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ]
+    },
+    {
+      "id": "bracket2",
+      "type": "part",
+      "title": "Скоба",
+      "table": "$bracket",
+      "row": "b",
+      "y": "(2 - (nb + 1) / 2) * step",
+      "z": "zb",
+      "direction": "frame",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ]
+      ]
+    },
+    {
+      "id": "tappedLeft2",
+      "type": "cut",
+      "title": "Резьбовое отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "fastener",
+          "=",
+          "screw4017"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xl + 1 * (hc.drill / 2)",
+              "(2 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+            ],
+            {
+              "to": [
+                "xl + -0.5 * (hc.drill / 2)",
+                "(2 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.drill / 2)",
+                "(2 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + -0.5 * (hc.drill / 2)",
+                "(2 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + -1 * (hc.drill / 2)",
+                "(2 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + 1 * (hc.drill / 2)",
+                "(2 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.drill / 2)",
+                "(2 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "tdepth"
+          ]
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "tdepth - 2 * P"
+      }
+    },
+    {
+      "id": "holeLeft2",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xl + 1 * (hc.normal / 2)",
+              "(2 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+            ],
+            {
+              "to": [
+                "xl + -0.5 * (hc.normal / 2)",
+                "(2 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.normal / 2)",
+                "(2 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + -0.5 * (hc.normal / 2)",
+                "(2 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + -1 * (hc.normal / 2)",
+                "(2 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + 1 * (hc.normal / 2)",
+                "(2 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.normal / 2)",
+                "(2 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "washerLeft2",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer11371",
+      "row": "w",
+      "x": "xl",
+      "y": "(2 - (nb + 1) / 2) * step",
+      "z": "-b.s",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "washer",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "fastenerLeft2",
+      "type": "part",
+      "title": "Крепёж",
+      "table": "$fastener",
+      "row": "f",
+      "x": "xl",
+      "y": "(2 - (nb + 1) / 2) * step",
+      "z": "-b.s - hw",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ]
+      ]
+    },
+    {
+      "id": "nutLeft2",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut5915",
+      "row": "n",
+      "x": "xl",
+      "y": "(2 - (nb + 1) / 2) * step",
+      "z": "face.depth",
+      "direction": "in",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ]
+    },
+    {
+      "id": "tappedRight2",
+      "type": "cut",
+      "title": "Резьбовое отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "fastener",
+          "=",
+          "screw4017"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xr + 1 * (hc.drill / 2)",
+              "(2 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+            ],
+            {
+              "to": [
+                "xr + -0.5 * (hc.drill / 2)",
+                "(2 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.drill / 2)",
+                "(2 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + -0.5 * (hc.drill / 2)",
+                "(2 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + -1 * (hc.drill / 2)",
+                "(2 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + 1 * (hc.drill / 2)",
+                "(2 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.drill / 2)",
+                "(2 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "tdepth"
+          ]
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "tdepth - 2 * P"
+      }
+    },
+    {
+      "id": "holeRight2",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xr + 1 * (hc.normal / 2)",
+              "(2 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+            ],
+            {
+              "to": [
+                "xr + -0.5 * (hc.normal / 2)",
+                "(2 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.normal / 2)",
+                "(2 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + -0.5 * (hc.normal / 2)",
+                "(2 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + -1 * (hc.normal / 2)",
+                "(2 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + 1 * (hc.normal / 2)",
+                "(2 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.normal / 2)",
+                "(2 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "washerRight2",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer11371",
+      "row": "w",
+      "x": "xr",
+      "y": "(2 - (nb + 1) / 2) * step",
+      "z": "-b.s",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "washer",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "fastenerRight2",
+      "type": "part",
+      "title": "Крепёж",
+      "table": "$fastener",
+      "row": "f",
+      "x": "xr",
+      "y": "(2 - (nb + 1) / 2) * step",
+      "z": "-b.s - hw",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ]
+      ]
+    },
+    {
+      "id": "nutRight2",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut5915",
+      "row": "n",
+      "x": "xr",
+      "y": "(2 - (nb + 1) / 2) * step",
+      "z": "face.depth",
+      "direction": "in",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ]
+    },
+    {
+      "id": "bracket3",
+      "type": "part",
+      "title": "Скоба",
+      "table": "$bracket",
+      "row": "b",
+      "y": "(3 - (nb + 1) / 2) * step",
+      "z": "zb",
+      "direction": "frame",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ]
+      ]
+    },
+    {
+      "id": "tappedLeft3",
+      "type": "cut",
+      "title": "Резьбовое отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "fastener",
+          "=",
+          "screw4017"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xl + 1 * (hc.drill / 2)",
+              "(3 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+            ],
+            {
+              "to": [
+                "xl + -0.5 * (hc.drill / 2)",
+                "(3 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.drill / 2)",
+                "(3 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + -0.5 * (hc.drill / 2)",
+                "(3 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + -1 * (hc.drill / 2)",
+                "(3 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + 1 * (hc.drill / 2)",
+                "(3 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.drill / 2)",
+                "(3 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "tdepth"
+          ]
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "tdepth - 2 * P"
+      }
+    },
+    {
+      "id": "holeLeft3",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xl + 1 * (hc.normal / 2)",
+              "(3 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+            ],
+            {
+              "to": [
+                "xl + -0.5 * (hc.normal / 2)",
+                "(3 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.normal / 2)",
+                "(3 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + -0.5 * (hc.normal / 2)",
+                "(3 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + -1 * (hc.normal / 2)",
+                "(3 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + 1 * (hc.normal / 2)",
+                "(3 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.normal / 2)",
+                "(3 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "washerLeft3",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer11371",
+      "row": "w",
+      "x": "xl",
+      "y": "(3 - (nb + 1) / 2) * step",
+      "z": "-b.s",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "washer",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "fastenerLeft3",
+      "type": "part",
+      "title": "Крепёж",
+      "table": "$fastener",
+      "row": "f",
+      "x": "xl",
+      "y": "(3 - (nb + 1) / 2) * step",
+      "z": "-b.s - hw",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ]
+      ]
+    },
+    {
+      "id": "nutLeft3",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut5915",
+      "row": "n",
+      "x": "xl",
+      "y": "(3 - (nb + 1) / 2) * step",
+      "z": "face.depth",
+      "direction": "in",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ]
+    },
+    {
+      "id": "tappedRight3",
+      "type": "cut",
+      "title": "Резьбовое отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "fastener",
+          "=",
+          "screw4017"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xr + 1 * (hc.drill / 2)",
+              "(3 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+            ],
+            {
+              "to": [
+                "xr + -0.5 * (hc.drill / 2)",
+                "(3 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.drill / 2)",
+                "(3 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + -0.5 * (hc.drill / 2)",
+                "(3 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + -1 * (hc.drill / 2)",
+                "(3 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + 1 * (hc.drill / 2)",
+                "(3 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.drill / 2)",
+                "(3 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "tdepth"
+          ]
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "tdepth - 2 * P"
+      }
+    },
+    {
+      "id": "holeRight3",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xr + 1 * (hc.normal / 2)",
+              "(3 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+            ],
+            {
+              "to": [
+                "xr + -0.5 * (hc.normal / 2)",
+                "(3 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.normal / 2)",
+                "(3 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + -0.5 * (hc.normal / 2)",
+                "(3 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + -1 * (hc.normal / 2)",
+                "(3 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + 1 * (hc.normal / 2)",
+                "(3 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.normal / 2)",
+                "(3 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "washerRight3",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer11371",
+      "row": "w",
+      "x": "xr",
+      "y": "(3 - (nb + 1) / 2) * step",
+      "z": "-b.s",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "washer",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "fastenerRight3",
+      "type": "part",
+      "title": "Крепёж",
+      "table": "$fastener",
+      "row": "f",
+      "x": "xr",
+      "y": "(3 - (nb + 1) / 2) * step",
+      "z": "-b.s - hw",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ]
+      ]
+    },
+    {
+      "id": "nutRight3",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut5915",
+      "row": "n",
+      "x": "xr",
+      "y": "(3 - (nb + 1) / 2) * step",
+      "z": "face.depth",
+      "direction": "in",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ]
+    },
+    {
+      "id": "bracket4",
+      "type": "part",
+      "title": "Скоба",
+      "table": "$bracket",
+      "row": "b",
+      "y": "(4 - (nb + 1) / 2) * step",
+      "z": "zb",
+      "direction": "frame",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ]
+      ]
+    },
+    {
+      "id": "tappedLeft4",
+      "type": "cut",
+      "title": "Резьбовое отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "fastener",
+          "=",
+          "screw4017"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xl + 1 * (hc.drill / 2)",
+              "(4 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+            ],
+            {
+              "to": [
+                "xl + -0.5 * (hc.drill / 2)",
+                "(4 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.drill / 2)",
+                "(4 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + -0.5 * (hc.drill / 2)",
+                "(4 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + -1 * (hc.drill / 2)",
+                "(4 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + 1 * (hc.drill / 2)",
+                "(4 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.drill / 2)",
+                "(4 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "tdepth"
+          ]
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "tdepth - 2 * P"
+      }
+    },
+    {
+      "id": "holeLeft4",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xl + 1 * (hc.normal / 2)",
+              "(4 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+            ],
+            {
+              "to": [
+                "xl + -0.5 * (hc.normal / 2)",
+                "(4 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.normal / 2)",
+                "(4 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + -0.5 * (hc.normal / 2)",
+                "(4 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + -1 * (hc.normal / 2)",
+                "(4 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + 1 * (hc.normal / 2)",
+                "(4 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.normal / 2)",
+                "(4 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "washerLeft4",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer11371",
+      "row": "w",
+      "x": "xl",
+      "y": "(4 - (nb + 1) / 2) * step",
+      "z": "-b.s",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "washer",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "fastenerLeft4",
+      "type": "part",
+      "title": "Крепёж",
+      "table": "$fastener",
+      "row": "f",
+      "x": "xl",
+      "y": "(4 - (nb + 1) / 2) * step",
+      "z": "-b.s - hw",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ]
+      ]
+    },
+    {
+      "id": "nutLeft4",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut5915",
+      "row": "n",
+      "x": "xl",
+      "y": "(4 - (nb + 1) / 2) * step",
+      "z": "face.depth",
+      "direction": "in",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ]
+    },
+    {
+      "id": "tappedRight4",
+      "type": "cut",
+      "title": "Резьбовое отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "fastener",
+          "=",
+          "screw4017"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xr + 1 * (hc.drill / 2)",
+              "(4 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+            ],
+            {
+              "to": [
+                "xr + -0.5 * (hc.drill / 2)",
+                "(4 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.drill / 2)",
+                "(4 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + -0.5 * (hc.drill / 2)",
+                "(4 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + -1 * (hc.drill / 2)",
+                "(4 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + 1 * (hc.drill / 2)",
+                "(4 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.drill / 2)",
+                "(4 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "tdepth"
+          ]
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "tdepth - 2 * P"
+      }
+    },
+    {
+      "id": "holeRight4",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xr + 1 * (hc.normal / 2)",
+              "(4 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+            ],
+            {
+              "to": [
+                "xr + -0.5 * (hc.normal / 2)",
+                "(4 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.normal / 2)",
+                "(4 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + -0.5 * (hc.normal / 2)",
+                "(4 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + -1 * (hc.normal / 2)",
+                "(4 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + 1 * (hc.normal / 2)",
+                "(4 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.normal / 2)",
+                "(4 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "washerRight4",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer11371",
+      "row": "w",
+      "x": "xr",
+      "y": "(4 - (nb + 1) / 2) * step",
+      "z": "-b.s",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "washer",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "fastenerRight4",
+      "type": "part",
+      "title": "Крепёж",
+      "table": "$fastener",
+      "row": "f",
+      "x": "xr",
+      "y": "(4 - (nb + 1) / 2) * step",
+      "z": "-b.s - hw",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ]
+      ]
+    },
+    {
+      "id": "nutRight4",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut5915",
+      "row": "n",
+      "x": "xr",
+      "y": "(4 - (nb + 1) / 2) * step",
+      "z": "face.depth",
+      "direction": "in",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ]
+    },
+    {
+      "id": "bracket5",
+      "type": "part",
+      "title": "Скоба",
+      "table": "$bracket",
+      "row": "b",
+      "y": "(5 - (nb + 1) / 2) * step",
+      "z": "zb",
+      "direction": "frame",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "tappedLeft5",
+      "type": "cut",
+      "title": "Резьбовое отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "fastener",
+          "=",
+          "screw4017"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xl + 1 * (hc.drill / 2)",
+              "(5 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+            ],
+            {
+              "to": [
+                "xl + -0.5 * (hc.drill / 2)",
+                "(5 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.drill / 2)",
+                "(5 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + -0.5 * (hc.drill / 2)",
+                "(5 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + -1 * (hc.drill / 2)",
+                "(5 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + 1 * (hc.drill / 2)",
+                "(5 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.drill / 2)",
+                "(5 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "tdepth"
+          ]
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "tdepth - 2 * P"
+      }
+    },
+    {
+      "id": "holeLeft5",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xl + 1 * (hc.normal / 2)",
+              "(5 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+            ],
+            {
+              "to": [
+                "xl + -0.5 * (hc.normal / 2)",
+                "(5 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.normal / 2)",
+                "(5 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + -0.5 * (hc.normal / 2)",
+                "(5 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + -1 * (hc.normal / 2)",
+                "(5 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + 1 * (hc.normal / 2)",
+                "(5 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.normal / 2)",
+                "(5 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "washerLeft5",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer11371",
+      "row": "w",
+      "x": "xl",
+      "y": "(5 - (nb + 1) / 2) * step",
+      "z": "-b.s",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "washer",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "fastenerLeft5",
+      "type": "part",
+      "title": "Крепёж",
+      "table": "$fastener",
+      "row": "f",
+      "x": "xl",
+      "y": "(5 - (nb + 1) / 2) * step",
+      "z": "-b.s - hw",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "nutLeft5",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut5915",
+      "row": "n",
+      "x": "xl",
+      "y": "(5 - (nb + 1) / 2) * step",
+      "z": "face.depth",
+      "direction": "in",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ]
+    },
+    {
+      "id": "tappedRight5",
+      "type": "cut",
+      "title": "Резьбовое отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "fastener",
+          "=",
+          "screw4017"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xr + 1 * (hc.drill / 2)",
+              "(5 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+            ],
+            {
+              "to": [
+                "xr + -0.5 * (hc.drill / 2)",
+                "(5 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.drill / 2)",
+                "(5 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + -0.5 * (hc.drill / 2)",
+                "(5 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + -1 * (hc.drill / 2)",
+                "(5 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + 1 * (hc.drill / 2)",
+                "(5 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.drill / 2)",
+                "(5 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "tdepth"
+          ]
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "tdepth - 2 * P"
+      }
+    },
+    {
+      "id": "holeRight5",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xr + 1 * (hc.normal / 2)",
+              "(5 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+            ],
+            {
+              "to": [
+                "xr + -0.5 * (hc.normal / 2)",
+                "(5 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.normal / 2)",
+                "(5 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + -0.5 * (hc.normal / 2)",
+                "(5 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + -1 * (hc.normal / 2)",
+                "(5 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + 1 * (hc.normal / 2)",
+                "(5 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.normal / 2)",
+                "(5 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "washerRight5",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer11371",
+      "row": "w",
+      "x": "xr",
+      "y": "(5 - (nb + 1) / 2) * step",
+      "z": "-b.s",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "washer",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "fastenerRight5",
+      "type": "part",
+      "title": "Крепёж",
+      "table": "$fastener",
+      "row": "f",
+      "x": "xr",
+      "y": "(5 - (nb + 1) / 2) * step",
+      "z": "-b.s - hw",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "nutRight5",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut5915",
+      "row": "n",
+      "x": "xr",
+      "y": "(5 - (nb + 1) / 2) * step",
+      "z": "face.depth",
+      "direction": "in",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ]
+    },
+    {
+      "id": "bracket6",
+      "type": "part",
+      "title": "Скоба",
+      "table": "$bracket",
+      "row": "b",
+      "y": "(6 - (nb + 1) / 2) * step",
+      "z": "zb",
+      "direction": "frame",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "count",
+          "!=",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "tappedLeft6",
+      "type": "cut",
+      "title": "Резьбовое отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "count",
+          "!=",
+          "5"
+        ],
+        [
+          "fastener",
+          "=",
+          "screw4017"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xl + 1 * (hc.drill / 2)",
+              "(6 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+            ],
+            {
+              "to": [
+                "xl + -0.5 * (hc.drill / 2)",
+                "(6 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.drill / 2)",
+                "(6 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + -0.5 * (hc.drill / 2)",
+                "(6 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + -1 * (hc.drill / 2)",
+                "(6 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + 1 * (hc.drill / 2)",
+                "(6 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.drill / 2)",
+                "(6 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "tdepth"
+          ]
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "tdepth - 2 * P"
+      }
+    },
+    {
+      "id": "holeLeft6",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "count",
+          "!=",
+          "5"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xl + 1 * (hc.normal / 2)",
+              "(6 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+            ],
+            {
+              "to": [
+                "xl + -0.5 * (hc.normal / 2)",
+                "(6 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.normal / 2)",
+                "(6 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + -0.5 * (hc.normal / 2)",
+                "(6 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + -1 * (hc.normal / 2)",
+                "(6 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xl + 1 * (hc.normal / 2)",
+                "(6 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xl + 0.5 * (hc.normal / 2)",
+                "(6 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "washerLeft6",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer11371",
+      "row": "w",
+      "x": "xl",
+      "y": "(6 - (nb + 1) / 2) * step",
+      "z": "-b.s",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "count",
+          "!=",
+          "5"
+        ],
+        [
+          "washer",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "fastenerLeft6",
+      "type": "part",
+      "title": "Крепёж",
+      "table": "$fastener",
+      "row": "f",
+      "x": "xl",
+      "y": "(6 - (nb + 1) / 2) * step",
+      "z": "-b.s - hw",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "count",
+          "!=",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "nutLeft6",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut5915",
+      "row": "n",
+      "x": "xl",
+      "y": "(6 - (nb + 1) / 2) * step",
+      "z": "face.depth",
+      "direction": "in",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "count",
+          "!=",
+          "5"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ]
+    },
+    {
+      "id": "tappedRight6",
+      "type": "cut",
+      "title": "Резьбовое отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "count",
+          "!=",
+          "5"
+        ],
+        [
+          "fastener",
+          "=",
+          "screw4017"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xr + 1 * (hc.drill / 2)",
+              "(6 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+            ],
+            {
+              "to": [
+                "xr + -0.5 * (hc.drill / 2)",
+                "(6 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.drill / 2)",
+                "(6 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + -0.5 * (hc.drill / 2)",
+                "(6 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + -1 * (hc.drill / 2)",
+                "(6 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + 1 * (hc.drill / 2)",
+                "(6 - (nb + 1) / 2) * step + 0 * (hc.drill / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.drill / 2)",
+                "(6 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.drill / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "tdepth"
+          ]
+        }
+      },
+      "thread": {
+        "d": "d",
+        "pitch": "P",
+        "length": "tdepth - 2 * P"
+      }
+    },
+    {
+      "id": "holeRight6",
+      "type": "cut",
+      "title": "Отверстие",
+      "parts": "face",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "count",
+          "!=",
+          "5"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ],
+      "tool": {
+        "prism": {
+          "profile": [
+            [
+              "xr + 1 * (hc.normal / 2)",
+              "(6 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+            ],
+            {
+              "to": [
+                "xr + -0.5 * (hc.normal / 2)",
+                "(6 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.normal / 2)",
+                "(6 - (nb + 1) / 2) * step + 0.8660254037844386 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + -0.5 * (hc.normal / 2)",
+                "(6 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + -1 * (hc.normal / 2)",
+                "(6 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ]
+            },
+            {
+              "to": [
+                "xr + 1 * (hc.normal / 2)",
+                "(6 - (nb + 1) / 2) * step + 0 * (hc.normal / 2)"
+              ],
+              "through": [
+                "xr + 0.5 * (hc.normal / 2)",
+                "(6 - (nb + 1) / 2) * step + -0.8660254037844386 * (hc.normal / 2)"
+              ]
+            }
+          ],
+          "z": [
+            "-1 mm",
+            "face.depth + 1 mm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "washerRight6",
+      "type": "part",
+      "title": "Шайба",
+      "table": "washer11371",
+      "row": "w",
+      "x": "xr",
+      "y": "(6 - (nb + 1) / 2) * step",
+      "z": "-b.s",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "count",
+          "!=",
+          "5"
+        ],
+        [
+          "washer",
+          "=",
+          true
+        ]
+      ]
+    },
+    {
+      "id": "fastenerRight6",
+      "type": "part",
+      "title": "Крепёж",
+      "table": "$fastener",
+      "row": "f",
+      "x": "xr",
+      "y": "(6 - (nb + 1) / 2) * step",
+      "z": "-b.s - hw",
+      "direction": "out",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "count",
+          "!=",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "nutRight6",
+      "type": "part",
+      "title": "Гайка",
+      "table": "nut5915",
+      "row": "n",
+      "x": "xr",
+      "y": "(6 - (nb + 1) / 2) * step",
+      "z": "face.depth",
+      "direction": "in",
+      "when": [
+        [
+          "count",
+          "!=",
+          "1"
+        ],
+        [
+          "count",
+          "!=",
+          "2"
+        ],
+        [
+          "count",
+          "!=",
+          "3"
+        ],
+        [
+          "count",
+          "!=",
+          "4"
+        ],
+        [
+          "count",
+          "!=",
+          "5"
+        ],
+        [
+          "fastener",
+          "=",
+          "bolt7798"
+        ]
+      ]
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 24133-80, ГОСТ 24134-80, ГОСТ 24135-80, ГОСТ 24136-80, ГОСТ 17678-80",
+      "note": "скобы, крепёж и шайбы — только из пакетов библиотеки; отверстия — hole-tables.json"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 9,
+    "constraint": 9,
+    "variable": 16
+  },
+  "variables": [
+    {"id": "v1", "name": "code", "type": "string", "expr": "017-020-19", "comment": "Обозначение типоразмера кольца (диаметр штока — диаметр цилиндра — сечение × 10)"},
+    {"id": "v2", "name": "thread", "type": "string", "expr": "M20×1.5", "comment": "Резьба соединения"},
+    {"id": "v3", "name": "dn", "expr": "20 mm", "comment": "Номинальный диаметр резьбы"},
+    {"id": "v4", "name": "d", "expr": "17 mm", "comment": "Диаметр штока (из обозначения кольца)"},
+    {"id": "v5", "name": "D", "expr": "20 mm", "comment": "Диаметр цилиндра (из обозначения кольца)"},
+    {"id": "v6", "name": "d1", "expr": "16.6 mm", "comment": "Внутренний диаметр кольца"},
+    {"id": "v7", "name": "d2", "expr": "1.9 mm", "comment": "Диаметр сечения кольца"},
+    {"id": "v8", "name": "d5", "expr": "20.5 mm", "comment": "Диаметр выточки гнезда"},
+    {"id": "v9", "name": "d6", "expr": "21.8 mm", "comment": "Диаметр конуса 60° у торца гнезда"},
+    {"id": "v10", "name": "d7", "expr": "17.7 mm", "comment": "Диаметр шейки штуцера"},
+    {"id": "v11", "name": "d8", "expr": "25 mm", "comment": "Диаметр буртика штуцера"},
+    {"id": "v12", "name": "b", "expr": "3.2 mm", "comment": "Ширина шейки штуцера"},
+    {"id": "v13", "name": "h", "expr": "4 mm", "comment": "Глубина выточки гнезда"},
+    {"id": "v14", "name": "acc", "type": "string", "expr": "2", "comment": "Группа точности (для обозначения)"},
+    {"id": "v15", "name": "grp", "type": "string", "expr": "1", "comment": "Группа резины (для обозначения)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Кольцо",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 8.3, "y": -3.05},
+            {"id": "e2", "type": "point", "x": 10.200000000000001, "y": -3.05},
+            {"id": "e3", "type": "point", "x": 9.25, "y": -3.05},
+            {"id": "e4", "type": "arc", "center": "e3", "start": "e1", "end": "e2"},
+            {"id": "e5", "type": "point", "x": 10.200000000000001, "y": -3.05},
+            {"id": "e6", "type": "point", "x": 8.3, "y": -3.05},
+            {"id": "e7", "type": "point", "x": 9.25, "y": -3.05},
+            {"id": "e8", "type": "arc", "center": "e7", "start": "e5", "end": "e6"}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "d1/2", "driving": true},
+            {"id": "c2", "type": "distanceY", "refs": ["origin", "e1"], "value": "d2/2 - h", "driving": true},
+            {"id": "c3", "type": "distanceX", "refs": ["origin", "e5"], "value": "d1/2 + d2", "driving": true},
+            {"id": "c4", "type": "distanceY", "refs": ["origin", "e5"], "value": "d2/2 - h", "driving": true},
+            {"id": "c5", "type": "coincident", "refs": ["e2", "e5"]},
+            {"id": "c6", "type": "coincident", "refs": ["e6", "e1"]},
+            {"id": "c7", "type": "distanceY", "refs": ["origin", "e3"], "value": "d2/2 - h", "driving": true},
+            {"id": "c8", "type": "distanceY", "refs": ["origin", "e7"], "value": "d2/2 - h", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,210 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 8,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 8,
+    "entity": 27,
+    "constraint": 27,
+    "variable": 12
+  },
+  "variables": [
+    {"id": "v1", "name": "d", "expr": "12 mm", "comment": "Номинальный диаметр резьбы d1"},
+    {"id": "v2", "name": "l", "expr": "80 mm", "comment": "Номинальная длина (от центра проушины)"},
+    {"id": "v3", "name": "d2", "expr": "12 mm", "comment": "Диаметр отверстия под палец d2"},
+    {"id": "v4", "name": "d3", "expr": "25 mm", "comment": "Диаметр сферы проушины Sd3 (max)"},
+    {"id": "v5", "name": "s", "expr": "14 mm", "comment": "Ширина проушины s (max)"},
+    {"id": "v6", "name": "b", "expr": "30 mm", "comment": "Длина резьбы b0"},
+    {"id": "v7", "name": "lg", "expr": "23 mm", "comment": "Расстояние от центра проушины до полной резьбы lg (таблица 2)"},
+    {"id": "v8", "name": "P", "expr": "1.75 mm", "comment": "Шаг резьбы (крупный)"},
+    {"id": "v9", "name": "c", "expr": "(sqrt(d3 * d3 / 4 - d * d / 4) + d3 / 2) / 2", "comment": "Глубина входа стержня в шар (правило модели)"},
+    {"id": "v10", "name": "bt", "expr": "min(b, l - lg)", "comment": "Длина резьбы модели: b, не длиннее l − lg"},
+    {"id": "v11", "name": "pc", "type": "string", "expr": "4.6", "comment": "Класс прочности (для обозначения)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Болт",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 0, "y": 0},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 19.5},
+            {"id": "e3", "type": "point", "x": 0, "y": 0},
+            {"id": "e4", "type": "circle", "center": "e3", "r": 6}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "fix", "refs": ["e1"], "target": [0, 0]},
+            {"id": "c2", "type": "fix", "refs": ["e3"], "target": [0, 0]},
+            {"id": "c3", "type": "diameter", "refs": ["e2"], "value": "d3 + s", "driving": true},
+            {"id": "c4", "type": "diameter", "refs": ["e4"], "value": "d2", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Выдавливание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "symmetric",
+            "depth": "s"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f3",
+          "type": "sketch",
+          "name": "Эскиз2",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e5", "type": "point", "x": 0, "y": -12.5},
+            {"id": "e6", "type": "point", "x": 0, "y": 12.5},
+            {"id": "e7", "type": "point", "x": 0, "y": 0},
+            {"id": "e8", "type": "arc", "center": "e7", "start": "e5", "end": "e6"},
+            {"id": "e9", "type": "point", "x": 0, "y": 12.5},
+            {"id": "e10", "type": "point", "x": 0, "y": -12.5},
+            {"id": "e11", "type": "line", "p1": "e9", "p2": "e10"}
+          ],
+          "constraints": [
+            {"id": "c5", "type": "vertical", "refs": ["origin", "e7"]},
+            {"id": "c6", "type": "coincident", "refs": ["e6", "e9"]},
+            {"id": "c7", "type": "vertical", "refs": ["origin", "e5"]},
+            {"id": "c8", "type": "distanceY", "refs": ["e5", "origin"], "value": "d3 / 2", "driving": true},
+            {"id": "c9", "type": "coincident", "refs": ["e10", "e5"]},
+            {"id": "c10", "type": "vertical", "refs": ["origin", "e9"]},
+            {"id": "c11", "type": "distanceY", "refs": ["origin", "e9"], "value": "d3 / 2", "driving": true}
+          ]
+        },
+        {
+          "id": "f4",
+          "type": "revolve",
+          "name": "Вырез вращением1",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "intersect",
+          "targets": "all"
+        },
+        {
+          "id": "f5",
+          "type": "sketch",
+          "name": "Эскиз3",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e12", "type": "point", "x": 0, "y": -80},
+            {"id": "e13", "type": "point", "x": 4.25, "y": -80},
+            {"id": "e14", "type": "line", "p1": "e12", "p2": "e13"},
+            {"id": "e15", "type": "point", "x": 4.25, "y": -80},
+            {"id": "e16", "type": "point", "x": 6, "y": -78.25},
+            {"id": "e17", "type": "line", "p1": "e15", "p2": "e16"},
+            {"id": "e18", "type": "point", "x": 6, "y": -78.25},
+            {"id": "e19", "type": "point", "x": 6, "y": -11.732928049865327},
+            {"id": "e20", "type": "line", "p1": "e18", "p2": "e19"},
+            {"id": "e21", "type": "point", "x": 6, "y": -11.732928049865327},
+            {"id": "e22", "type": "point", "x": 0, "y": -11.732928049865327},
+            {"id": "e23", "type": "line", "p1": "e21", "p2": "e22"},
+            {"id": "e24", "type": "point", "x": 0, "y": -11.732928049865327},
+            {"id": "e25", "type": "point", "x": 0, "y": -80},
+            {"id": "e26", "type": "line", "p1": "e24", "p2": "e25"}
+          ],
+          "constraints": [
+            {"id": "c12", "type": "coincident", "refs": ["e13", "e15"]},
+            {"id": "c13", "type": "vertical", "refs": ["origin", "e12"]},
+            {"id": "c14", "type": "distanceY", "refs": ["e12", "origin"], "value": "l", "driving": true},
+            {"id": "c15", "type": "coincident", "refs": ["e16", "e18"]},
+            {"id": "c16", "type": "distanceX", "refs": ["origin", "e15"], "value": "d / 2 - P", "driving": true},
+            {"id": "c17", "type": "distanceY", "refs": ["e15", "origin"], "value": "l", "driving": true},
+            {"id": "c18", "type": "coincident", "refs": ["e19", "e21"]},
+            {"id": "c19", "type": "distanceX", "refs": ["origin", "e18"], "value": "d / 2", "driving": true},
+            {"id": "c20", "type": "distanceY", "refs": ["e18", "origin"], "value": "l - P", "driving": true},
+            {"id": "c21", "type": "coincident", "refs": ["e22", "e24"]},
+            {"id": "c22", "type": "distanceX", "refs": ["origin", "e21"], "value": "d / 2", "driving": true},
+            {"id": "c23", "type": "distanceY", "refs": ["e21", "origin"], "value": "c", "driving": true},
+            {"id": "c24", "type": "coincident", "refs": ["e25", "e12"]},
+            {"id": "c25", "type": "vertical", "refs": ["origin", "e24"]},
+            {"id": "c26", "type": "distanceY", "refs": ["e24", "origin"], "value": "c", "driving": true}
+          ]
+        },
+        {
+          "id": "f6",
+          "type": "revolve",
+          "name": "Вращение1",
+          "suppressed": false,
+          "sketch": "f5",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "add",
+          "targets": "all"
+        },
+        {
+          "id": "f7",
+          "type": "thread",
+          "name": "Резьба1",
+          "suppressed": false,
+          "refHints": {
+            "f6.side(e20)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                -44.991464025000006,
+                0
+              ],
+              "measure": 2507.634534922,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 6
+            }
+          },
+          "face": "f6.side(e20)",
+          "diameter": "d",
+          "pitch": "P",
+          "length": "bt - P",
+          "reverse": true
+        }
+      ]
+    }
+  ]
+}

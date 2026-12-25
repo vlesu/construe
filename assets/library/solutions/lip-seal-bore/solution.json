@@ -1,0 +1,264 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 1,
+  "id": "lip-seal-bore",
+  "title": "Манжета в расточке корпуса",
+  "description": "Расточка корпуса и резиновая армированная манжета ГОСТ 8752-79 (тип 1 или 2 — с пыльником) по диаметру вала и ряду размеров; посадочное место — по приложению 2: расточка от торца корпуса на глубину h2 с заходной фаской, манжета у дна расточки; при указанном торце вала — фаска вала (solutions.md §12.7).",
+  "section": [
+    "Уплотнения"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец корпуса"
+    },
+    {
+      "id": "shaftEnd",
+      "type": "face",
+      "title": "Торец вала (фаска на нём)",
+      "optional": true
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "type",
+      "title": "Манжета",
+      "type": "table",
+      "options": [
+        "type1",
+        "type2"
+      ],
+      "labels": [
+        "Тип 1",
+        "Тип 2 (с пыльником)"
+      ],
+      "default": "type1"
+    },
+    {
+      "id": "series",
+      "title": "Ряд размеров",
+      "type": "list",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "labels": [
+        "Ряд 1",
+        "Ряд 2",
+        "Ряд 3 (авиационная техника)",
+        "Ряд 4 (импортное оборудование)"
+      ],
+      "default": "1"
+    }
+  ],
+  "tables": [
+    {
+      "id": "type1",
+      "title": "Манжета ГОСТ 8752, тип 1",
+      "library": "gost-8752-1.seal"
+    },
+    {
+      "id": "type2",
+      "title": "Манжета ГОСТ 8752, тип 2",
+      "library": "gost-8752-2.seal"
+    }
+  ],
+  "rules": [
+    {
+      "select": "s",
+      "table": "$type",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ],
+        [
+          "ser",
+          "=",
+          "1"
+        ]
+      ],
+      "when": [
+        [
+          "series",
+          "=",
+          "1"
+        ]
+      ]
+    },
+    {
+      "select": "s",
+      "table": "$type",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ],
+        [
+          "ser",
+          "=",
+          "2"
+        ]
+      ],
+      "when": [
+        [
+          "series",
+          "=",
+          "2"
+        ]
+      ]
+    },
+    {
+      "select": "s",
+      "table": "$type",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ],
+        [
+          "ser",
+          "=",
+          "3"
+        ]
+      ],
+      "when": [
+        [
+          "series",
+          "=",
+          "3"
+        ]
+      ]
+    },
+    {
+      "select": "s",
+      "table": "$type",
+      "where": [
+        [
+          "d",
+          "=",
+          "shaft.diameter"
+        ],
+        [
+          "ser",
+          "=",
+          "4"
+        ]
+      ],
+      "when": [
+        [
+          "series",
+          "=",
+          "4"
+        ]
+      ]
+    },
+    {
+      "let": "w",
+      "expr": "s.h",
+      "when": [
+        [
+          "type",
+          "=",
+          "type1"
+        ]
+      ]
+    },
+    {
+      "let": "w",
+      "expr": "s.h1",
+      "when": [
+        [
+          "type",
+          "=",
+          "type2"
+        ]
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "bore",
+      "type": "cut",
+      "title": "Расточка",
+      "parts": "face",
+      "tool": {
+        "revolve": [
+          [
+            "shaft.diameter / 2",
+            "-1 mm"
+          ],
+          [
+            "s.D / 2 + (s.h3 + 1 mm) * tan(20 deg)",
+            "-1 mm"
+          ],
+          [
+            "s.D / 2",
+            "s.h3"
+          ],
+          [
+            "s.D / 2",
+            "s.h2"
+          ],
+          [
+            "shaft.diameter / 2",
+            "s.h2"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "shaftChamfer",
+      "type": "cut",
+      "title": "Фаска вала",
+      "parts": "shaftEnd",
+      "tool": {
+        "revolve": [
+          [
+            "(shaft.diameter - s.dd1) / 2 - tan(30 deg) * 1 mm",
+            "shaftEnd.offset - if(shaftEnd.offset > s.h2 - w / 2, -1, 1) * 1 mm"
+          ],
+          [
+            "shaft.diameter / 2 + 1 mm",
+            "shaftEnd.offset + if(shaftEnd.offset > s.h2 - w / 2, -1, 1) * (s.dd1 / 2 + 1 mm) / tan(30 deg)"
+          ],
+          [
+            "shaft.diameter / 2 + 1 mm",
+            "shaftEnd.offset - if(shaftEnd.offset > s.h2 - w / 2, -1, 1) * 1 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "seal",
+      "type": "part",
+      "title": "Манжета",
+      "table": "$type",
+      "row": "s",
+      "z": "s.h2 - w",
+      "direction": "in"
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 8752-79",
+      "table": "Приложение 2 (посадочное место: расточка, заходная фаска, фаска вала)",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из пакетов библиотеки; углы фасок — по черт. 1 приложения 2"
+    }
+  ]
+}

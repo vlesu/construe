@@ -1,6 +1,6 @@
 {
   "format": "construe-document",
-  "schemaVersion": 3,
+  "schemaVersion": 6,
   "units": {
     "length": "mm",
     "angle": "deg"

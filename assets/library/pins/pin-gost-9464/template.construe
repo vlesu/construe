@@ -1,22 +1,26 @@
 {
   "format": "construe-document",
-  "schemaVersion": 3,
+  "schemaVersion": 8,
   "units": {
     "length": "mm",
     "angle": "deg"
   },
   "counters": {
     "element": 2,
-    "feature": 5,
-    "entity": 15,
-    "constraint": 14,
-    "variable": 5
+    "feature": 10,
+    "entity": 26,
+    "constraint": 25,
+    "variable": 9
   },
   "variables": [
     {"id": "v1", "name": "d", "expr": "10 mm", "comment": "Диаметр меньшего конца"},
     {"id": "v2", "name": "l", "expr": "40 mm", "comment": "Длина штифта"},
     {"id": "v3", "name": "dt", "expr": "6 mm", "comment": "Номинальный диаметр внутренней резьбы"},
-    {"id": "v4", "name": "l1", "expr": "16 mm", "comment": "Глубина отверстия под резьбу"}
+    {"id": "v4", "name": "d2", "expr": "6.4 mm", "comment": "Диаметр заходной части отверстия"},
+    {"id": "v5", "name": "l1", "expr": "16 mm", "comment": "Глубина отверстия под резьбу"},
+    {"id": "v6", "name": "l2", "expr": "10 mm", "comment": "Длина резьбы"},
+    {"id": "v7", "name": "l3", "expr": "1.2 mm", "comment": "Глубина заходной части отверстия"},
+    {"id": "v8", "name": "c", "expr": "1.6 mm", "comment": "Фаска меньшего торца"}
   ],
   "elements": [
     {
@@ -83,23 +87,70 @@
           "name": "Эскиз2",
           "suppressed": false,
           "plane": {
-            "datum": "plane:top"
+            "datum": "plane:front"
           },
           "entities": [
-            {"id": "e13", "type": "point", "x": 0, "y": 0},
-            {"id": "e14", "type": "circle", "center": "e13", "r": 3}
+            {"id": "e13", "type": "point", "x": 3.4, "y": 40},
+            {"id": "e14", "type": "point", "x": 5.015999200059995, "y": 38.4000799940005},
+            {"id": "e15", "type": "line", "p1": "e13", "p2": "e14"},
+            {"id": "e16", "type": "point", "x": 5.015999200059995, "y": 38.4000799940005},
+            {"id": "e17", "type": "point", "x": 6.6, "y": 40},
+            {"id": "e18", "type": "line", "p1": "e16", "p2": "e17"},
+            {"id": "e19", "type": "point", "x": 6.6, "y": 40},
+            {"id": "e20", "type": "point", "x": 3.4, "y": 40},
+            {"id": "e21", "type": "line", "p1": "e19", "p2": "e20"}
           ],
           "constraints": [
-            {"id": "c12", "type": "coincident", "refs": ["e13", "origin"]},
-            {"id": "c13", "type": "diameter", "refs": ["e14"], "value": "dt", "driving": true}
+            {"id": "c12", "type": "coincident", "refs": ["e14", "e16"]},
+            {"id": "c13", "type": "coincident", "refs": ["e17", "e19"]},
+            {"id": "c14", "type": "coincident", "refs": ["e20", "e13"]},
+            {"id": "c15", "type": "distanceX", "refs": ["origin", "e13"], "value": "(d / 2) - (c)", "driving": true},
+            {"id": "c16", "type": "distanceY", "refs": ["origin", "e13"], "value": "l", "driving": true},
+            {"id": "c17", "type": "distanceX", "refs": ["origin", "e16"], "value": "(d / 2) + (c * 0.009999500037496876)", "driving": true},
+            {"id": "c18", "type": "distanceY", "refs": ["origin", "e16"], "value": "(l) - (c * 0.9999500037496876)", "driving": true},
+            {"id": "c19", "type": "distanceX", "refs": ["origin", "e19"], "value": "(d / 2) + (c)", "driving": true},
+            {"id": "c20", "type": "distanceY", "refs": ["origin", "e19"], "value": "l", "driving": true}
           ]
         },
         {
           "id": "f4",
+          "type": "revolve",
+          "name": "Вырез вращением1",
+          "suppressed": false,
+          "sketch": "f3",
+          "profiles": "all",
+          "axis": {
+            "datum": "axis:y"
+          },
+          "angle": {
+            "type": "full"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f5",
+          "type": "sketch",
+          "name": "Эскиз3",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e22", "type": "point", "x": 0, "y": 0},
+            {"id": "e23", "type": "circle", "center": "e22", "r": 3}
+          ],
+          "constraints": [
+            {"id": "c21", "type": "coincident", "refs": ["e22", "origin"]},
+            {"id": "c22", "type": "diameter", "refs": ["e23"], "value": "dt", "driving": true}
+          ]
+        },
+        {
+          "id": "f6",
           "type": "extrude",
           "name": "Вырез1",
           "suppressed": false,
-          "sketch": "f3",
+          "sketch": "f5",
           "profiles": "all",
           "direction": "normal",
           "end": {
@@ -108,6 +159,71 @@
           },
           "operation": "cut",
           "targets": "all"
+        },
+        {
+          "id": "f7",
+          "type": "sketch",
+          "name": "Эскиз4",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:top"
+          },
+          "entities": [
+            {"id": "e24", "type": "point", "x": 0, "y": 0},
+            {"id": "e25", "type": "circle", "center": "e24", "r": 3.2}
+          ],
+          "constraints": [
+            {"id": "c23", "type": "coincident", "refs": ["e24", "origin"]},
+            {"id": "c24", "type": "diameter", "refs": ["e25"], "value": "d2", "driving": true}
+          ]
+        },
+        {
+          "id": "f8",
+          "type": "extrude",
+          "name": "Вырез2",
+          "suppressed": false,
+          "sketch": "f7",
+          "profiles": "all",
+          "direction": "normal",
+          "end": {
+            "type": "blind",
+            "depth": "l3"
+          },
+          "operation": "cut",
+          "targets": "all"
+        },
+        {
+          "id": "f9",
+          "type": "thread",
+          "name": "Резьба1",
+          "suppressed": false,
+          "refHints": {
+            "f6.side(e23)": {
+              "kind": "face",
+              "type": "cylinder",
+              "point": [
+                0,
+                8.600000000000001,
+                0
+              ],
+              "measure": 278.973427639,
+              "origin": [
+                0,
+                0,
+                0
+              ],
+              "dir": [
+                0,
+                1,
+                0
+              ],
+              "radius": 3
+            }
+          },
+          "face": "f6.side(e23)",
+          "diameter": "dt",
+          "length": "l2 - l3",
+          "reverse": true
         }
       ]
     }

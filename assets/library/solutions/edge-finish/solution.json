@@ -1,0 +1,257 @@
+{
+  "format": "construe-solution",
+  "formatVersion": 2,
+  "id": "edge-finish",
+  "title": "Радиус или фаска на торце",
+  "description": "Скругление или фаска 45° кромки торца вала по ГОСТ 10948: размер — рекомендуемый по диаметру или из рядов радиусов и фасок стандарта (solutions.md §12.4).",
+  "section": [
+    "Элементы деталей"
+  ],
+  "inputs": [
+    {
+      "id": "shaft",
+      "type": "cylinder",
+      "title": "Вал"
+    },
+    {
+      "id": "face",
+      "type": "face",
+      "title": "Торец"
+    }
+  ],
+  "frame": {
+    "face": "face",
+    "axis": "shaft"
+  },
+  "choices": [
+    {
+      "id": "kind",
+      "title": "Кромка",
+      "type": "list",
+      "options": [
+        "chamfer",
+        "radius"
+      ],
+      "labels": [
+        "Фаска",
+        "Радиус"
+      ],
+      "default": "chamfer"
+    },
+    {
+      "id": "auto",
+      "title": "Рекомендуемый размер",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "id": "size",
+      "title": "Размер, мм",
+      "type": "value",
+      "from": {
+        "table": "series",
+        "column": "v"
+      },
+      "label": "{value}",
+      "default": "1 mm",
+      "auto": {
+        "choice": "auto",
+        "row": "s"
+      }
+    }
+  ],
+  "tables": [
+    {
+      "id": "series",
+      "title": "ГОСТ 10948, ряды радиусов и фасок",
+      "file": "series-10948.csv"
+    },
+    {
+      "id": "bydiameter",
+      "title": "Радиусы и фаски по диаметру",
+      "file": "bydiameter-10948.csv"
+    }
+  ],
+  "rules": [
+    {
+      "select": "rec",
+      "table": "bydiameter",
+      "where": [
+        [
+          "dmin",
+          "<",
+          "shaft.diameter"
+        ],
+        [
+          "dmax",
+          ">=",
+          "shaft.diameter"
+        ]
+      ],
+      "nearest": true
+    },
+    {
+      "select": "s",
+      "table": "series",
+      "where": [
+        [
+          "v",
+          "=",
+          "rec.c"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "auto",
+          "=",
+          true
+        ],
+        [
+          "kind",
+          "=",
+          "chamfer"
+        ]
+      ]
+    },
+    {
+      "select": "s",
+      "table": "series",
+      "where": [
+        [
+          "v",
+          "=",
+          "rec.r"
+        ]
+      ],
+      "nearest": true,
+      "when": [
+        [
+          "auto",
+          "=",
+          true
+        ],
+        [
+          "kind",
+          "=",
+          "radius"
+        ]
+      ]
+    },
+    {
+      "select": "s",
+      "table": "series",
+      "where": [
+        [
+          "v",
+          "=",
+          "size"
+        ]
+      ],
+      "when": [
+        [
+          "auto",
+          "=",
+          false
+        ]
+      ]
+    },
+    {
+      "let": "v",
+      "expr": "s.v"
+    },
+    {
+      "let": "R",
+      "expr": "shaft.diameter / 2"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "chamfer",
+      "type": "cut",
+      "title": "Фаска",
+      "parts": "shaft",
+      "when": [
+        [
+          "kind",
+          "=",
+          "chamfer"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "R - v - 1 mm",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "v"
+          ],
+          [
+            "R",
+            "v"
+          ],
+          [
+            "R - v",
+            "0 mm"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "radius",
+      "type": "cut",
+      "title": "Скругление",
+      "parts": "shaft",
+      "when": [
+        [
+          "kind",
+          "=",
+          "radius"
+        ]
+      ],
+      "tool": {
+        "revolve": [
+          [
+            "R - v",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "-1 mm"
+          ],
+          [
+            "R + 1 mm",
+            "v"
+          ],
+          [
+            "R",
+            "v"
+          ],
+          {
+            "to": [
+              "R - v",
+              "0 mm"
+            ],
+            "through": [
+              "R - v + v * sqrt(0.5)",
+              "v - v * sqrt(0.5)"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "source": [
+    {
+      "standard": "ГОСТ 10948-64",
+      "table": "Ряды радиусов и фасок — series-10948.csv; радиусы и фаски по диаметру — bydiameter-10948.csv",
+      "note": "обозначения стандарта в названиях таблиц и вариантов; размеры — только из своих таблиц и hole-tables.json"
+    }
+  ]
+}

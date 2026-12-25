@@ -1,111 +1,101 @@
-// Sketch data as stored in the document (spec/sketch.md §2, spec/document.md §2.7).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
+#include "sketch/sketch_export.h"
+
+#include "base_geom/spline.h"
 #include "font/font.h"
+#include "sketch/constraint.h"
+#include "sketch/projection.h"
 
 #include <array>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace construe::sketch {
 
-// Half-length of a sketch axis projection (source "sketch:x" / "sketch:y", sketch.md §2.5), mm.
 inline constexpr double SKETCH_AXIS_HALF = 1000.0;
 
-// Ellipse — S4-SKT-004, EllipseArc — S4-SKT-007, Bezier, BSpline — S4A-SPL-001
 enum class EntityType { Point, Line, Circle, Arc, Projected, Text, Ellipse, EllipseArc, Bezier, BSpline };
-// Ellipse or ellipse arc (shape fields rx, ry, angle; §2.1).
 inline bool isEllipseType(EntityType t) { return t == EntityType::Ellipse || t == EntityType::EllipseArc; }
-// Bezier curve or B-spline / NURBS (fields poles, weights; B-spline — degree, knots, mults, periodic; §2.1, §2.7).
 inline bool isSplineType(EntityType t) { return t == EntityType::Bezier || t == EntityType::BSpline; }
 
-// Implicit body targets of a sketch projection (sketch.md §2.5 «Силуэты и экстремумы» ("Silhouettes and extrema"), FX8-SK-002): the source is
-// "<kind>:<face name>"; kinds — silhouette lines of a cylinder / cone ("silhouette+", "silhouette-": side of the axis)
-// and extreme points of a meridian of a surface of revolution ("extreme+far", "extreme-far", "extreme+near",
-// "extreme-near"). Also "pierce:<ref>". projectionSourceRef — the referenced name (or the source itself).
 inline const char* const PROJECTION_SOURCE_PREFIXES[] = {"pierce:", "silhouette+:", "silhouette-:", "extreme+far:", "extreme-far:",
                                                          "extreme+near:", "extreme-near:"};
-inline std::string projectionSourceRef(const std::string& source) {
-    for (const char* p : PROJECTION_SOURCE_PREFIXES)
-        if (source.rfind(p, 0) == 0) return source.substr(std::char_traits<char>::length(p));
-    return source;
-}
-inline bool isSilhouetteSource(const std::string& s) { return s.rfind("silhouette+:", 0) == 0 || s.rfind("silhouette-:", 0) == 0; }
-inline bool isExtremeSource(const std::string& s) {
-    for (const char* p : {"extreme+far:", "extreme-far:", "extreme+near:", "extreme-near:"})
-        if (s.rfind(p, 0) == 0) return true;
-    return false;
-}
-// Projection of a reference axis feature onto the sketch plane: "refaxis:<axis feature ID>" (sketch.md §2.5, FX9-SK-001).
+inline constexpr const char AXISOF_SOURCE_PREFIX[] = "axisof:";
+CONSTRUE_SKETCH_API bool isAxisOfSource(const std::string& s);
+CONSTRUE_SKETCH_API std::string projectionSourceRef(const std::string& source);
+CONSTRUE_SKETCH_API bool isSilhouetteSource(const std::string& s);
+CONSTRUE_SKETCH_API bool isExtremeSource(const std::string& s);
 inline constexpr const char REFAXIS_SOURCE_PREFIX[] = "refaxis:";
-inline bool isRefAxisSource(const std::string& s) { return s.size() > 8 && s.rfind(REFAXIS_SOURCE_PREFIX, 0) == 0; }
-inline std::string refAxisFeature(const std::string& s) { return isRefAxisSource(s) ? s.substr(8) : std::string(); }
-
-// Number of code points of a UTF-8 string (text style fragments index code points, FX8-SK-007).
-inline int codePointCount(const std::string& s) {
-    int n = 0;
-    for (unsigned char c : s) n += (c & 0xC0) != 0x80;
-    return n;
+CONSTRUE_SKETCH_API bool isRefAxisSource(const std::string& s);
+CONSTRUE_SKETCH_API std::string refAxisFeature(const std::string& s);
+inline constexpr const char REFPOINT_SOURCE_PREFIX[] = "refpoint:";
+CONSTRUE_SKETCH_API bool isRefPointSource(const std::string& s);
+CONSTRUE_SKETCH_API std::string refPointFeature(const std::string& s);
+CONSTRUE_SKETCH_API bool isAxisProjectionSource(const std::string& s);
+inline constexpr const char CURVE_SOURCE_PREFIX[] = "curve:";
+CONSTRUE_SKETCH_API bool isSketchCurveSource(const std::string& s);
+inline bool isProjectableSketchEntity(EntityType t) {
+    return t == EntityType::Line || t == EntityType::Arc || t == EntityType::Circle || t == EntityType::Point;
 }
+CONSTRUE_SKETCH_API std::pair<std::string, std::string> sketchCurveRef(const std::string& s);
+
+CONSTRUE_SKETCH_API int codePointCount(const std::string& s);
+
+struct FormulaDef {
+    std::string curve;
+    std::string param = "t";
+    std::string from, to, x, y;
+    std::optional<std::string> tolerance;
+    std::optional<std::array<double, 6>> transform;
+    bool operator==(const FormulaDef&) const = default;
+};
 
 struct Entity {
     std::string id;
     EntityType type = EntityType::Point;
-    double x = 0, y = 0;                  // point
-    std::string p1, p2;                   // line
-    std::string center;                   // circle, arc, ellipse; text — anchor point (file key: anchor, sketch.md §2.1)
-    double r = 0;                         // circle
-    double rx = 0, ry = 0;                // ellipse: semi-axes along its own axis (angle) and across it (S4-SKT-004)
-    std::string start, end;               // arc, ellipse arc (S4-SKT-007)
-    std::string source;                   // projected (1б)
-    std::string text, font;               // text (S2-SK-013)
-    double height = 0, angle = 0;         // text: cap height (mm), rotation (rad); ellipse: rx axis rotation (rad)
-    std::vector<font::StyleSpan> styles;  // text: bold / italic / underline fragments (file key: styles, FX8-SK-007)
-    std::vector<std::string> poles;       // bezier, bspline: control point IDs (S4A-SPL-001)
-    std::vector<double> weights;          // bezier, bspline: pole weights (empty — all 1)
-    int degree = 0;                       // bspline
-    std::vector<double> knots;            // bspline: distinct knots, ascending
-    std::vector<int> mults;               // bspline: knot multiplicities
-    bool periodic = false;                // bspline: closed periodic curve
+    double x = 0, y = 0;
+    std::string p1, p2;
+    std::string center;
+    double r = 0;
+    double rx = 0, ry = 0;
+    std::string start, end;
+    std::string source;
+    std::string text, font;
+    double height = 0, angle = 0;
+    std::vector<font::StyleSpan> styles;
+    bool kerning = false;
+    std::string align;
+    bool styleFiles = false;
+    bool exactCurves = false;
+    int fallbackFonts = 0;
+    bool ligatures = false;
+    std::string path;
+    std::vector<std::string> poles;
+    std::vector<double> weights;
+    int degree = 0;
+    std::vector<double> knots;
+    std::vector<int> mults;
+    bool periodic = false;
+    std::optional<FormulaDef> formula;
     bool construction = false;
 };
 
-// Solution branch in storage form (spec/solver.md §4.2.20).
-struct Branch {
-    enum class Kind { Side, Contact, Angle };
-    Kind kind = Kind::Side;
-    int side = 1;
-    std::string contact = "External";  // External | Internal1 | Internal2
-    int sign = 1;
-    bool supplementary = false;
-    bool operator==(const Branch&) const = default;
-};
+CONSTRUE_SKETCH_API std::vector<font::FontPtr> textFallbackFonts(const Entity& e);
 
-struct Constraint {
-    std::string id;
-    std::string type;                     // type name from spec/sketch.md §2.2
-    std::vector<std::string> refs;        // entity IDs or "origin"
-    std::vector<double> target;           // fix
-    std::optional<std::array<double, 2>> vector;  // translate: copy offset, mm (§2.2, S4-SKT-001)
-    std::optional<double> rotation;               // rotate: copy rotation angle, rad (in the file — angle; S4-SKT-002)
-    std::optional<std::string> value;     // dimensions: expression
-    std::optional<bool> driving;          // dimensions
-    std::optional<std::string> arc;       // distance to a circle/arc: "near" | "far" (§2.2)
-    bool diametral = false;               // point–segment distance: the value is twice the distance (Ø, S2-SK-003)
-    std::optional<Branch> branch;
-    // Dimension label: offset of the label center from the dimension anchor, mm (sketch.md §2.2 «labelOffset»,
-    // FX8-SK-004) — the label moves with its points.
-    std::optional<std::array<double, 2>> labelOffset;
-    bool automatic = false;  // "auto": created by a hint while drawing, yields to explicit ones (S1-SK-016)
-    // "yielded" (dimensions only): auto constraints removed when the dimension was placed; restored when the
-    // dimension is deleted (spec/sketch.md §2.2, core-api §4.6, FX4-SK-003). Does not affect the solution.
-    std::vector<Constraint> yielded;
-};
+CONSTRUE_SKETCH_API font::LayoutOptions textLayoutOptions(const Entity& e);
 
-// Parameter value of a linked group (§2.6.1): number, expression string or flag.
+CONSTRUE_SKETCH_API bool isTextAlign(const std::string& a);
+
 struct GroupParam {
     enum class Kind { Number, Text, Flag };
     Kind kind = Kind::Text;
@@ -120,93 +110,73 @@ struct GroupParam {
 
 struct GroupMember {
     std::string role;
-    std::string id;  // entity or constraint ID
+    std::string id;
     bool operator==(const GroupMember&) const = default;
 };
 
-// Linked sketch group (spec/sketch.md §2.6): pattern, primitive.
-struct Group {
-    std::string id;    // g<N>
-    std::string type;  // linearPattern | circularPattern | (primitives S4-SKT-003)
+struct CONSTRUE_SKETCH_API Group {
+    std::string id;
+    std::string type;
     std::vector<std::string> sources;
     std::map<std::string, GroupParam> params;
     std::vector<GroupMember> members;
     bool operator==(const Group&) const = default;
 
-    const GroupMember* member(const std::string& role) const {
-        for (const auto& m : members)
-            if (m.role == role) return &m;
-        return nullptr;
-    }
-    bool hasMember(const std::string& objectId) const {
-        for (const auto& m : members)
-            if (m.id == objectId) return true;
-        return false;
-    }
+    const GroupMember* member(const std::string& role) const;
+    bool hasMember(const std::string& objectId) const;
 };
 
 struct Plane {
-    std::string datum;  // plane:front | plane:top | plane:right
-    std::string face;   // 1б: stable face name
-    std::string feature;  // reference plane — ID of a plane feature (document.md §2.7, S2-REF-005)
-    std::optional<std::array<double, 9>> frame;  // explicit frame: origin, x, y (document.md §2.7, S2-ASM-011)
+    std::string datum;
+    std::string face;
+    std::string feature;
+    std::optional<std::array<double, 9>> frame;
+    std::string csys;
+    std::string csysPlane;
+    bool sheetFlat = false;
     bool onFace() const { return !face.empty(); }
     bool onFeature() const { return !feature.empty(); }
+    bool onCsys() const { return !csys.empty(); }
 };
 
-// Geometry of a projected entity (spec/sketch.md §2.5), in sketch local coordinates. Not saved to the document.
-struct Projection {
-    enum class Kind { Point, Line, Arc, Circle };
-    Kind kind = Kind::Point;
-    double px = 0, py = 0;                      // Point
-    double x1 = 0, y1 = 0, x2 = 0, y2 = 0;      // Line
-    double cx = 0, cy = 0, r = 0;               // Arc, Circle
-    double sx = 0, sy = 0, ex = 0, ey = 0;      // Arc: counterclockwise from start to end
+inline constexpr double UNDERLAY_DEFAULT_OPACITY = 0.5;
+inline constexpr size_t UNDERLAY_MAX_BYTES = 32u << 20;
+inline constexpr size_t UNDERLAY_WARN_BYTES = 2u << 20;
+struct Underlay {
+    std::string bytes;
+    std::string mime;
+    double x = 0, y = 0;
+    double width = 0;
+    double opacity = UNDERLAY_DEFAULT_OPACITY;
+    bool visible = true;
 };
+CONSTRUE_SKETCH_API bool underlayBytesMatch(const std::string& mime, const std::string& bytes);
 
-struct SketchData {
+struct CONSTRUE_SKETCH_API SketchData {
     Plane plane;
     std::vector<Entity> entities;
     std::vector<Constraint> constraints;
-    std::map<std::string, Projection> projections;  // projected entity ID → geometry (§2.5)
-    std::vector<Group> groups;                      // linked groups (§2.6)
-    std::vector<std::string> weakAnchors;           // weak dimension anchor points chosen by the user, by priority (§4.4, S4-WEAK-006)
+    std::map<std::string, Projection> projections;
+    std::vector<Group> groups;
+    std::vector<std::string> weakAnchors;
+    std::vector<std::string> weakChains;
+    std::shared_ptr<const Underlay> underlay;
 
-    const Entity* findEntity(const std::string& id) const {
-        for (const auto& e : entities)
-            if (e.id == id) return &e;
-        return nullptr;
-    }
-    const Constraint* findConstraint(const std::string& id) const {
-        for (const auto& c : constraints)
-            if (c.id == id) return &c;
-        return nullptr;
-    }
-    const Group* findGroup(const std::string& id) const {
-        for (const auto& g : groups)
-            if (g.id == id) return &g;
-        return nullptr;
-    }
-    // Group whose member the entity or constraint is (§2.6.1); nullptr — not a member.
-    const Group* groupOfMember(const std::string& id) const {
-        for (const auto& g : groups)
-            if (g.hasMember(id)) return &g;
-        return nullptr;
-    }
+    const Entity* findEntity(const std::string& id) const;
+    const Constraint* findConstraint(const std::string& id) const;
+    const Group* findGroup(const std::string& id) const;
+    const Group* groupOfMember(const std::string& id) const;
 };
 
-const char* entityTypeName(EntityType t);
-// Open spline ends — its first and last poles (§2.7.1); none for a periodic spline or another entity.
-std::vector<std::string> splineEnds(const Entity& e);
-bool isDimensionType(const std::string& type);
-// Angle dimension (value is an angle, unit is the document angular unit): angle, arcAngle (S2-SK-005).
-bool isAngleDimension(const std::string& t);
-// Dimensionless dimension (value — a number without unit): weight of a spline pole (S4A-SPL-002).
-bool isNumberDimension(const std::string& t);
-// Points owned by curves (ends, centers, poles, text anchors); the other points are standalone (§2.1, FX9-SK-007).
-std::set<std::string> ownedPoints(const SketchData& sketch);
-// Hole candidate points (regen.md §4.13 item 1, FX1-FEAT-002): standalone points and ends of construction segments
-// and arcs, by compareIds; coincident positions are merged by the caller.
-std::vector<std::string> holePointCandidates(const SketchData& sketch);
+CONSTRUE_SKETCH_API const char* entityTypeName(EntityType t);
+CONSTRUE_SKETCH_API std::vector<std::string> splineEnds(const Entity& e);
+inline bool isFormulaCurve(const Entity& e) { return e.type == EntityType::BSpline && e.formula.has_value(); }
+CONSTRUE_SKETCH_API std::set<std::string> formulaPoles(const SketchData& sketch, bool innerOnly = false);
+CONSTRUE_SKETCH_API const Entity* formulaCurveOfPole(const SketchData& sketch, const std::string& pointId);
+CONSTRUE_SKETCH_API bool isDimensionType(const std::string& type);
+CONSTRUE_SKETCH_API bool isAngleDimension(const std::string& t);
+CONSTRUE_SKETCH_API bool isNumberDimension(const std::string& t);
+CONSTRUE_SKETCH_API std::set<std::string> ownedPoints(const SketchData& sketch);
+CONSTRUE_SKETCH_API std::vector<std::string> holePointCandidates(const SketchData& sketch);
 
-}  // namespace construe::sketch
+}

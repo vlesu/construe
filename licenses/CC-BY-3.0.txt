@@ -1,0 +1,11 @@
+Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+
+The FreeCAD material card "PLA-Generic" (Standard/Thermoplast/PLA-Generic.FCMat, author Uwe Stöhr), whose UUID, name
+and numeric values are used in src/fcstd/freecad-materials.json, is licensed under the Creative Commons
+Attribution 3.0 Unported License.
+
+The legal code of the license: https://creativecommons.org/licenses/by/3.0/legalcode
+(section 4(a) of the license allows including the Uniform Resource Identifier of the license instead of its copy).
+
+Changes: the values are converted to the units of this program; the color and the hatch of the material are this
+program's own.

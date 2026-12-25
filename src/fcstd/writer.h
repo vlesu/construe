@@ -1,9 +1,13 @@
-// Writing FreeCAD .FCStd containers (spec/fcstd.md §12а): objects with properties → Document.xml, GuiDocument.xml and
-// the zip with BRep parts. Deterministic: fixed number notation, no time stamps, parts in a fixed order.
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #pragma once
 
-#include "base/math.h"
+#include "base_geom/math.h"
+#include "fcstd/fcstd_export.h"
 
+#include <cstdint>
 #include <map>
 #include <optional>
 #include <string>
@@ -12,78 +16,65 @@
 
 namespace construe::fcstd::write {
 
-// Number in the notation of Document.xml: fixed point, 16 decimals (as FreeCAD writes), −0 → 0; locale-independent.
-std::string num(double v);
-// XML attribute value with entities (& < > " and control characters).
-std::string attr(const std::string& s);
+CONSTRUE_FCSTD_API std::string num(double v);
+CONSTRUE_FCSTD_API std::string attr(const std::string& s);
 
-// Property of an object: name, FreeCAD type and the XML of its value (children of <Property>).
 struct Prop {
     std::string name, type, xml;
-    std::string group;  // non-empty — a dynamic property (Python features): written with group/doc/attr/ro/hide
+    std::string group;
 };
-// The property as a dynamic one of group `group` (spec/fcstd.md §7а.1).
-Prop dynamic(Prop p, const std::string& group);
+CONSTRUE_FCSTD_API Prop dynamic(Prop p, const std::string& group);
 
-Prop string(const std::string& name, const std::string& value, const std::string& type = "App::PropertyString");
-Prop boolean(const std::string& name, bool value);
-Prop integer(const std::string& name, long long value, const std::string& type = "App::PropertyInteger");
-Prop real(const std::string& name, double value, const std::string& type = "App::PropertyFloat");
-// Enumeration: index; `items` — the item list written as CustomEnumList (empty — the list of the object type is used).
-Prop enumeration(const std::string& name, int index, const std::vector<std::string>& items = {});
-Prop link(const std::string& name, const std::string& object, const std::string& type = "App::PropertyLink");
-Prop linkList(const std::string& name, const std::vector<std::string>& objects, const std::string& type = "App::PropertyLinkList");
-Prop linkSub(const std::string& name, const std::string& object, const std::vector<std::string>& subs);
-// LinkSubList: (object, sub) pairs in order; an empty sub writes sub="".
-Prop linkSubList(const std::string& name, const std::vector<std::pair<std::string, std::string>>& items);
+CONSTRUE_FCSTD_API Prop string(const std::string& name, const std::string& value, const std::string& type = "App::PropertyString");
+CONSTRUE_FCSTD_API Prop boolean(const std::string& name, bool value);
+CONSTRUE_FCSTD_API Prop integer(const std::string& name, long long value, const std::string& type = "App::PropertyInteger");
+CONSTRUE_FCSTD_API Prop real(const std::string& name, double value, const std::string& type = "App::PropertyFloat");
+CONSTRUE_FCSTD_API Prop enumeration(const std::string& name, int index, const std::vector<std::string>& items = {});
+CONSTRUE_FCSTD_API Prop link(const std::string& name, const std::string& object, const std::string& type = "App::PropertyLink");
+CONSTRUE_FCSTD_API Prop linkList(const std::string& name, const std::vector<std::string>& objects, const std::string& type = "App::PropertyLinkList");
+CONSTRUE_FCSTD_API Prop linkSub(const std::string& name, const std::string& object, const std::vector<std::string>& subs);
+CONSTRUE_FCSTD_API Prop linkSubList(const std::string& name, const std::vector<std::pair<std::string, std::string>>& items);
+struct LinkSubItem {
+    std::string object, sub, shadow;
+};
+CONSTRUE_FCSTD_API Prop linkSubItems(const std::string& name, const std::vector<LinkSubItem>& items);
+CONSTRUE_FCSTD_API std::string tagToken(const std::string& object);
 
-// Placement: position and rotation (quaternion x, y, z, w — Q0..Q3).
 struct Placement {
     Vec3 base = Vec3::Zero();
-    Eigen::Quaterniond rotation = Eigen::Quaterniond::Identity();
+    Quat rotation = Quat::Identity();
 };
-// Placement of a frame: origin, axes x, y (z = x × y); the axes must be orthonormal.
-Placement frame(const Point3& origin, const Vec3& x, const Vec3& y);
-Prop placement(const std::string& name, const Placement& p, const std::string& type = "App::PropertyPlacement");
-Prop vector(const std::string& name, const Vec3& v);
-// Shape stored in zip part `file` (empty — no shape).
-Prop shape(const std::string& name, const std::string& file);
-// Expression engine: (path, FreeCAD expression) in order.
-Prop expressions(const std::vector<std::pair<std::string, std::string>>& items);
-// Spreadsheet cells: (address, content, alias) in order.
+CONSTRUE_FCSTD_API Placement frame(const Point3& origin, const Vec3& x, const Vec3& y);
+CONSTRUE_FCSTD_API Prop placement(const std::string& name, const Placement& p, const std::string& type = "App::PropertyPlacement");
+CONSTRUE_FCSTD_API Prop vector(const std::string& name, const Vec3& v);
+CONSTRUE_FCSTD_API Prop shape(const std::string& name, const std::string& file);
+CONSTRUE_FCSTD_API Prop expressions(const std::vector<std::pair<std::string, std::string>>& items);
 struct Cell {
     std::string address, content, alias;
 };
-Prop cells(const std::vector<Cell>& list);
-// Raw property (geometry and constraint lists of sketches).
-Prop raw(const std::string& name, const std::string& type, const std::string& xml);
-// Float list stored in zip part `file` (App::PropertyFloatList) and the bytes of that part.
-Prop floatList(const std::string& name, const std::string& file);
-std::string floatListBytes(const std::vector<double>& values);
+CONSTRUE_FCSTD_API Prop cells(const std::vector<Cell>& list);
+CONSTRUE_FCSTD_API Prop raw(const std::string& name, const std::string& type, const std::string& xml);
+CONSTRUE_FCSTD_API Prop floatList(const std::string& name, const std::string& file);
+CONSTRUE_FCSTD_API std::string floatListBytes(const std::vector<double>& values);
 
 struct Object {
     std::string name, type;
-    std::vector<std::string> extensions;  // extension types (<Extensions>)
+    std::vector<std::string> extensions;
     std::vector<Prop> props;
-    bool visible = false;  // Visibility (Document.xml and GuiDocument.xml)
+    bool visible = false;
+    std::vector<uint32_t> colors;
+    std::optional<uint32_t> linkColor;
 };
 
-// Unique FreeCAD object names: base, base001, base002, … (the scheme FreeCAD uses).
-class Names {
-public:
+struct CONSTRUE_FCSTD_API Names {
+    std::map<std::string, int> used;
     std::string take(const std::string& base);
-    bool taken(const std::string& name) const { return used_.count(name) > 0; }
-
-private:
-    std::map<std::string, int> used_;
+    bool taken(const std::string& name) const;
 };
 
-// Document.xml (spec/fcstd.md §12а.2): document label, objects in order.
-std::string documentXml(const std::string& label, const std::vector<Object>& objects);
-// GuiDocument.xml: visibility of every object.
-std::string guiDocumentXml(const std::vector<Object>& objects);
-// The .FCStd container: Document.xml, GuiDocument.xml, then the parts (shapes, float lists) in the order objects refer
-// to them (stored zip, fixed dates).
-std::string container(const std::vector<Object>& objects, const std::string& label, const std::map<std::string, std::string>& parts);
+CONSTRUE_FCSTD_API std::string resolveTags(const std::string& xml, const std::vector<Object>& objects);
+CONSTRUE_FCSTD_API std::string documentXml(const std::string& label, const std::vector<Object>& objects);
+CONSTRUE_FCSTD_API std::string guiDocumentXml(const std::vector<Object>& objects);
+CONSTRUE_FCSTD_API std::string container(const std::vector<Object>& objects, const std::string& label, const std::map<std::string, std::string>& parts);
 
-}  // namespace construe::fcstd::write
+}

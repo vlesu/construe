@@ -1,0 +1,19 @@
+name,bmin,bmax,A1,a,as,r,rs
+0-10,0 mm,10 mm,1 mm,0.5 mm,0.25 mm,0.4 mm,0.2 mm
+10-15,10 mm,15 mm,1.5 mm,0.5 mm,0.25 mm,0.4 mm,0.2 mm
+15-20,15 mm,20 mm,2 mm,0.5 mm,0.25 mm,0.4 mm,0.2 mm
+20-25,20 mm,25 mm,2.5 mm,0.5 mm,0.25 mm,0.4 mm,0.2 mm
+25-30,25 mm,30 mm,2.5 mm,0.5 mm,0.25 mm,0.4 mm,0.2 mm
+30-35,30 mm,35 mm,2.5 mm,0.5 mm,0.25 mm,0.4 mm,0.2 mm
+35-40,35 mm,40 mm,3 mm,1 mm,1 mm,1 mm,1 mm
+40-45,40 mm,45 mm,3.5 mm,1 mm,1 mm,1 mm,1 mm
+45-50,45 mm,50 mm,4 mm,1 mm,1 mm,1 mm,1 mm
+50-55,50 mm,55 mm,4.5 mm,2 mm,1 mm,1 mm,1 mm
+55-60,55 mm,60 mm,5 mm,2 mm,1 mm,1 mm,1 mm
+60-65,60 mm,65 mm,5.5 mm,2 mm,1 mm,1 mm,1 mm
+65-70,65 mm,70 mm,5.5 mm,2 mm,1 mm,1 mm,1 mm
+70-75,70 mm,75 mm,5.5 mm,2 mm,1 mm,1 mm,1 mm
+75-80,75 mm,80 mm,6 mm,2 mm,1 mm,1 mm,1 mm
+80-90,80 mm,90 mm,7 mm,3 mm,1.6 mm,1.6 mm,1.6 mm
+90-100,90 mm,100 mm,8 mm,3 mm,1.6 mm,1.6 mm,1.6 mm
+100-120,100 mm,120 mm,9 mm,3 mm,1.6 mm,1.6 mm,1.6 mm

@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://construe.local/schema/solution/1",
+  "title": "construe solution package description (solution.json), formatVersion 1, 2, 3 and 4",
+  "description": "Описание пакета решения библиотеки стандартных способов. Семантика полей, порядок проверок и коды ошибок — docs/product/modules/solutions.md §3, правила и выходы — §6.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "formatVersion", "id", "title", "section", "inputs", "frame", "outputs"],
+  "properties": {
+    "format": { "const": "construe-solution" },
+    "formatVersion": { "enum": [1, 2, 3, 4, 5] },
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$", "maxLength": 128 },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "section": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "standards": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "стандарты решения; мастер показывает решение при включённой системе одного из них (solutions.md §3.1, S6S-GB-023)" },
+    "inputs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/input" } },
+    "frame": {
+      "type": "object", "additionalProperties": false, "required": ["face"],
+      "properties": { "face": { "$ref": "#/$defs/ident" }, "axis": { "$ref": "#/$defs/ident" }, "point": { "$ref": "#/$defs/ident" },
+                      "packEnd": { "$ref": "#/$defs/ident" },
+                      "split": { "$ref": "#/$defs/ident", "description": "версия 3: вход face — грань разъёма, ось X рамки в её плоскости (solutions.md §7.3, Q2-GB-6403-2-SPLIT)" },
+                      "edge": { "$ref": "#/$defs/ident", "description": "версия 3: вход edge — рамка по ребру (solutions.md §7.3, Q2-GB-6403-PLANE)" },
+                      "along": { "$ref": "#/$defs/ident", "description": "версия 4: вход cylinder, ось которого параллельна грани, — рамка вдоль оси: Y по оси в плоскости грани, начало под осью у точки (solutions.md §7.3)" },
+                      "toward": { "$ref": "#/$defs/ident", "description": "версия 4: вход face или point — ось X рамки поперёк оси к нему (solutions.md §7.3)" },
+                      "packEndRequired": { "oneOf": [ { "type": "boolean" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/when" } } ],
+                                           "description": "нужна ли грань конца пакета мастеру у нового соединения: true (по умолчанию), false или условия when, хотя бы одно из которых выполнено (solutions.md §3.2, S6B-FAST-029)" } }
+    },
+    "pack": {
+      "type": "object", "additionalProperties": false, "required": ["probe"],
+      "properties": { "probe": { "$ref": "#/$defs/expr" } }
+    },
+    "choices": { "type": "array", "items": { "$ref": "#/$defs/choice" } },
+    "tables": { "type": "array", "items": { "$ref": "#/$defs/table" } },
+    "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } },
+    "outputs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/output" } },
+    "source": { "type": "array", "items": { "$ref": "#/$defs/source" }, "description": "источник данных пакета (solutions.md §3.1, третьи стороны — docs/legal/third-party.md §6)" }
+  },
+  "$defs": {
+    "source": { "type": "object", "additionalProperties": false, "required": ["standard"], "properties": { "standard": { "type": "string", "minLength": 1 }, "table": { "type": "string", "minLength": 1 }, "note": { "type": "string" } } },
+    "ident": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+    "tableRef": { "type": "string", "pattern": "^\\$?[A-Za-z_][A-Za-z0-9_]*$", "description": "id таблицы или \"$<id выбора-таблицы>\"" },
+    "expr": { "type": "string", "minLength": 1 },
+    "input": {
+      "type": "object", "additionalProperties": false, "required": ["id", "type", "title"],
+      "properties": {
+        "id": { "$ref": "#/$defs/ident" },
+        "type": { "enum": ["face", "cylinder", "point", "edge"] },
+        "title": { "type": "string", "minLength": 1 },
+        "optional": { "type": "boolean" },
+        "face": { "$ref": "#/$defs/ident" }
+      }
+    },
+    "choice": {
+      "type": "object", "additionalProperties": false, "required": ["id", "title", "type"],
+      "properties": {
+        "id": { "$ref": "#/$defs/ident" },
+        "title": { "type": "string", "minLength": 1 },
+        "type": { "enum": ["table", "list", "value", "bool", "length", "number"] },
+        "options": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "labels": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "from": {
+          "type": "object", "additionalProperties": false, "required": ["table", "column"],
+          "properties": { "table": { "$ref": "#/$defs/tableRef" }, "column": { "type": "string", "minLength": 1 } }
+        },
+        "label": { "type": "string", "minLength": 1 },
+        "default": { "description": "строка или булево (solutions.md §3.4); проверяется SOL_BAD_DEFAULT" },
+        "query": {
+          "type": "array", "minItems": 1, "description": "только у table: варианты — элементы библиотеки по виду изделия (solutions.md §3.4а, S6B-SOL-007)",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["kind"],
+            "properties": {
+              "kind": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" } },
+              "columns": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+              "when": { "$ref": "#/$defs/when" }
+            }
+          }
+        },
+        "variants": { "$ref": "#/$defs/ident", "description": "только у bool: id выбора-таблицы — один список «нет» + её варианты (solutions.md §3.4, FX10-WZ-003)" },
+        "auto": {
+          "type": "object", "additionalProperties": false, "required": ["choice", "row"],
+          "properties": { "choice": { "$ref": "#/$defs/ident" }, "row": { "$ref": "#/$defs/ident" } },
+          "description": "только у value: пока выбор-bool choice истинен, значение — ячейка столбца from.column строки правила row (solutions.md §3.4, FX16-FAST-003)"
+        }
+      }
+    },
+    "table": {
+      "type": "object", "additionalProperties": false, "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/ident" },
+        "title": { "type": "string", "minLength": 1 },
+        "library": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+        "file": { "type": "string", "minLength": 1 },
+        "builtin": { "enum": ["holes", "tapDrills"] }
+      }
+    },
+    "when": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "array", "minItems": 3, "maxItems": 3,
+        "description": "[<id выбора>, \"=\" | \"!=\", <строка или булево>] (solutions.md §6.3); элементы проверяются SOL_DESCRIPTION_SCHEMA"
+      }
+    },
+    "rule": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "let": { "$ref": "#/$defs/ident" },
+        "expr": { "$ref": "#/$defs/expr" },
+        "select": { "$ref": "#/$defs/ident" },
+        "table": { "$ref": "#/$defs/tableRef" },
+        "where": {
+          "type": "array",
+          "items": {
+            "type": "array", "minItems": 3, "maxItems": 3,
+            "items": { "type": "string", "minLength": 1 },
+            "description": "[<столбец>, \"=\" | \"!=\" | \"<\" | \"<=\" | \">\" | \">=\", <выражение>] или [<столбец>, \"contains\", <текст>] (solutions.md §6.3)"
+          }
+        },
+        "order": {
+          "type": "array", "minItems": 2, "maxItems": 2,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "[<столбец>, \"asc\" | \"desc\"]"
+        },
+        "nearest": { "type": "boolean", "description": "только у select с where: нет строки — ближайшая по последнему условию и предупреждение SOL_NEAREST_ROW (solutions.md §6.3, FX16-FAST-003)" },
+        "check": { "enum": ["boltNut", "range"], "description": "boltNut — проверка пары «крепёж — гайка»: класс прочности и размер под ключ (solutions.md §6.3, SPD-SOLUTIONS-005); range — значение в пределах (версия 3, Q2-GB-6403-PLANE)" },
+        "value": { "$ref": "#/$defs/expr" },
+        "min": { "$ref": "#/$defs/expr" },
+        "max": { "$ref": "#/$defs/expr" },
+        "fastener": { "$ref": "#/$defs/ident" },
+        "nut": { "$ref": "#/$defs/ident" },
+        "when": { "$ref": "#/$defs/when" }
+      }
+    },
+    "point2": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/expr" } },
+    "vertex": {
+      "description": "вершина профиля [a, b] или дуга {to, through} — ребро от предыдущей вершины к to через through (версия 2; solutions.md §6.5, S6B-SOL-002)",
+      "oneOf": [
+        { "$ref": "#/$defs/point2" },
+        {
+          "type": "object", "additionalProperties": false, "required": ["to", "through"],
+          "properties": { "to": { "$ref": "#/$defs/point2" }, "through": { "$ref": "#/$defs/point2" } }
+        }
+      ]
+    },
+    "tool": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "revolve": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/vertex" } },
+        "revolveAxis": {
+          "description": "тело вращения revolve вокруг оси вдоль X, Y или Z рамки через точку center: профиль в рамке оси, как у диска (версия 4)",
+          "type": "object", "additionalProperties": false, "required": ["center", "axis"],
+          "properties": { "center": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/expr" } }, "axis": { "enum": ["x", "y", "z"] } }
+        },
+        "box": {
+          "type": "object", "additionalProperties": false, "required": ["x", "y", "z"],
+          "properties": { "x": { "$ref": "#/$defs/point2" }, "y": { "$ref": "#/$defs/point2" }, "z": { "$ref": "#/$defs/point2" } }
+        },
+        "disc": {
+          "description": "вырез-диск: цилиндр радиуса radius и ширины width с осью вдоль X или Y рамки через center (версия 2); z — ось вдоль Z рамки через center (версия 4)",
+          "type": "object", "additionalProperties": false, "required": ["center", "radius", "width", "axis"],
+          "properties": {
+            "center": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/expr" } },
+            "radius": { "$ref": "#/$defs/expr" }, "width": { "$ref": "#/$defs/expr" }, "axis": { "enum": ["x", "y", "z"] }
+          }
+        },
+        "prism": {
+          "description": "призма: контур в плоскости (X, Y) рамки (вершины и дуги), выдавленный по Z от z[0] до z[1] (версия 2); axis — призма вдоль X или Y рамки: контур в рамке оси, как у диска (необязательно, S6S-GB-028); twist — угол поворота контура вокруг Z от z[0] до z[1], винтовая призма (необязательно, без axis, SPD-SOLUTIONS-002)",
+          "type": "object", "additionalProperties": false, "required": ["profile", "z"],
+          "properties": { "profile": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/vertex" } }, "z": { "$ref": "#/$defs/point2" }, "axis": { "enum": ["x", "y"] }, "twist": { "$ref": "#/$defs/expr" } }
+        },
+        "pattern": {
+          "description": "массив инструмента по кругу вокруг оси Z рамки: count копий, копия k повёрнута на k·angle/count (версия 2); about — id входа cylinder: вокруг оси, параллельной Z, через точку его оси (версия 4)",
+          "type": "object", "additionalProperties": false, "required": ["count"],
+          "properties": { "count": { "$ref": "#/$defs/expr" }, "angle": { "$ref": "#/$defs/expr" }, "about": { "$ref": "#/$defs/ident" } }
+        }
+      }
+    },
+    "output": {
+      "type": "object", "additionalProperties": false, "required": ["id", "type", "title"],
+      "properties": {
+        "id": { "$ref": "#/$defs/ident" },
+        "type": { "enum": ["cut", "part", "fit", "boss"], "description": "boss — добавление материала детали parts инструментом tool (версия 4; solutions.md §6.5)" },
+        "title": { "type": "string", "minLength": 1 },
+        "when": { "$ref": "#/$defs/when" },
+        "angle": { "$ref": "#/$defs/expr", "description": "поворот выхода вокруг оси Z рамки — угол (версия 4)" },
+        "parts": { "type": "string", "minLength": 1, "description": "pack | packFirst | packLast | packButLast | id входа | output:<id выхода part> (solutions.md §6.5, LANE-6B-WIZ-003)" },
+        "tool": { "$ref": "#/$defs/tool" },
+        "thread": {
+          "type": "object", "additionalProperties": false, "required": ["d", "pitch", "length"],
+          "properties": { "d": { "$ref": "#/$defs/expr" }, "pitch": { "$ref": "#/$defs/expr" }, "length": { "$ref": "#/$defs/expr" } }
+        },
+        "fit": { "type": "string", "minLength": 1, "description": "поле допуска отверстия для отчёта; {<имя select>.<столбец>} — текст ячейки выбранной строки (formatVersion 4)" },
+        "face": { "$ref": "#/$defs/ident", "description": "допуск на грани: id входа-цилиндра или грани, на которую пишется обозначение fit с полем fit (версия 4)" },
+        "table": { "$ref": "#/$defs/tableRef" },
+        "row": { "$ref": "#/$defs/ident" },
+        "z": { "$ref": "#/$defs/expr" },
+        "x": { "$ref": "#/$defs/expr" },
+        "y": { "$ref": "#/$defs/expr" },
+        "direction": { "enum": ["in", "out", "x", "y", "yr", "frame", "frameFlip"], "description": "ось детали: +Z, −Z рамки или поперёк — +X, +Y; yr — +Y с осью X детали вдоль −Z (formatVersion 3); frame — оси детали по осям рамки, frameFlip — X детали вдоль −X, Y вдоль Y, Z вдоль −Z рамки (formatVersion 4; solutions.md §6.5, §7.6)" },
+        "trim": { "$ref": "#/$defs/ident", "description": "вход-грань, по которой обрезается тело экземпляра детали выхода (formatVersion 5; solutions.md §6.5)" },
+        "tilt": { "$ref": "#/$defs/expr", "description": "наклон оси детали выхода вокруг X рамки, угол (formatVersion 5; solutions.md §6.5)" },
+        "vars": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/$defs/expr" },
+                  "description": "переменные детали: имя переменной шаблона → выражение (solutions.md §6.5, LANE-6B-WIZ-002)" },
+        "pattern": {
+          "description": "массив детали по кругу вокруг оси Z рамки: count копий, начало копии k повёрнуто на (k − 1)·angle/count (formatVersion 4; solutions.md §6.5)",
+          "type": "object", "additionalProperties": false, "required": ["count"],
+          "properties": { "count": { "$ref": "#/$defs/expr" }, "angle": { "$ref": "#/$defs/expr" } }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "format": "construe-document",
+  "schemaVersion": 6,
+  "units": {
+    "length": "mm",
+    "angle": "deg"
+  },
+  "counters": {
+    "element": 2,
+    "feature": 3,
+    "entity": 3,
+    "constraint": 4,
+    "variable": 14
+  },
+  "variables": [
+    {"id": "v1", "name": "hook", "type": "string", "expr": "LⅠ", "comment": "Вид зацепа для обозначения: LⅠ — полукольцо, LⅢ — кольцо со смещением, LⅥ — кольцо по оси"},
+    {"id": "v2", "name": "form", "type": "string", "expr": "A", "comment": "Форма пружины для обозначения: A или B"},
+    {"id": "v3", "name": "d", "expr": "1 mm", "comment": "Диаметр проволоки d"},
+    {"id": "v4", "name": "D", "expr": "7 mm", "comment": "Средний диаметр пружины D"},
+    {"id": "v5", "name": "n", "expr": "10.5", "comment": "Число рабочих витков n"},
+    {"id": "v6", "name": "F0", "expr": "4.7", "comment": "Начальное натяжение F0, Н"},
+    {"id": "v7", "name": "Fs", "expr": "44.0", "comment": "Сила при испытании Fs, Н"},
+    {"id": "v8", "name": "HLb", "expr": "11.5 mm", "comment": "Длина тела пружины HLb"},
+    {"id": "v9", "name": "fs", "expr": "14.3 mm", "comment": "Деформация при испытании fs"},
+    {"id": "v10", "name": "Fp", "expr": "2.74", "comment": "Жёсткость пружины F′, Н/мм"},
+    {"id": "v11", "name": "mass", "expr": "0.00169", "comment": "Масса 1 шт., кг (справочная)"},
+    {"id": "v12", "name": "nt", "expr": "n + 1", "comment": "Число витков модели n + 1 (правило модели)"},
+    {"id": "v13", "name": "p", "expr": "1.1 * d", "comment": "Шаг модели 1,1·d (правило модели)"}
+  ],
+  "elements": [
+    {
+      "id": "el1",
+      "kind": "part",
+      "name": "Пружина",
+      "rollback": null,
+      "features": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Эскиз1",
+          "suppressed": false,
+          "plane": {
+            "datum": "plane:front"
+          },
+          "entities": [
+            {"id": "e1", "type": "point", "x": 3.5, "y": 0.5},
+            {"id": "e2", "type": "circle", "center": "e1", "r": 0.5}
+          ],
+          "constraints": [
+            {"id": "c1", "type": "distanceX", "refs": ["origin", "e1"], "value": "D/2", "driving": true},
+            {"id": "c2", "type": "diameter", "refs": ["e2"], "value": "d", "driving": true},
+            {"id": "c3", "type": "distanceY", "refs": ["origin", "e1"], "value": "d/2", "driving": true}
+          ]
+        },
+        {
+          "id": "f2",
+          "type": "sweep",
+          "name": "Протягивание1",
+          "suppressed": false,
+          "sketch": "f1",
+          "profiles": "all",
+          "path": {
+            "helix": true
+          },
+          "axis": {
+            "datum": "axis:y"
+          },
+          "pitch": "p",
+          "turns": "nt",
+          "operation": "add"
+        }
+      ]
+    }
+  ]
+}

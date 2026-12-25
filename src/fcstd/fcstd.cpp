@@ -1,11 +1,16 @@
-// Reading .FCStd: container, Document.xml, objects and property values (spec/fcstd.md §2–§3, §6.1).
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Arsenii Kurin — https://github.com/vlesu/construe
+// Part of construe. Use, copying and modification only under the GNU AGPL v3; see LICENSE.
+
 #include "fcstd/fcstd.h"
 
-#include "base/charconv.h"
-#include "io/mesh_import.h"
+#include "base_util/charconv.h"
+#include "base_util/long_path.h"
+#include "io_mesh/zip.h"
 
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <sstream>
 
 namespace construe::fcstd {
@@ -14,12 +19,10 @@ namespace {
 
 std::optional<double> toNumber(const std::string* s) {
     if (!s || s->empty()) return std::nullopt;
-    // parseDouble (from_chars rules, base.md §2б) does not depend on the process locale: strtod would stop at "." once
-    // a Russian locale is set (Qt sets the user locale on Linux), turning every FreeCAD coordinate into "no value".
     const char* b = s->data();
     const char* end = b + s->size();
     double v = 0;
-    const auto r = parseDouble(b, end, v);  // also on Apple's libc++ without floating-point from_chars
+    const auto r = parseDouble(b, end, v);
     if (r.ec != std::errc() || r.ptr != end) return std::nullopt;
     return v;
 }
@@ -30,16 +33,15 @@ double numAttr(const xml::Element& e, const char* key, double fallback = 0) {
 
 int intAttr(const xml::Element& e, const char* key, int fallback) {
     const auto v = toNumber(e.attr(key));
-    return v ? int(*v) : fallback;
+    if (!v || !(*v >= double(std::numeric_limits<int>::min()) && *v <= double(std::numeric_limits<int>::max()))) return fallback;
+    return int(*v);
 }
 
 Error badObject(const std::string& name, const std::string& detail) {
     return Error("FCSTD_BAD_OBJECT").with("name", name).with("detail", detail);
 }
 
-}  // namespace
-
-// ---------------------------------------------------------------- properties
+}
 
 std::optional<double> Property::number() const {
     if (!node) return std::nullopt;
@@ -87,7 +89,6 @@ LinkSub Property::linkSub() const {
     if (const auto* l = node->child("LinkSub")) {
         out.object = l->attrOr("value");
         for (const auto& c : l->children)
-            // "shadowed" — the old-style name FreeCAD keeps next to a new-style one (sketch axes "Axis" → "Axis0").
             if (c.name == "Sub") out.subs.push_back(c.attr("shadowed") ? *c.attr("shadowed") : c.attrOr("value"));
     }
     return out;
@@ -100,9 +101,9 @@ std::vector<LinkSub> Property::linkSubList() const {
         for (const auto& c : l->children) {
             if (c.name != "Link") continue;
             const std::string obj = c.attrOr("obj");
-            if (out.empty() || out.back().object != obj) out.push_back({obj, {}});
+            if (out.empty() || out.back().object != obj) out.push_back({obj, {}, {}});
             const std::string sub = c.attrOr("sub");
-            if (!sub.empty()) out.back().subs.push_back(sub);
+            if (!sub.empty()) out.back().subs.push_back(sub), out.back().shadows.push_back(c.attrOr("shadow"));
         }
     return out;
 }
@@ -132,7 +133,6 @@ std::optional<Placement> Property::placement() const {
     if (!c) return std::nullopt;
     Placement p;
     p.base = Vec3(numAttr(*c, "Px"), numAttr(*c, "Py"), numAttr(*c, "Pz"));
-    // Q0..Q2 — vector part, Q3 — scalar part (spec/fcstd.md §2.3).
     Eigen::Quaterniond q(numAttr(*c, "Q3", 1), numAttr(*c, "Q0"), numAttr(*c, "Q1"), numAttr(*c, "Q2"));
     if (q.norm() > 0) q.normalize();
     else q = Eigen::Quaterniond::Identity();
@@ -151,7 +151,7 @@ std::optional<std::string> Property::enumName(const std::vector<std::string>& kn
     const auto* i = node->child("Integer");
     if (!i) return std::nullopt;
     const auto idx = toNumber(i->attr("value"));
-    if (!idx || *idx < 0) return std::nullopt;
+    if (!idx || !(*idx >= 0 && *idx < 1e9)) return std::nullopt;
     const size_t n = size_t(*idx);
     if (const auto* list = node->child("CustomEnumList")) {
         size_t k = 0;
@@ -191,10 +191,7 @@ std::optional<std::string> FcDocument::shape(const Object& o, const std::string&
     return it->second;
 }
 
-// ---------------------------------------------------------------- container
-
 std::optional<std::pair<int, int>> programVersion(const std::string& text) {
-    // "<major>.<minor>" at the start, then anything ("R<build>", " (Git)").
     size_t i = 0;
     auto digits = [&](int& out) {
         const size_t b = i;
@@ -212,7 +209,7 @@ std::optional<std::pair<int, int>> programVersion(const std::string& text) {
 }
 
 Result<FcDocument> readFcstd(const std::string& bytes) {
-    auto zip = io::unzip(bytes);
+    auto zip = exchange::unzip(bytes);
     if (!zip) {
         const std::string* d = zip.error().stringParam("detail");
         return Error("FCSTD_NOT_FCSTD").with("detail", d ? *d : std::string("zip"));
@@ -234,7 +231,6 @@ Result<FcDocument> readFcstd(const std::string& bytes) {
     if (!ver || ver->first < FCSTD_MIN_MAJOR)
         return Error("FCSTD_UNSUPPORTED_VERSION").with("version", doc.programVersion);
 
-    // <Objects>: names and types in document order; <ObjectData>: properties by name.
     const xml::Element* objs = root->child("Objects");
     const xml::Element* data = root->child("ObjectData");
     if (!objs || !data) return Error("FCSTD_NOT_FCSTD").with("detail", std::string("no Objects"));
@@ -244,12 +240,12 @@ Result<FcDocument> readFcstd(const std::string& bytes) {
         Object ob;
         ob.name = o.attrOr("name");
         ob.type = o.attrOr("type");
+        ob.id = o.attrOr("id");
         if (ob.name.empty() || ob.type.empty()) return badObject(ob.name, "name or type");
         if (index.count(ob.name)) return badObject(ob.name, "duplicate name");
         index[ob.name] = doc.objects.size();
         doc.objects.push_back(std::move(ob));
     }
-    // Property elements are shared with the parsed tree (kept alive by the shared root).
     auto shared = std::make_shared<const xml::Element>(std::move(*root));
     const xml::Element* sdata = shared->child("ObjectData");
     for (const auto& o : sdata->children) {
@@ -263,7 +259,7 @@ Result<FcDocument> readFcstd(const std::string& bytes) {
         const auto* props = o.child("Properties");
         if (!props) continue;
         for (const auto& p : props->children) {
-            if (p.name != "Property") continue;  // <_Property> — transient, no value
+            if (p.name != "Property") continue;
             Property pr;
             pr.name = p.attrOr("name");
             pr.type = p.attrOr("type");
@@ -275,14 +271,13 @@ Result<FcDocument> readFcstd(const std::string& bytes) {
 }
 
 Result<FcDocument> readFcstdFile(const std::string& path) {
+    if (auto tooLong = pathTooLong(path)) return *tooLong;
     std::ifstream f(std::filesystem::u8path(path), std::ios::binary);
     if (!f) return Error("IO_READ").with("file", path);
     std::ostringstream ss;
     ss << f.rdbuf();
     return readFcstd(ss.str());
 }
-
-// ---------------------------------------------------------------- Sketcher (spec/fcstd.md §6.1)
 
 namespace {
 
@@ -307,9 +302,8 @@ bool readGeometry(const xml::Element& g, SkGeometry& out) {
         for (const auto& e : ex->children)
             if (e.attrOr("type") == "Sketcher::SketchGeometryExtension") {
                 out.internalType = intAttr(e, "internalGeometryType", 0);
-                // Construction is also bit 1 of geometryModeFlags (the last character of the bit string).
                 const std::string flags = e.attrOr("geometryModeFlags");
-                if (!g.child("Construction") && !flags.empty()) out.construction = flags.back() == '1';
+                if (!g.child("Construction") && flags.size() >= 2) out.construction = flags[flags.size() - 2] == '1';
             }
     auto circleFrame = [&](const xml::Element& c) {
         out.center = Point2(numAttr(c, "CenterX"), numAttr(c, "CenterY"));
@@ -386,7 +380,7 @@ bool readGeometry(const xml::Element& g, SkGeometry& out) {
     return true;
 }
 
-}  // namespace
+}
 
 Result<SketchData> sketchData(const Object& sketch) {
     SketchData out;
@@ -444,6 +438,74 @@ std::vector<std::pair<std::string, std::string>> expressions(const Object& o) {
     return out;
 }
 
+std::map<std::string, std::vector<uint32_t>> shapeAppearances(const FcDocument& doc) {
+    std::map<std::string, std::vector<uint32_t>> out;
+    auto it = doc.parts.find("GuiDocument.xml");
+    if (it == doc.parts.end()) return out;
+    auto root = xml::parse(it->second);
+    if (!root) return out;
+    const xml::Element* data = root->child("ViewProviderData");
+    if (!data) return out;
+    for (const auto& vp : data->children) {
+        if (vp.name != "ViewProvider") continue;
+        const xml::Element* props = vp.child("Properties");
+        if (!props) continue;
+        for (const auto& p : props->children) {
+            if (p.name != "Property" || p.attrOr("name") != "ShapeAppearance") continue;
+            const xml::Element* ml = p.child("MaterialList");
+            if (!ml) continue;
+            auto f = doc.parts.find(ml->attrOr("file"));
+            if (f == doc.parts.end()) continue;
+            const std::string& b = f->second;
+            auto u32 = [&](size_t at) {
+                uint32_t v = 0;
+                for (int i = 3; i >= 0; --i) v = (v << 8) | uint8_t(b[at + size_t(i)]);
+                return v;
+            };
+            if (b.size() < 4) continue;
+            const uint32_t n = u32(0);
+            if (n == 0 || n > (b.size() - 4) / 24) continue;
+            std::vector<uint32_t> colors;
+            for (uint32_t i = 0; i < n; ++i) colors.push_back(u32(4 + 24 * size_t(i) + 4) >> 8);
+            out[vp.attrOr("name")] = std::move(colors);
+        }
+    }
+    return out;
+}
+
+std::map<std::string, uint32_t> linkColors(const FcDocument& doc) {
+    std::map<std::string, uint32_t> out;
+    auto it = doc.parts.find("GuiDocument.xml");
+    if (it == doc.parts.end()) return out;
+    auto root = xml::parse(it->second);
+    if (!root) return out;
+    const xml::Element* data = root->child("ViewProviderData");
+    if (!data) return out;
+    for (const auto& vp : data->children) {
+        if (vp.name != "ViewProvider") continue;
+        const xml::Element* props = vp.child("Properties");
+        if (!props) continue;
+        bool override = false;
+        std::optional<uint32_t> diffuse;
+        for (const auto& p : props->children) {
+            if (p.name != "Property") continue;
+            const std::string name = p.attrOr("name");
+            if (name == "OverrideMaterial") {
+                if (const xml::Element* b = p.child("Bool")) override = b->attrOr("value") == "true";
+            } else if (name == "ShapeMaterial") {
+                const xml::Element* m = p.child("PropertyMaterial");
+                if (!m) continue;
+                const std::string v = m->attrOr("diffuseColor");
+                if (v.empty() || v.size() > 10 || v.find_first_not_of("0123456789") != std::string::npos) continue;
+                const unsigned long long n = std::stoull(v);
+                if (n <= 0xffffffffull) diffuse = uint32_t(n >> 8);
+            }
+        }
+        if (override && diffuse) out[vp.attrOr("name")] = *diffuse;
+    }
+    return out;
+}
+
 std::vector<Cell> cells(const Object& sheet) {
     std::vector<Cell> out;
     const Property* p = sheet.prop("cells");
@@ -454,4 +516,4 @@ std::vector<Cell> cells(const Object& sheet) {
     return out;
 }
 
-}  // namespace construe::fcstd
+}
